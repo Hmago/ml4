@@ -814,14 +814,9 @@ body.sidebar-collapsed .content {
 .content.chapter-view > ol { margin-top: 16px; margin-bottom: 16px; }
 .content.chapter-view li::marker { color: var(--accent); }
 
-/* Keep prose at a readable measure without narrowing technical blocks. */
 .content.reading-chapter {
-  --prose-measure: 72ch;
   --prose-color: color-mix(in srgb, var(--text) 95%, var(--bg));
   padding-inline: clamp(16px, 4vw, 48px);
-}
-.reading-chapter > :is(p, ul, ol, blockquote):not(.md-figure, .md-caption, .case-figure, .diagram-wrapper, :has(> img)) {
-  max-width: var(--prose-measure);
 }
 .reading-chapter > :is(p, ul, ol),
 .reading-chapter details > :is(p, ul, ol):not(.md-figure, .md-caption, .qa-label) {
@@ -1435,10 +1430,6 @@ body.sidebar-collapsed .content {
 .content.modular .ch-sep { display: none; }
 .content.modular p.ch-lead { margin: 0 0 16px; color: var(--prose-color); font-size: calc(var(--fs) * 1.08); line-height: 1.7; }
 .content.modular p.ch-lead strong { color: var(--text); }
-.content.modular > .ch-legend,
-.content.modular > .ch-stats {
-  max-width: calc(var(--fs) * 46);
-}
 .content.modular .ch-legend {
   display: flex;
   flex-wrap: wrap;
@@ -1500,7 +1491,6 @@ body.sidebar-collapsed .content {
 .content.modular p.qa-tldr > strong:first-child { color: var(--accent); }
 .content.modular details[open] { box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06); }
 #content.modular details > p.md-figure { margin-left: 20px; margin-right: 20px; }
-.content.modular details > :is(p, ul, ol):not(.md-figure, .md-caption, .qa-label) { max-width: var(--prose-measure); }
 .content.modular details > summary:hover { background: var(--bg-secondary); }
 .content.modular details > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 @media (max-width: 768px) {
@@ -1711,7 +1701,6 @@ body.sidebar-collapsed .content.case-study-view {
   text-align: left;
 }
 .content.case-study-view > :is(p, ul, ol, blockquote, aside, .case-overview, h2, h3, h4) {
-  max-width: 74ch;
   margin-left: 0;
   margin-right: 0;
 }
