@@ -3847,7 +3847,7 @@ details.dsa-filter-dd[open] > summary .caret { transform: rotate(180deg); }
   padding:0; margin:0;
   display:flex; flex-direction:column;
 }
-.dsa-fullscreen .dsa-nav-row { padding:6px 180px 6px 16px; margin:0; border-bottom:1px solid var(--border); }
+.dsa-fullscreen .dsa-nav-row { padding:6px 12px; margin:0; border-bottom:1px solid var(--border); }
 .dsa-fullscreen .dsa-hint { display:none; }
 .dsa-fullscreen .dsa-split { flex:1; min-height:0; border:none; border-radius:0; margin:0; box-shadow:none; }
 .dsa-fullscreen .dsa-split-left { min-width:220px; }
@@ -3858,12 +3858,13 @@ details.dsa-filter-dd[open] > summary .caret { transform: rotate(180deg); }
   color:var(--dsa-editor-text);
 }
 .dsa-fullscreen .dsa-output { max-height:188px; }
+.dsa-fs-exit { display:none; }
 .dsa-fullscreen .dsa-fs-exit {
-  position:fixed; top:12px; right:16px; z-index:10000;
-  padding:8px 16px; border-radius:8px; font-weight:600;
-  background:rgba(239,68,68,0.15); color:#f87171; border:1px solid rgba(239,68,68,0.3);
+  display:inline-flex; align-items:center; flex-shrink:0;
+  padding:5px 9px; border:1px solid var(--border); border-radius:6px;
+  background:var(--bg); color:var(--text); font-size:12px; font-weight:600; cursor:pointer;
 }
-.dsa-fullscreen .dsa-fs-exit:hover { background:rgba(239,68,68,0.25); }
+.dsa-fullscreen .dsa-fs-exit:hover { background:var(--bg-secondary); border-color:var(--accent); }
 
 /* ─── Problem navigation ─── */
 .dsa-nav-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; margin-bottom:10px; }
@@ -3972,7 +3973,8 @@ details.dsa-filter-dd[open] > summary .caret { transform: rotate(180deg); }
   .dsa-editor-area { --dsa-code-size:13px; --dsa-code-padding:12px; }
   .dsa-line-numbers { width:34px; padding-inline-end:5px; }
   .dsa-pane-section { padding-inline:12px; }
-  .dsa-fullscreen .dsa-split-right { min-height:0; }
+  .dsa-fullscreen .dsa-split { overflow-y:auto; overscroll-behavior:contain; }
+  .dsa-fullscreen .dsa-split-right { min-height:340px; flex:1 0 auto; }
   .dsa-fullscreen .dsa-split-left { flex-shrink:0; max-height:33dvh; }
 }
 @container dsa (max-width:440px) {

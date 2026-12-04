@@ -60,6 +60,7 @@ let _navFromPopstate = false;
 let _lastRoutedHash = null;
 function pushHash(h) {
   _lastRoutedHash = h;
+  if (!h.startsWith('dsa-problem-')) document.getElementById('content').classList.remove('dsa-fullscreen');
   syncSidebarPage();
   if (_navFromPopstate) return;
   if (window.location.hash.slice(1) === h) return;

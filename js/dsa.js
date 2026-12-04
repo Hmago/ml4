@@ -524,7 +524,7 @@ function dsaLeaveChapterView(title) {
   document.getElementById('tocPanel').classList.remove('visible');
   setHeaderContext(title);
   closeFind();
-  document.getElementById('content').classList.remove('reading-chapter', 'chapter-view', 'recap-view', 'case-study-view', 'modular');
+  document.getElementById('content').classList.remove('reading-chapter', 'chapter-view', 'recap-view', 'case-study-view', 'modular', 'page-enter');
 }
 
 async function showDSAPractice() {
@@ -968,6 +968,7 @@ async function showDSAProblem(id) {
   const hintUsed = saved.hintUsed || false;
   const diffClass = problem.difficulty.toLowerCase();
   const examplesHtml = dsaFormatExamples(problem.examples);
+  const fullscreen = contentEl.classList.contains('dsa-fullscreen');
 
   contentEl.innerHTML = `
     <div class="dsa-problem-page">
@@ -985,6 +986,7 @@ async function showDSAProblem(id) {
           <span class="dsa-nav-counter" title="${problem.category}">${currentIdx + 1}/${navList.length}</span>
           <button type="button" class="dsa-nav-btn" onclick="showDSAProblem('${nextProblem ? nextProblem.id : ''}')" ${!nextProblem ? 'disabled' : ''} aria-label="Next problem">&#8594;</button>
         </div>
+        <button type="button" class="dsa-fs-exit" onclick="dsaToggleFullscreen()" id="dsaFsExit">&#10005; Exit Fullscreen</button>
       </div>
 
       <div class="dsa-split">
@@ -1059,7 +1061,7 @@ async function showDSAProblem(id) {
               <div class="actions" role="group" aria-label="Editor actions">
                 <button type="button" onclick="dsaFormatCode()" title="Format code" aria-label="Format code">{ }</button>
                 <button type="button" onclick="dsaResetCode('${id}')" title="Reset to starter code" aria-label="Reset to starter code">&#8635;</button>
-                <button type="button" onclick="dsaToggleFullscreen()" id="dsaFsBtn" title="Fullscreen" aria-label="Toggle fullscreen editor">&#x26F6;</button>
+                <button type="button" onclick="dsaToggleFullscreen()" id="dsaFsBtn" title="Fullscreen" aria-label="Fullscreen editor" aria-pressed="${fullscreen}">&#x26F6;</button>
                 <button type="button" class="run-btn" onclick="dsaRunCode()" id="dsaRunBtn" title="Run code (Ctrl+Enter)" aria-keyshortcuts="Control+Enter Meta+Enter">&#9654; Run</button>
               </div>
             </div>
@@ -1076,7 +1078,6 @@ async function showDSAProblem(id) {
         <span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> Run code</span>
         <span><kbd>Esc</kbd> Exit fullscreen</span>
       </div>
-      <button class="dsa-fs-exit" onclick="dsaToggleFullscreen()" style="display:none;" id="dsaFsExit">&#10005; Exit Fullscreen</button>
     </div>`;
   // Jump, don't animate: .content-wrapper has smooth scrolling, so arriving from
   // deep inside a chapter visibly scrolled the new page up from the middle.
@@ -1123,10 +1124,6 @@ async function showDSAProblem(id) {
       dsaRunCode();
       return;
     }
-    if (e.key === 'Escape' && document.getElementById('content').classList.contains('dsa-fullscreen')) {
-      dsaToggleFullscreen();
-    }
-
     // ── Auto-close brackets & quotes ──
     // Skip modifiers so Ctrl+C etc. still work. Only trigger for bare keypresses.
     if (BRACKET_PAIRS[e.key] && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -1320,12 +1317,6 @@ async function showDSAProblem(id) {
     dsaUpdateLineNumbers();
   });
 
-  // ── Preserve fullscreen state across Prev/Next navigation ──
-  if (document.getElementById('content').classList.contains('dsa-fullscreen')) {
-    const exitBtn = document.getElementById('dsaFsExit');
-    if (exitBtn) exitBtn.style.display = '';
-  }
-
   // ── Scratch-pad auto-save (replaces the older Notes field) ──
   const scratchEl = document.getElementById('dsaScratch');
   if (scratchEl) scratchEl.addEventListener('input', function() { dsaAutoSaveScratch(id); });
@@ -1370,16 +1361,9 @@ async function showDSAProblem(id) {
 function dsaToggleFullscreen() {
   const contentEl = document.getElementById('content');
   const isFS = contentEl.classList.toggle('dsa-fullscreen');
-  const exitBtn = document.getElementById('dsaFsExit');
-  if (isFS) {
-    document.body.style.overflow = 'hidden';
-    if (exitBtn) exitBtn.style.display = '';
-  } else {
-    document.body.style.overflow = '';
-    if (exitBtn) exitBtn.style.display = 'none';
-  }
-  var ed = document.getElementById('dsaCodeEditor');
-  if (ed) ed.focus();
+  const button = document.getElementById('dsaFsBtn');
+  button.setAttribute('aria-pressed', String(isFS));
+  (isFS ? document.getElementById('dsaCodeEditor') : button).focus({ preventScroll: true });
 }
 
 function escapeCode(text) {

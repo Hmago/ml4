@@ -250,6 +250,7 @@ async function loadChapter(index) {
   closeSidebar();
 
   const contentEl = document.getElementById('content');
+  contentEl.classList.remove('dsa-fullscreen');
   contentEl.classList.add('reading-chapter');
   contentEl.classList.toggle('recap-view', !!ch.recap);
   contentEl.classList.toggle('case-study-view', !!ch.caseStudy);
@@ -1868,6 +1869,11 @@ document.addEventListener('keydown', (e) => {
   }
   // Escape — close the find bar first, then exit focus mode, then search / sidebar
   if (e.key === 'Escape') {
+    if (currentPage === 'dsa-problem' && document.getElementById('content').classList.contains('dsa-fullscreen')) {
+      e.preventDefault();
+      dsaToggleFullscreen();
+      return;
+    }
     const fb = document.getElementById('findBar');
     if (fb && fb.classList.contains('visible')) { closeFind(); return; }
     if (focusModeActive) { toggleFocusMode(); return; }
@@ -2388,6 +2394,7 @@ loadChapter = async function(index) {
     currentIndex = index;
     currentPage = 'chapter';
     const ch = chapters[index];
+    document.getElementById('content').classList.remove('dsa-fullscreen');
     trackChapterOpen(ch.file);
     setHeaderContext(ch.title, ch);
     document.getElementById('tocPanel').classList.remove('visible');
