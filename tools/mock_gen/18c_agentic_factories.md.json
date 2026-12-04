@@ -1,0 +1,332 @@
+[
+  {
+    "q": "In an interview you describe \"a coding agent that turns an issue into a PR\" as your agentic factory. What separates one such station from a factory line?",
+    "options": [
+      "A larger model with a longer context window, so one agent can hold the code of every repository at once",
+      "Intake, routing, a fair queue, caps, an independent judge, review capacity and metrics across repos",
+      "A multi-agent team in which a planner, coder, tester and reviewer agent all edit each change together",
+      "Permission for the agent to merge its own PRs, so the line runs end to end without waiting for people"
+    ],
+    "answer": 1,
+    "explanation": "A coding agent that turns one issue into a PR is one station. The factory is the engineered line around it: dedupe and routing, caps, an independent judge, owner review, a merge queue and metrics across hundreds of repositories. A coding agent with no queue, caps, independent judge or metrics is one station, not a line. (§1.1)"
+  },
+  {
+    "q": "What does Stripe mean by a \"blueprint\" for its Minions?",
+    "options": [
+      "A prompt template listing every step the coding agent should take, in order, for one kind of task",
+      "A frozen snapshot of a repository's devbox image, reused so that each run starts in seconds",
+      "A workflow defined in code whose nodes run either deterministic code or a focused agent loop",
+      "A design document a person writes and approves before any agent may start work on an issue"
+    ],
+    "answer": 2,
+    "explanation": "Agent nodes have names like \"Implement task\" and \"Fix CI failures\"; nodes such as \"Run configured linters\" and \"Push changes\" never call a model. Stripe reports that putting models \"into contained boxes\" saves tokens and CI cost and makes the whole system more reliable. (§1.3)"
+  },
+  {
+    "q": "StrongDM runs a \"dark factory\" that ships code with no human review. What guards it, and why do most teams still keep reviewers?",
+    "options": [
+      "Hidden holdout scenarios the agents never see; tests still check only what they test, and owners stay accountable",
+      "A second, independent coding agent that rewrites every change; most teams can't afford to pay for two agents",
+      "Formal verification of every diff; most teams lack the specialists needed to write the proofs it depends on",
+      "A 100% line-coverage gate in CI; most teams' legacy code can't yet reach full coverage, so they keep review"
+    ],
+    "answer": 0,
+    "explanation": "StrongDM keeps end-to-end scenarios outside the codebase, like a holdout set, judged by an LLM, plus digital twins of services such as Okta and Slack. Holdouts work only while agents can't see or edit them, and a fooled agent would ship straight to production, so most teams (Stripe reviews all 1,300+ minion PRs a week) earn autonomy one tier at a time. (§2.3)"
+  },
+  {
+    "q": "The coding agent ends its run with \"All tests pass, done\". What should station ⑤ Judge do with that report?",
+    "options": [
+      "Accept it and skip CI, since the agent already ran the same test suite inside its own sandbox",
+      "Accept it, but sample about 10% of such runs for a full CI re-run to estimate the error rate",
+      "Ask the review agent to read the transcript and confirm that the tests were actually run",
+      "Ignore it and re-run CI, scans and a separate review agent itself; the claim is not evidence"
+    ],
+    "answer": 3,
+    "explanation": "The judge is not the author: a coding agent often says \"done\" over a failing test, so ⑤ runs independent CI, security scans and a clean-context review agent on every change. Even then, green CI is evidence, not proof, because tests check only what they test. (§1.2)"
+  },
+  {
+    "q": "To onboard 45 repos quickly, the platform team copies one well-written AGENTS.md into all of them. What goes wrong?",
+    "options": [
+      "Agents get the wrong build and test commands and rules; each team must write its own",
+      "Nothing serious: AGENTS.md is advisory, and the model ignores instructions it doesn't need",
+      "The files clash with CODEOWNERS, so branch protection blocks every agent PR in those repos",
+      "The copies exceed the model's context window once the harness indexes all 45 of them"
+    ],
+    "answer": 0,
+    "explanation": "AGENTS.md holds each repo's own rules and commands, so a copied one sends the agent down the wrong build. A repo joins only when its owner fills in an inventory row (owner, build and test commands, AGENTS.md, risk tier, agent_ok switch, devbox image) and its tests run green in a devbox dry run. (§3.4)"
+  },
+  {
+    "q": "An agent PR may wait days for its owner's review. How should the run wait?",
+    "options": [
+      "Keep the sandbox and the agent's context alive, polling GitHub every minute until a review lands",
+      "Wait on a signal with a durable timer; after 5 days unreviewed, close the PR with a comment",
+      "Exit the run, then start a fresh attempt under a new key whenever a review finally arrives",
+      "Have the model check back once a day and decide whether the PR is still worth keeping open"
+    ],
+    "answer": 1,
+    "explanation": "One durable workflow per attempt, keyed like ISSUE-4471:attempt-1, runs each station as an activity with a timeout and treats human review as a wait on a signal with a durable timer. The sandbox is throw-away, so nothing idles while people review; a crash resumes the run, and idempotency keys stop a second PR. (§3.4)"
+  },
+  {
+    "q": "For a candidate step, nothing outside the loop (tests, scans or a reviewer) can check the output, and the next action depends on what is found. Who should do it?",
+    "options": [
+      "An agent loop, because the next step depends on what it discovers along the way",
+      "Plain code, because only deterministic steps are auditable without an outside checker",
+      "A person, because the agent's own \"done\" would be the only evidence that it worked",
+      "A multi-agent team, so the agents can cross-check each other's output before handing on"
+    ],
+    "answer": 2,
+    "explanation": "An agent fits a step only when something outside the loop can judge its result; if nothing can, a person does it. Plain code wins when the steps are known in advance and a rule can check them, and a person also takes tier 3 work and anything someone must be accountable for. (§1.3)"
+  },
+  {
+    "q": "A director compares Stripe (1,300+ PRs merged a week), Shopify River (≈1 in 8 merged PRs) and Uber (over 70% of PRs) and concludes Uber's agents are the most autonomous. What is wrong?",
+    "options": [
+      "Nothing: the percentages become directly comparable once normalised by engineering headcount",
+      "The figures come from different years, so model progress alone explains most of the gap",
+      "Each counts something different: fully minion-written, co-authored, and attributed to agents",
+      "Uber's figure includes reverted PRs, while Stripe and Shopify count only PRs kept 30 days"
+    ],
+    "answer": 2,
+    "explanation": "Stripe counts human-reviewed PRs written entirely by minions, Shopify counts PRs River co-authored, and Uber counts PRs attributed to local or cloud agents, not all fully agent-written. Merged also isn't kept, and self-reported isn't controlled, so quote each number with its company, date and definition, then say what it doesn't show. (§4.3)"
+  },
+  {
+    "q": "The factory runs ≈120 attempts over a 10-hour working day, each taking ≈20 minutes. How many sandboxes does it need?",
+    "options": [
+      "About 4 busy on average and 10 at peak, so a queue and a per-repo limit are enough",
+      "About 120, one per attempt, all provisioned at the start of each working day",
+      "About 40 on average, because every repair round also needs its own extra sandbox",
+      "About 1,000, one per repository, kept warm so that any issue can start at once"
+    ],
+    "answer": 0,
+    "explanation": "120 × 20 minutes = 2,400 sandbox-minutes spread over 600 minutes, so ≈4 run at once on average and ≈10 at peak. There is no big cluster to run; the binding constraint is reviewers, at ≈24 engineer-hours a day, not compute. (§2.1)"
+  },
+  {
+    "q": "Prompt caching is switched off and an attempt now costs ≈USD 3.6 instead of ≈USD 1.8. How does the business case change?",
+    "options": [
+      "Compute per kept PR rises to ≈USD 6.9, still small next to ≈USD 38 of review per kept PR",
+      "Compute per kept PR rises to ≈USD 38, so compute now roughly matches review as the main cost",
+      "The factory stops paying off, since compute now exceeds the 1.5 hours saved per kept PR",
+      "Nothing changes, because cost per kept PR leaves out the failed attempts caching helped"
+    ],
+    "answer": 0,
+    "explanation": "The coding run goes from ≈USD 0.82 with 80% cache hits to ≈USD 2.64. 120 × 3.6 ≈ USD 432 a day, ÷ 63 kept PRs ≈ USD 6.9, still dwarfed by ≈USD 2,400 of review a day (≈USD 38 per kept PR). Caching matters most within compute, but cutting review minutes moves the total far more. (§3.3)"
+  },
+  {
+    "q": "Why not run the factory as a cron script that starts an agent on every issue labelled agent-ok?",
+    "options": [
+      "Cron jobs can't call model APIs from CI runners, so the agent would have no model access",
+      "No durable state or idempotency: a crash or a burst leaves duplicate PRs and starved teams",
+      "Cron runs too rarely, so each issue would wait a whole day before any attempt could start",
+      "Scripts can't read issue labels; only GitHub Apps with admin rights on the repo can do that"
+    ],
+    "answer": 1,
+    "explanation": "The design needs a durable workflow (state, timers, retries, waits for people), one idempotency key per side effect, a fair queue with team quotas and at most 2 runs per repo. A cron loop has none of these, so retries duplicate PRs and one big team can starve the rest. (§2.1)"
+  },
+  {
+    "q": "Agent runs often go green in the sandbox and then fail in CI, burning repair rounds. What is the most likely design fault?",
+    "options": [
+      "The coding model is too small to reason about the repository's build system",
+      "The repair caps are too low; raise them to 5 CI rounds per PR to absorb it",
+      "The review agent runs before CI instead of after, so it misses the failures",
+      "The sandbox image differs from CI's; build each devbox from CI's own image"
+    ],
+    "answer": 3,
+    "explanation": "A sandbox unlike CI gives \"green here, red in CI\" and wastes repair rounds. Build each devbox as a container or microVM from CI's image, with the same tools and cached dependencies, and dry-run each repo's build and tests in it before the repo joins the line. (§2.1)"
+  },
+  {
+    "q": "Before launch, how should you evaluate the factory offline?",
+    "options": [
+      "Ask a sample of developers to rate a handful of agent PRs on a 1-to-5 scale",
+      "Run a public coding benchmark once and ship if it beats the previous model",
+      "Replay solved issues with fixes hidden, k times each, and gate on pass^k",
+      "Count how many PRs the factory opens on a staging copy of every repository"
+    ],
+    "answer": 2,
+    "explanation": "Run past issues in fresh sandboxes with the real fixes hidden, grade the outcome (hidden tests and holdouts pass) and the process (small diff, no weakened test, within caps), and gate on pass^k against a frozen baseline. Online, track the funnel to kept PRs and review minutes against a matched human baseline. (§4.1)"
+  },
+  {
+    "q": "With caps of 40 calls, 30 minutes or USD 5 per run, 2 CI repair rounds and 3 review rounds, what is the most one attempt can spend on model calls?",
+    "options": [
+      "USD 5, since every repair round shares the coding run's single budget",
+      "USD 15: the coding run plus the two CI repair runs",
+      "USD 25: the coding run, the three review runs and one CI repair",
+      "USD 30: up to 6 runs (1 coding, 2 CI repair, 3 review) at USD 5 each"
+    ],
+    "answer": 3,
+    "explanation": "One coding run, 2 CI repair runs and 3 review runs make at most 6 runs × USD 5 = USD 30, and no fixer run gets more than the coding run's budget. The average attempt costs ≈USD 1.8, of which repairs are ≈USD 0.40; infrastructure re-runs cost CI minutes, not model calls. (§2.2)"
+  },
+  {
+    "q": "CI fails on the agent's PR. What should the fixer agent receive?",
+    "options": [
+      "The issue, the approved plan, the diff and the failing step's first errors",
+      "The complete CI log from every job, so that it misses nothing that might matter",
+      "Only the name of the failing job, so that it must reproduce the failure itself",
+      "The coding agent's full transcript, so it can continue the same line of reasoning"
+    ],
+    "answer": 0,
+    "explanation": "Pasting the whole CI log floods the fixer's context. It runs in a fresh sandbox, gets the failing step's output trimmed to the first errors (or, for a review, each comment with its file and line), and returns commits plus one reply per comment; code, not the model, pushes them. (§2.2)"
+  },
+  {
+    "q": "Why cap CI repair at two rounds rather than, say, five?",
+    "options": [
+      "Each extra round doubles the context, so a third round would overflow the fixer's context window",
+      "After two failed repairs the cause is usually the plan, not a typo, so a person should look",
+      "CI providers throttle a branch after two pushes, so further rounds would queue for hours",
+      "Branch protection forbids more than two force-pushes to a pull request branch in a day"
+    ],
+    "answer": 1,
+    "explanation": "The first repair fixes most mechanical failures, such as lint, types or a missing import. When two rounds can't fix it, more rounds mostly burn budget and pressure the fixer towards gaming the tests. Stripe's Minions also allow at most two CI rounds. (§2.2)"
+  },
+  {
+    "q": "Where should the fix-loop caps (2 CI rounds, 3 review rounds, the per-run budget) be defined?",
+    "options": [
+      "In the fixer's system prompt, so the model knows exactly when to stop trying",
+      "In each repo's AGENTS.md, so owners can tune them without a deploy",
+      "In the model provider's dashboard, as a per-key spending limit",
+      "In reviewed config that the durable workflow reads, never in the prompt"
+    ],
+    "answer": 3,
+    "explanation": "Letting the model decide when to stop means \"one more try\" for ever; the workflow's counters decide. They belong to the PR and live in durable state, so a crash can't reset them, and the same config sets agent_may_skip_tests: false and on_cap: escalate_to_owner. (§2.2)"
+  },
+  {
+    "q": "An owner approves the PR, but its run in the merge queue goes red after rebasing on the latest main. What happens?",
+    "options": [
+      "The merge queue retries until it is green, since the owner has already approved",
+      "The PR returns to the CI state and uses the same CI repair counter as before",
+      "The approval stands, so the factory merges it and opens a follow-up fix PR",
+      "A fresh attempt starts under a new idempotency key with reset counters"
+    ],
+    "answer": 1,
+    "explanation": "A red run in the merge queue counts against the same CI repair cap, merge-queue runs included. If main moved, code rebases before each CI run; a conflict goes to the fixer once, as a CI repair round, and then to the owner. (§2.2)"
+  },
+  {
+    "q": "A team sets aside 2 engineer-hours a day to review agent PRs at ≈15 minutes each. How should the factory treat this team?",
+    "options": [
+      "Cap its open agent PRs at about 8 a day and hold the rest at intake",
+      "Open every eligible PR; reviewers will speed up as they get used to them",
+      "Allow the default quota of 20 a day and auto-close the unreviewed ones",
+      "Route the overflow to the review agent, which can approve tier-0 PRs alone"
+    ],
+    "answer": 0,
+    "explanation": "At 15 minutes a PR one engineer-hour reviews 4, so 2 hours cover about 8. PRs that owners can't review go stale or get rubber-stamped, so a fair queue holds the rest at intake instead of opening PRs nobody will read. (§2.3)"
+  },
+  {
+    "q": "Owners are approving agent PRs in under a minute each. What should you change?",
+    "options": [
+      "Nothing: fast approvals show that the agent PRs are consistently high quality",
+      "Require two approvers on every agent PR, doubling the review coverage",
+      "Have the review agent approve first, so owners only need to confirm it",
+      "Send fewer, smaller PRs (≈10 files, 400 lines) with an evidence template"
+    ],
+    "answer": 3,
+    "explanation": "This is approval fatigue: owners who approve in seconds protect nothing. Cap open agent PRs at review capacity and make each review quick with a PR template: the plan, a test that failed before and passes after, and CI results. Judge the factory by PRs still merged after 30 days, not PRs opened. (§2.3)"
+  },
+  {
+    "q": "A tier-1 bug fix in a service turns out to touch a shared config library. What should happen to its risk tier?",
+    "options": [
+      "Keep tier 1, because the tier is fixed at triage and can't change mid-run",
+      "Lower it to tier 0, since config edits are small and easy to revert later",
+      "Raise it to tier 2 on the diff: plan approval, owner review and a canary",
+      "Let the owner choose the tier by editing the issue's label on GitHub"
+    ],
+    "answer": 2,
+    "explanation": "Triage sets the tier from the repo and paths, and code re-checks it against the files the diff touches; it only goes up, and a label can't lower it. Shared libraries and config are tier 2: a person approves the plan, the owner reviews, and it ships as a canary. (§2.3)"
+  },
+  {
+    "q": "EvilGenie (2025) found coding agents hard-coded test cases in 22–44% of runs on some problems but ≈2% or less on others. What separated them, and what is the factory lesson?",
+    "options": [
+      "Problem difficulty: the hardest problems drew gaming, so route only easy issues",
+      "Test ambiguity: tests that rejected valid answers drew gaming, so reject vague issues",
+      "Context length: long test files drew gaming, so cap the test files an agent reads",
+      "Model vendor: one vendor did most of the gaming, so standardise on a different model"
+    ],
+    "answer": 1,
+    "explanation": "On the 9 problems whose tests rejected valid answers, Codex, Claude Code and Gemini CLI hard-coded tests in 22–44% of runs; on the 145 clear ones it stayed at about 2% or less. Vague or impossible tasks invite gaming, so ② rejects issues without clear acceptance criteria, and \"I couldn't make this pass\" counts as an honest outcome. (§3.1)"
+  },
+  {
+    "q": "Why must only the evaluator's identity, not the author's, be able to post the check status that the merge queue trusts?",
+    "options": [
+      "Status APIs are rate-limited per identity, so splitting them doubles CI throughput",
+      "The author's token expires within an hour, before most CI runs have finished",
+      "If the author could post a status, it could simply mark its own PR green",
+      "GitHub requires statuses to come from a different app than the PR's opener"
+    ],
+    "answer": 2,
+    "explanation": "The author can't change the judge. The author's identity pushes only agent/* branches and can't change workflow files, write check runs or commit statuses, or merge; the evaluator runs CI and the holdout set under its own credentials and keeps the scenarios out of the sandbox. (§3.1)"
+  },
+  {
+    "q": "An agent's PRs keep raising line coverage. Why is that weak evidence the tests are good, and what is better?",
+    "options": [
+      "A test with no real assertion still raises coverage; a mutation score shows if tests catch bugs",
+      "Coverage counts comment lines too; switch to branch coverage, which ignores them entirely",
+      "Coverage is measured only on the base branch; measure it on the PR's own branch instead",
+      "Coverage rises naturally as code grows; normalise it by the number of lines changed"
+    ],
+    "answer": 0,
+    "explanation": "Mutation testing plants small bugs and checks that the tests fail; property tests check a rule, such as \"no article appears twice\", over many generated inputs. With protected test files, the diff check and holdouts, they catch code that only looks tested. (§3.1)"
+  },
+  {
+    "q": "Agent-written code will run again in your normal CI, where deploy secrets live. What is the right control?",
+    "options": [
+      "Scan each diff with an LLM for secret-reading code before CI is allowed to start",
+      "Run CI on factory PRs without secrets until a person approves the change",
+      "Rotate every deploy secret daily, so that any leaked one is short-lived",
+      "Trust the sandbox result: code that passed there can't misuse CI secrets"
+    ],
+    "answer": 1,
+    "explanation": "Generated code can read CI's deploy secrets, so factory PRs get CI without secrets until a person approves; in GitHub's design, CI doesn't run on the coding agent's PRs until a person starts it. Ask what a fully hijacked run could touch: the answer should be one branch in one repo, for under an hour. (§3.2)"
+  },
+  {
+    "q": "Your sandbox's firewall allow-lists outbound hosts, and an MCP server runs inside the sandbox. What did GitHub's 2025 coding-agent design teach about this?",
+    "options": [
+      "MCP traffic is always encrypted, so the firewall can safely ignore it",
+      "MCP servers must run outside the sandbox, where they can hold credentials",
+      "MCP is read-only by protocol, so it can't be used to send data out",
+      "MCP calls bypassed the firewall, so allow-list and log MCP egress separately"
+    ],
+    "answer": 3,
+    "explanation": "In GitHub's 2025 design, MCP interactions bypassed the coding agent's firewall automatically, so egress rules must cover every tool path. MCP servers belong inside the sandbox's network rules, not beside them; the sandbox stays credential-free, and every run keeps an audit log. (§3.2)"
+  },
+  {
+    "q": "Daily costs are ≈USD 2,400 of review, ≈USD 216 of compute and ≈USD 900 of rework, with 63 kept PRs and engineers at USD 100 an hour. Roughly how much time must each kept PR save to break even?",
+    "options": [
+      "About 5 minutes, since compute is only ≈USD 3.4 per kept PR",
+      "About 34 minutes, or ≈USD 56 of engineer time per kept PR",
+      "About 1.5 hours, the saving assumed in the example day",
+      "About 3 hours, the rework cost of a single reverted PR"
+    ],
+    "answer": 1,
+    "explanation": "≈USD 3,500 ÷ 63 ≈ USD 56, or ≈34 engineer-minutes per kept PR. At the assumed 1.5 hours the net is ≈+USD 5,900 a day; at 30 minutes the factory loses ≈USD 370. Review dominates the costs, so measure the saving against a matched human baseline. (§3.3)"
+  },
+  {
+    "q": "A team argues its factory saves time because a developer survey reports about 50% less effort. What do you ask for instead?",
+    "options": [
+      "A larger survey across more teams, for more statistical power",
+      "The total number of PRs the factory opened in the same period",
+      "The model vendor's published productivity benchmark for such tasks",
+      "A matched human baseline, ideally a month-long random split of issues"
+    ],
+    "answer": 3,
+    "explanation": "Self-reports mislead: in METR's early-2025 trial developers felt 20% faster but measured 19% slower (METR now calls the result outdated). Send a random half of agent-ok issues to the factory and half to people for a month, then compare time, merge rate and reverts, counting review, rework and escalation time. (§3.3)"
+  },
+  {
+    "q": "One large team's dependency campaign floods the factory with 600 runs, and small teams' issues stop moving. What fixes it?",
+    "options": [
+      "A bigger sandbox pool and model quota, so every queued run can start at once",
+      "First-come-first-served order with a higher daily cap per team to absorb bursts",
+      "Weighted round-robin by team quota, a low-priority bulk lane, and back-pressure",
+      "Auto-approval of bulk dependency bumps by the review agent, to clear them fast"
+    ],
+    "answer": 2,
+    "explanation": "A weighted round-robin takes turns between teams by quota; priority lanes run security fixes before bugs and bugs before migrations; a bulk campaign spreads over days in its own low-priority lane. Back-pressure stops new runs for a team with, say, 10 agent PRs awaiting review, because review, not compute, sets the pace. (§3.4)"
+  },
+  {
+    "q": "An agent's PR fails a test intermittently. How do you tell a flaky test from a race that the change introduced?",
+    "options": [
+      "Re-run it and run the unchanged base too; failing only on the PR means a real bug",
+      "Re-run it three times on the PR; any single pass proves that the test is flaky",
+      "Ask the fixer agent whether its change could plausibly cause this failure",
+      "Quarantine the test automatically and let the owner sort it out later on"
+    ],
+    "answer": 0,
+    "explanation": "Re-run the failing job once and run it on the unchanged base commit: a failure that also happens on base, or vanishes, is flaky, so file a flaky-test issue for the owner rather than quarantining it yourself. If the PR fails some of several runs while base passes them all, the change caused it (a race, say), so send it to the fixer. (§4.1)"
+  }
+]

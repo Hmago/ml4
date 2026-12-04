@@ -1470,7 +1470,7 @@ Old tutorials call `model.save("my_model")` with no extension to get a SavedMode
 
 ---
 
-> **Name change (22 April 2026).** Google relaunched Vertex AI as **Gemini Enterprise Agent Platform** ("Agent Platform" for short), "the evolution of Vertex AI". Every service in this section was renamed, but the classic ML code did not change: the Python SDK is still `google-cloud-aiplatform` (`from google.cloud import aiplatform`) and the API host is still `aiplatform.googleapis.com`. This section keeps the Vertex AI name in its headings because most existing code, blog posts and many interviewers still use it. The platform's agent tools (ADK, Agent Runtime, Agent Studio) are in [Ch 19 §19.12](#content/19_ai_frameworks).
+> **Name change (22 April 2026).** Google relaunched Vertex AI as **Gemini Enterprise Agent Platform** ("Agent Platform" for short), "the evolution of Vertex AI". Every service in this section was renamed, but the classic ML code did not change: the Python SDK is still `google-cloud-aiplatform` (`from google.cloud import aiplatform`) and the API host is still `aiplatform.googleapis.com`. This section keeps the Vertex AI name in its headings because most existing code, blog posts and many interviewers still use it. The platform's agent tools (ADK, Agent Runtime, Agent Studio) are in [Ch 19 §4.3](#content/19_ai_frameworks).
 
 | Old name (until April 2026) | New name (as of Nov 2026) |
 |---|---|
@@ -2030,7 +2030,7 @@ The desktop campaign moved mobile's share from 60% to 25% — a 0.35 jump in one
 | **Batch Inference** | Predict over a BigQuery table or Cloud Storage files offline — no endpoint needed | Catering (bulk orders) |
 | **Model Monitoring** | Detect skew and drift in production inputs and outputs | Health inspector |
 | **Vector Search** | Approximate nearest-neighbour search over embeddings ([Ch 26](#content/26_ml_system_design), [Ch 28](#content/28_semantic_search)) | Finding the most similar dish fast |
-| **Model Garden** | 200+ ready models — Gemini, Gemma and third-party ones such as Claude ([Ch 19 §19.12](#content/19_ai_frameworks)) | The supplier catalogue |
+| **Model Garden** | 200+ ready models — Gemini, Gemma and third-party ones such as Claude ([Ch 20 §8.1](#content/20_2026_landscape)) | The supplier catalogue |
 
 Two services from older Vertex AI material are gone or going:
 
@@ -2090,7 +2090,7 @@ This section is the **home for Google's papers**. Each paper gets a plain-langua
   Chinchilla (Paper 7) is DeepMind's correction of it.
 ```
 
-For landmark LLM papers from every lab, see [Ch 17 §16.1](#content/17_llm).
+For landmark LLM papers from every lab, see [Ch 17 §11.1](#content/17_llm).
 
 ---
 
@@ -2141,7 +2141,7 @@ Before this paper, AI read sentences like you read a book on a bumpy bus — one
 
 **The trade-off:** n tokens give n × n attention scores, so doubling the context quadruples the attention work — the root of every long-context trick.
 
-**Impact:** Almost every modern LLM (GPT, Claude, Gemini, Llama) descends from this architecture; most keep only the decoder half. Taught step by step in [Ch 17 §2.4](#content/17_llm).
+**Impact:** Almost every modern LLM (GPT, Claude, Gemini, Llama) descends from this architecture; most keep only the decoder half. Taught step by step in [Ch 17 §3](#content/17_llm).
 
 </details>
 
@@ -2189,7 +2189,7 @@ You'd look at the words BEFORE ("went to the") AND AFTER ("and bought milk") to 
 
 **Key innovation:** Bidirectional pre-training with masking, then fine-tuning with one small task head on top. (Later work, RoBERTa, showed NSP adds little.)
 
-**Impact:** In October 2019 Google Search began using BERT to understand queries — about 1 in 10 English searches in the US at launch. BERT-style encoders still power embeddings, classification and re-ranking ([Ch 17 §4.2](#content/17_llm)); the masking recipe and sizes are taught in [Ch 16 §3.5](#content/16_deep_learning).
+**Impact:** In October 2019 Google Search began using BERT to understand queries — about 1 in 10 English searches in the US at launch. BERT-style encoders still power embeddings, classification and re-ranking ([Ch 17 §6.2](#content/17_llm)); the masking recipe and sizes are taught in [Ch 16 §3.5](#content/16_deep_learning).
 
 </details>
 
@@ -2291,7 +2291,7 @@ If the Transformer paper was the blueprint for a car engine, PaLM is a giant tru
   model to write its own steps before it answers.
 ```
 
-**"Emergent" abilities?** On about 25% of BIG-bench tasks, going from PaLM 62B to 540B gave a far bigger jump than going from 8B to 62B — the paper's "discontinuous improvements", often called **emergent abilities**. Later work argued that many such jumps come from all-or-nothing scoring (exact match) rather than a sudden change inside the model; see [Ch 17 §3.9](#content/17_llm).
+**"Emergent" abilities?** On about 25% of BIG-bench tasks, going from PaLM 62B to 540B gave a far bigger jump than going from 8B to 62B — the paper's "discontinuous improvements", often called **emergent abilities**. Later work argued that many such jumps come from all-or-nothing scoring (exact match) rather than a sudden change inside the model; see [Ch 17 §5.8](#content/17_llm).
 
 > **Maths in one line:** `MFU = tokens/s × FLOPs per token ÷ (chips × peak FLOP/s)`, with FLOPs per token = 6N + 12·L·H·Q·T — the share of the chips' peak speed spent on the model's own maths; for PaLM, 238.3K × 3.28×10¹² ÷ (6,144 × 275×10¹²) = 46.2%.
 
@@ -2362,7 +2362,7 @@ The napkin number is a floor: the reported run took about 1.5× the ideal chip-h
        bolted on later)         deeply integrated)
 ```
 
-Gemini 1.0 (Gemini Team, Google; December 2023) came in three sizes — Ultra, Pro and Nano — trained jointly on text, images, audio and video, on TPU v4 and v5e chips with JAX and Pathways. Gemini 1.5 Pro (February 2024) moved to a sparse mixture-of-experts design ([Ch 17 §4.8](#content/17_llm)) with a 1-million-token context window; 1.5 Flash (May 2024) added a fast, cheap tier.
+Gemini 1.0 (Gemini Team, Google; December 2023) came in three sizes — Ultra, Pro and Nano — trained jointly on text, images, audio and video, on TPU v4 and v5e chips with JAX and Pathways. Gemini 1.5 Pro (February 2024) moved to a sparse mixture-of-experts design ([Ch 17 §7.6](#content/17_llm)) with a 1-million-token context window; 1.5 Flash (May 2024) added a fast, cheap tier.
 
 | Model | Parameters | Inputs | Year | Key feature |
 |-------|-----------|--------|------|-------------|
@@ -2370,7 +2370,7 @@ Gemini 1.0 (Gemini Team, Google; December 2023) came in three sizes — Ultra, P
 | PaLM 2 | Undisclosed (largest "significantly smaller" than PaLM) | Text, code; 100+ languages | 2023 | Stronger and cheaper to serve than PaLM; data and model size grown ~1:1 |
 | Gemini 1.0 (Ultra / Pro / Nano) | Undisclosed (Nano: 1.8B and 3.25B) | Text, image, audio, video | Dec 2023 | Natively multimodal |
 | Gemini 1.5 (Pro / Flash) | Undisclosed | Same, up to 1M tokens | 2024 | Pro is a sparse MoE; million-token context |
-| Gemini 2.x → 4 | Undisclosed | Text, image, audio, video | 2024–26 | Thinking models, native tool use, agents; latest is Gemini 4 Argon (Oct 2026) — lineup in [Ch 17 §4.5](#content/17_llm) |
+| Gemini 2.x → 4 | Undisclosed | Text, image, audio, video | 2024–26 | Thinking models, native tool use, agents; latest is Gemini 4 Argon (Oct 2026) — lineup in [Ch 17 §6.2](#content/17_llm) |
 
 </details>
 
@@ -2657,7 +2657,7 @@ Scaling laws found the same pattern for AI: as you make models bigger, train the
 **After Chinchilla — two twists:**
 
 - **PaLM 2 (2023)** confirmed the rule at larger budgets: data and model size should grow roughly 1:1, and its largest model is "significantly smaller" than PaLM yet stronger.
-- **"20 tokens per parameter" minimises training compute only.** A model that will be served billions of times is deliberately trained far past it — Llama 3 8B saw about 15T tokens, roughly 1,900 per parameter — because a smaller model is cheaper to run. The calculator and the fitted loss formula are in [Ch 17 §3.7](#content/17_llm).
+- **"20 tokens per parameter" minimises training compute only.** A model that will be served billions of times is deliberately trained far past it — Llama 3 8B saw about 15T tokens, roughly 1,900 per parameter — because a smaller model is cheaper to run. The worked numbers and the fitted loss formula are in [Ch 17 §8.2](#content/17_llm).
 
 </details>
 
@@ -2669,18 +2669,18 @@ One line each — enough to recognise the name and the idea in an interview. Fol
 
 | Year | Paper (lab, venue) | The one idea | Learn it in |
 |------|--------------------|--------------|-------------|
-| 2013 | **word2vec** — Mikolov et al. (Google) | Learn one vector per word so that similar words sit close together (king − man + woman ≈ queen) | [Ch 17b §10](#content/17b_llm_applications) |
+| 2013 | **word2vec** — Mikolov et al. (Google) | Learn one vector per word so that similar words sit close together (king − man + woman ≈ queen) | [Ch 17b §6](#content/17b_llm_applications) |
 | 2014 | **Sequence to Sequence** — Sutskever, Vinyals, Le (Google; NeurIPS) | One LSTM reads the input, another writes the output — the encoder-decoder idea the Transformer kept | [Ch 16 §3.2](#content/16_deep_learning) |
-| 2015 | **Distilling the Knowledge in a Neural Network** — Hinton, Vinyals, Dean (Google) | A small "student" model learns from a big "teacher" model's softened probabilities | [Ch 17c §3.4](#content/17c_llm_systems) |
+| 2015 | **Distilling the Knowledge in a Neural Network** — Hinton, Vinyals, Dean (Google) | A small "student" model learns from a big "teacher" model's softened probabilities | [Ch 17c §4.4](#content/17c_llm_systems) |
 | 2015 | **Hidden Technical Debt in ML Systems** — Sculley et al. (Google; NeurIPS) | The model code is a small box inside a big system; entanglement, hidden feedback loops, glue code and data dependencies make ML systems costly to maintain | [Ch 26](#content/26_ml_system_design) |
-| 2017 | **Outrageously Large Neural Networks** (sparsely-gated Mixture-of-Experts) — Shazeer et al. (Google; ICLR) | A router sends each token to a few "expert" sub-networks: far more parameters for the same compute per token | [Ch 17 §4.8](#content/17_llm) |
-| 2019 | **Multi-Query Attention** — Shazeer (Google); **Grouped-Query Attention** — Ainslie et al. (Google; EMNLP 2023) | Query heads share keys and values, so the KV cache shrinks and decoding gets faster | [Ch 17 §2.4](#content/17_llm) |
+| 2017 | **Outrageously Large Neural Networks** (sparsely-gated Mixture-of-Experts) — Shazeer et al. (Google; ICLR) | A router sends each token to a few "expert" sub-networks: far more parameters for the same compute per token | [Ch 17 §7.6](#content/17_llm) |
+| 2019 | **Multi-Query Attention** — Shazeer (Google); **Grouped-Query Attention** — Ainslie et al. (Google; EMNLP 2023) | Query heads share keys and values, so the KV cache shrinks and decoding gets faster | [Ch 17 §7.2](#content/17_llm) |
 | 2020 | **ViT: An Image is Worth 16x16 Words** — Dosovitskiy et al. (Google; ICLR 2021) | Cut an image into 16×16 patches and treat each patch as a token: a 224×224 image becomes 196 tokens | [Ch 16 §2.4](#content/16_deep_learning) |
-| 2021 | **Switch Transformer** — Fedus, Zoph, Shazeer (Google; JMLR 2022) | MoE with only ONE expert per token; up to 7× faster pre-training than a dense T5 for the same compute, and trillion-parameter models | [Ch 17 §4.8](#content/17_llm) |
+| 2021 | **Switch Transformer** — Fedus, Zoph, Shazeer (Google; JMLR 2022) | MoE with only ONE expert per token; up to 7× faster pre-training than a dense T5 for the same compute, and trillion-parameter models | [Ch 17 §7.6](#content/17_llm) |
 | 2021 | **AlphaFold 2** — Jumper et al. (DeepMind; Nature) | Predicts a protein's 3D shape from its amino-acid sequence; Demis Hassabis and John Jumper shared the 2024 Nobel Prize in Chemistry for it | — |
-| 2022 | **Chain-of-Thought Prompting** — Wei et al. (Google; NeurIPS) | Worked steps in the prompt unlock multi-step reasoning in large models | [Ch 17 §3.9](#content/17_llm) |
+| 2022 | **Chain-of-Thought Prompting** — Wei et al. (Google; NeurIPS) | Worked steps in the prompt unlock multi-step reasoning in large models | [Ch 17 §5.8](#content/17_llm) |
 | 2022 | **Speculative Decoding** — Leviathan, Kalman, Matias (Google; ICML 2023) | A small model drafts several tokens and the big model checks them in one pass: 2–3× faster with identical outputs | [Ch 17c §2.5](#content/17c_llm_systems) |
-| 2024 | **Gemma** — Gemma Team (Google DeepMind) | Open-weight models built from Gemini research; Gemma 4 is the 2026 generation | [Ch 17 §4.6](#content/17_llm) |
+| 2024 | **Gemma** — Gemma Team (Google DeepMind) | Open-weight models built from Gemini research; Gemma 4 is the 2026 generation | [Ch 17 §6.2](#content/17_llm) |
 
 ---
 
@@ -2775,7 +2775,7 @@ One line each — enough to recognise the name and the idea in an interview. Fol
   │  Model Garden   → 200+ models (Gemini, Gemma, Claude, open         │
   │                   models); Vector Search for embeddings            │
   │  Agents         → ADK (code), Agent Studio (low-code), Agent       │
-  │                   Runtime (managed) — Ch 19 §19.12                 │
+  │                   Runtime (managed) — Ch 20 §8.1                 │
   │  Retired        → Data Labeling (shut down 2024); Explainable AI   │
   │                   (deprecated, shutdown Mar 2027 — use SHAP or     │
   │                   LIME)                                            │

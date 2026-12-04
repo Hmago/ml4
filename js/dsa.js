@@ -511,29 +511,25 @@ async function dsaContinue() {
 }
 
 // Leave any chapter-only UI behind before a DSA page renders: focus mode, the
-// "On this page" outline, the Find/Focus/Listen buttons and the chapter's
+// "On this page" outline, the chapter controls and the chapter's
 // reading-time tracking. Chapter "Practice: … →" links open a problem straight
 // from a chapter; without this the outline stayed open and squeezed the code
 // editor, focus mode stayed on, and the chapter kept accruing reading time.
-function dsaLeaveChapterView() {
+function dsaLeaveChapterView(title) {
   exitFocusMode();
   trackChapterClose();
   currentIndex = -1;
   renderSidebar();
   closeSidebar();
   document.getElementById('tocPanel').classList.remove('visible');
-  document.getElementById('readBtn').style.display = 'none';
-  document.getElementById('findBtn').style.display = 'none'; closeFind();
-  document.getElementById('focusBtn').style.display = 'none';
-  document.getElementById('ttsBtn').style.display = 'none'; ttsStop();
-  const el = document.getElementById('readingTime'); if (el) el.remove();
-  document.getElementById('content').classList.remove('chapter-view', 'recap-view', 'case-study-view', 'modular');
+  setHeaderContext(title);
+  closeFind();
+  document.getElementById('content').classList.remove('reading-chapter', 'chapter-view', 'recap-view', 'case-study-view', 'modular');
 }
 
 async function showDSAPractice() {
-  dsaLeaveChapterView();
+  dsaLeaveChapterView('DSA Practice');
   currentPage = 'dsa';
-  document.getElementById('breadcrumb').textContent = '💻 DSA Practice';
   pushHash('dsa-practice');
   const contentEl = document.getElementById('content');
 
@@ -859,15 +855,18 @@ function deleteCustomDSA(id) {
 }
 
 function dsaFormatExamples(raw) {
+  if (!raw?.trim()) return '';
   // Parse examples string into structured Input/Output/Explanation blocks
   const lines = raw.split('\n');
-  let html = '<div class="dsa-example-block">';
+  let number = 1;
+  const openExample = () => `<div class="dsa-example-block"><span class="dsa-example-title">Example ${number++}</span>`;
+  let html = openExample();
   let hasContent = false;
   for (const line of lines) {
     const trimmed = line.trim();
     if (!trimmed) continue;
     if (trimmed.startsWith('Input:')) {
-      if (hasContent) html += '</div><div class="dsa-example-block">';
+      if (hasContent) html += '</div>' + openExample();
       html += '<span class="dsa-example-label input">Input</span><div class="dsa-example-code">' + escapeHTML(trimmed.slice(6).trim()) + '</div>';
       hasContent = true;
     } else if (trimmed.startsWith('Output:')) {
@@ -914,13 +913,12 @@ async function showDSAProblem(id) {
   const problem = allProblems.find(p => p.id === id);
   if (!problem) return;
 
-  dsaLeaveChapterView();
+  dsaLeaveChapterView(problem.title);
   // Stop any existing timer
   dsaStopTimer();
 
   dsaCurrentProblem = id;
   currentPage = 'dsa-problem';
-  document.getElementById('breadcrumb').textContent = '💻 ' + problem.title;
 
   pushHash('dsa-problem-' + id);
 
@@ -974,16 +972,18 @@ async function showDSAProblem(id) {
   contentEl.innerHTML = `
     <div class="dsa-problem-page">
       <div class="dsa-nav-row">
-        <button class="dsa-back-btn" onclick="showDSAPractice();">&#8592; All</button>
-        <span class="dsa-diff-badge ${diffClass}" style="font-size:10px;">${problem.difficulty}</span>
-        <h1 style="font-size:17px;font-weight:700;border:none;margin:0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${problem.title}</h1>
-        ${saved.solved ? '<span class="dsa-solved-pill" title="Solved">&#10003; Solved</span>' : ''}
-        <button class="dsa-important-btn ${saved.important ? 'active' : ''}" id="dsaImportantBtn" onclick="dsaToggleImportant('${id}')" title="${saved.important ? 'Marked as important' : 'Mark as important'}">${saved.important ? '&#9733; Important' : '&#9734; Important'}</button>
-        <button class="dsa-skip-btn" onclick="dsaSkipProblem()" title="Skip to next unsolved">Skip &#9197;</button>
-        <div class="dsa-nav-btns">
-          <button class="dsa-nav-btn" onclick="showDSAProblem('${prevProblem ? prevProblem.id : ''}')" ${!prevProblem ? 'disabled' : ''} title="${prevProblem ? prevProblem.title : ''}">&#8592;</button>
+        <button type="button" class="dsa-back-btn" onclick="showDSAPractice()">&#8592; Problems</button>
+        <div class="dsa-problem-heading">
+          <h1>${escapeHTML(problem.title)}</h1>
+          <span class="dsa-diff-badge ${diffClass}">${problem.difficulty}</span>
+          <span class="dsa-solved-pill" id="dsaSolvedPill"${saved.solved ? '' : ' hidden'} title="${dsaFormatSolvedDateAbsolute(saved.solvedDate)}">&#10003; Solved</span>
+        </div>
+        <button type="button" class="dsa-important-btn ${saved.important ? 'active' : ''}" id="dsaImportantBtn" onclick="dsaToggleImportant('${id}')" aria-pressed="${!!saved.important}" title="${saved.important ? 'Marked as important' : 'Mark as important'}"><span aria-hidden="true">${saved.important ? '&#9733;' : '&#9734;'}</span> Important</button>
+        <button type="button" class="dsa-skip-btn" onclick="dsaSkipProblem()" title="Skip to next unsolved">Skip</button>
+        <div class="dsa-nav-btns" role="group" aria-label="Problem navigation">
+          <button type="button" class="dsa-nav-btn" onclick="showDSAProblem('${prevProblem ? prevProblem.id : ''}')" ${!prevProblem ? 'disabled' : ''} aria-label="Previous problem">&#8592;</button>
           <span class="dsa-nav-counter" title="${problem.category}">${currentIdx + 1}/${navList.length}</span>
-          <button class="dsa-nav-btn" onclick="showDSAProblem('${nextProblem ? nextProblem.id : ''}')" ${!nextProblem ? 'disabled' : ''} title="${nextProblem ? nextProblem.title : ''}">&#8594;</button>
+          <button type="button" class="dsa-nav-btn" onclick="showDSAProblem('${nextProblem ? nextProblem.id : ''}')" ${!nextProblem ? 'disabled' : ''} aria-label="Next problem">&#8594;</button>
         </div>
       </div>
 
@@ -991,30 +991,29 @@ async function showDSAProblem(id) {
         <!-- Left pane: problem description -->
         <div class="dsa-split-left" id="dsaSplitLeft">
           <div class="dsa-pane-header">
-            <div class="dsa-problem-meta" style="padding:12px 16px 8px;">
+            <div class="dsa-problem-meta">
               ${problem.tags.map(t => `<span class="dsa-tag">${t}</span>`).join('')}
               ${(problem.companies || []).map(c => `<span class="dsa-company-tag" title="Asked at ${c}">${c}</span>`).join('')}
-              <a class="dsa-link" href="${problem.link}" target="_blank" rel="noopener">LeetCode &#8599;</a>
               <span class="dsa-cat-progress"><strong>${catSolved}</strong>/${catProblems.length} ${problem.category}</span>
-              ${saved.solved ? `<span class="dsa-solved-badge" title="${dsaFormatSolvedDateAbsolute(saved.solvedDate)}">&#10003; Solved ${dsaFormatSolvedDateRelative(saved.solvedDate)}</span>` : ''}
+              ${problem.link ? `<a class="dsa-link" href="${escapeHTML(problem.link).replace(/"/g, '&quot;')}" target="_blank" rel="noopener">${/^https?:\/\/(?:www\.)?leetcode\.com\//i.test(problem.link) ? 'LeetCode' : 'Problem source'} &#8599;</a>` : ''}
             </div>
           </div>
           <div class="dsa-pane-section">
-            <div class="dsa-desc-toggle" onclick="dsaToggleDesc()">
-              <h3><i class="ico">&#128196;</i> Problem</h3>
-              <span class="chevron" id="dsaDescChevron">&#9660;</span>
-            </div>
+            <h2><button type="button" class="dsa-desc-toggle" onclick="dsaToggleDesc(this)" aria-expanded="true" aria-controls="dsaDescBody">
+              Description
+              <span class="chevron" aria-hidden="true"></span>
+            </button></h2>
             <div class="dsa-desc-body" id="dsaDescBody">
               <div class="dsa-description">${descHtml}</div>
             </div>
           </div>
-          <div class="dsa-pane-section">
-            <h3><i class="ico">&#128221;</i> Examples</h3>
+          ${examplesHtml ? `<div class="dsa-pane-section">
+            <h2>Examples</h2>
             ${examplesHtml}
-          </div>
+          </div>` : ''}
           ${hintHtml ? `<div class="dsa-pane-section dsa-hint-section">
             <div class="dsa-hint-header">
-              <h3 style="margin:0;"><i class="ico">&#128161;</i> Hint</h3>
+              <h2>Hint</h2>
               ${hintUsed ? '<span class="dsa-hint-used-badge">used</span>' : ''}
             </div>
             <div class="dsa-hint-body ${hintUsed ? 'revealed' : ''}" id="dsaHintBody">
@@ -1026,19 +1025,19 @@ async function showDSAProblem(id) {
           <!-- Collapsible scratch / rough-work pad (left pane, below Hint) -->
           <details class="dsa-pane-section dsa-scratch-section" id="dsaScratchWrap"${scratch ? ' open' : ''}>
             <summary class="dsa-scratch-summary">
-              <h3 style="margin:0;flex:1;"><i class="ico">&#128221;</i> Rough work / Scratch pad</h3>
+              <strong>Scratch pad</strong>
               <span class="dsa-scratch-saved" id="dsaScratchSaved">Saved</span>
             </summary>
-            <textarea class="dsa-scratch" id="dsaScratch" spellcheck="false" placeholder="// Approach, pseudocode, walkthrough on a small example, complexity, edge cases.&#10;// Auto-saves per problem.">${escapeCode(scratch)}</textarea>
+            <textarea class="dsa-scratch" id="dsaScratch" aria-label="Scratch pad" spellcheck="false" placeholder="Outline your approach, complexity, and edge cases.">${escapeCode(scratch)}</textarea>
           </details>
 
           <!-- Output (left pane, below scratch) -->
           <div class="dsa-pane-section dsa-output-section">
             <div class="dsa-output-header">
-              <h3 style="margin:0;flex:1;"><i class="ico">&#9889;</i> Output</h3>
-              <button class="dsa-output-clear" onclick="document.getElementById('dsaOutput').textContent='';document.getElementById('dsaTestResultsWrap').classList.remove('visible');">Clear</button>
+              <h2>Output</h2>
+              <button type="button" class="dsa-output-clear" onclick="dsaClearOutput()" aria-label="Clear output"${saved.lastOutput ? '' : ' disabled'}>Clear</button>
             </div>
-            <div class="dsa-output" id="dsaOutput">${saved.lastOutput || 'Click "Run" to execute your code.'}</div>
+            <div class="dsa-output${saved.lastOutput ? '' : ' idle'}" id="dsaOutput">${escapeHTML(saved.lastOutput || 'Run your code to see output here.')}</div>
             <div class="dsa-test-results-wrap" id="dsaTestResultsWrap"></div>
           </div>
         </div>
@@ -1051,22 +1050,22 @@ async function showDSAProblem(id) {
           <div class="dsa-editor-wrap">
             <div class="dsa-editor-toolbar">
               <span class="lang">Java</span>
-              <div class="dsa-timer-wrap">
+              <div class="dsa-timer-wrap" role="group" aria-label="Practice timer">
                 <span class="dsa-timer" id="dsaTimer">${dsaFormatTime(dsaTimerSeconds)}</span>
-                <button class="dsa-timer-btn" id="dsaTimerBtn" onclick="dsaToggleTimer('${id}')" title="Start/pause timer">&#9654;</button>
-                <button class="dsa-timer-btn" onclick="dsaResetTimer('${id}')" title="Reset timer">&#9201;</button>
+                <button type="button" class="dsa-timer-btn" id="dsaTimerBtn" onclick="dsaToggleTimer('${id}')" title="Start timer" aria-label="Start timer">&#9654;</button>
+                <button type="button" class="dsa-timer-btn" onclick="dsaResetTimer('${id}')" title="Reset timer" aria-label="Reset timer">&#9201;</button>
               </div>
               <span class="dsa-save-indicator" id="dsaSaveInd">Saved</span>
-              <div class="actions">
-                <button onclick="dsaFormatCode()" title="Auto-indent code">{ }</button>
-                <button onclick="dsaResetCode('${id}')" title="Reset to starter code">&#8635;</button>
-                <button class="dsa-fs-btn" onclick="dsaToggleFullscreen()" id="dsaFsBtn" title="Fullscreen">&#x26F6;</button>
-                <button class="run-btn" onclick="dsaRunCode()" id="dsaRunBtn">&#9654; Run</button>
+              <div class="actions" role="group" aria-label="Editor actions">
+                <button type="button" onclick="dsaFormatCode()" title="Format code" aria-label="Format code">{ }</button>
+                <button type="button" onclick="dsaResetCode('${id}')" title="Reset to starter code" aria-label="Reset to starter code">&#8635;</button>
+                <button type="button" onclick="dsaToggleFullscreen()" id="dsaFsBtn" title="Fullscreen" aria-label="Toggle fullscreen editor">&#x26F6;</button>
+                <button type="button" class="run-btn" onclick="dsaRunCode()" id="dsaRunBtn" title="Run code (Ctrl+Enter)" aria-keyshortcuts="Control+Enter Meta+Enter">&#9654; Run</button>
               </div>
             </div>
             <div class="dsa-editor-area">
-              <div class="dsa-line-numbers" id="dsaLineNums"></div>
-              <textarea class="dsa-editor" id="dsaCodeEditor" wrap="off" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off">${escapeCode(code)}</textarea>
+              <div class="dsa-line-numbers" id="dsaLineNums" aria-hidden="true"></div>
+              <textarea class="dsa-editor" id="dsaCodeEditor" aria-label="Java code editor" wrap="off" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off">${escapeCode(code)}</textarea>
             </div>
           </div>
         </div>
@@ -1476,7 +1475,8 @@ function dsaToggleImportant(id) {
   const btn = document.getElementById('dsaImportantBtn');
   if (btn) {
     btn.classList.toggle('active', progress[id].important);
-    btn.innerHTML = progress[id].important ? '&#9733; Important' : '&#9734; Important';
+    btn.firstElementChild.textContent = progress[id].important ? '\u2605' : '\u2606';
+    btn.setAttribute('aria-pressed', String(progress[id].important));
     btn.title = progress[id].important ? 'Marked as important' : 'Mark as important';
   }
 }
@@ -1538,24 +1538,10 @@ function dsaToggleSolved(id) {
   if (editor) progress[id].code = editor.value;
   saveDSAProgress(progress);
   if (progress[id].solved && interactiveMode) addXP(15, 'Solved DSA problem');
-  // Update solved badge in hero card with relative date + absolute on hover
-  const meta = document.querySelector('.dsa-problem-meta');
-  const existing = meta?.querySelector('.dsa-solved-badge');
-  if (progress[id].solved) {
-    const relative = dsaFormatSolvedDateRelative(progress[id].solvedDate);
-    const absolute = dsaFormatSolvedDateAbsolute(progress[id].solvedDate);
-    if (existing) {
-      existing.innerHTML = '&#10003; Solved ' + relative;
-      existing.title = absolute;
-    } else if (meta) {
-      const badge = document.createElement('span');
-      badge.className = 'dsa-solved-badge';
-      badge.innerHTML = '&#10003; Solved ' + relative;
-      badge.title = absolute;
-      meta.appendChild(badge);
-    }
-  } else if (existing) {
-    existing.remove();
+  const badge = document.getElementById('dsaSolvedPill');
+  if (badge && dsaCurrentProblem === id) {
+    badge.hidden = !progress[id].solved;
+    badge.title = dsaFormatSolvedDateAbsolute(progress[id].solvedDate);
   }
 }
 
@@ -1577,7 +1563,7 @@ function dsaToggleTimer(id) {
 function dsaStartTimer(id) {
   dsaTimerRunning = true;
   const btn = document.getElementById('dsaTimerBtn');
-  if (btn) { btn.innerHTML = '&#10074;&#10074;'; btn.classList.add('running'); btn.title = 'Pause timer'; }
+  if (btn) { btn.innerHTML = '&#10074;&#10074;'; btn.classList.add('running'); btn.title = 'Pause timer'; btn.setAttribute('aria-label', btn.title); }
   dsaTimerInterval = setInterval(() => {
     dsaTimerSeconds++;
     const display = document.getElementById('dsaTimer');
@@ -1592,7 +1578,7 @@ function dsaPauseTimer(id) {
   clearInterval(dsaTimerInterval);
   dsaTimerInterval = null;
   const btn = document.getElementById('dsaTimerBtn');
-  if (btn) { btn.innerHTML = '&#9654;'; btn.classList.remove('running'); btn.title = 'Start timer'; }
+  if (btn) { btn.innerHTML = '&#9654;'; btn.classList.remove('running'); btn.title = 'Start timer'; btn.setAttribute('aria-label', btn.title); }
   dsaSaveTimer(id);
 }
 
@@ -1622,12 +1608,18 @@ function dsaSaveTimer(id) {
 }
 
 // ─── Collapsible description ───
-function dsaToggleDesc() {
-  const body = document.getElementById('dsaDescBody');
-  const chevron = document.getElementById('dsaDescChevron');
-  if (!body) return;
-  body.classList.toggle('collapsed');
-  if (chevron) chevron.classList.toggle('collapsed');
+function dsaToggleDesc(button) {
+  const body = document.getElementById(button.getAttribute('aria-controls'));
+  body.hidden = !body.hidden;
+  button.setAttribute('aria-expanded', String(!body.hidden));
+}
+
+function dsaClearOutput() {
+  const output = document.getElementById('dsaOutput');
+  output.className = 'dsa-output idle';
+  output.textContent = 'Run your code to see output here.';
+  document.getElementById('dsaTestResultsWrap').classList.remove('visible');
+  document.querySelector('.dsa-output-clear').disabled = true;
 }
 
 // ─── Scratch-pad auto-save (replaces the older Notes field) ───
@@ -1974,6 +1966,7 @@ async function dsaRunCode() {
   const editor = document.getElementById('dsaCodeEditor');
   const output = document.getElementById('dsaOutput');
   const runBtn = document.getElementById('dsaRunBtn');
+  const clearBtn = document.querySelector('.dsa-output-clear');
   const testWrap = document.getElementById('dsaTestResultsWrap');
   if (!editor || !output) return;
 
@@ -1987,6 +1980,7 @@ async function dsaRunCode() {
   output.textContent = 'Compiling and running...';
   if (testWrap) { testWrap.classList.remove('visible'); testWrap.innerHTML = ''; }
   runBtn.disabled = true;
+  clearBtn.disabled = true;
   runBtn.innerHTML = '&#9203; Running...';
 
   let programOutput = '';
@@ -2059,6 +2053,7 @@ async function dsaRunCode() {
       + 'temporarily unavailable. Your code is saved locally, so just hit Run again later.';
   } finally {
     runBtn.disabled = false;
+    clearBtn.disabled = false;
     runBtn.innerHTML = '&#9654; Run';
   }
 }

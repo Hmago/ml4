@@ -3,32 +3,27 @@
 // ═══  comments, highlights, quizzes, notebook, pyodide      ═══
 // ═══════════════════════════════════════════════════════════
 
-// ─── Chapter Data (with section dividers) ───
+// ─── Chapter Data (with sidebar sections) ───
 const chapters = [
-  // ── QUICK REFERENCE (always at hand) ──
-  { section: 'Quick Reference' },
+  { section: 'Quick Reference', sectionId: 'reference' },
   { id: '★',   file: 'content/00p_dl_llm_playbook.md', title: 'DL & LLMs — Playbook', ref: true },
   { id: '00',  file: 'content/00_quick_reference_cheat_sheet.md', title: 'Cheat Sheet — All Topics', ref: true },
 
-  // ── STRATEGY & PLANNING ──
-  { section: 'Strategy & Planning' },
+  { section: 'Study Strategy & Planning', sectionId: 'strategy' },
   { id: '01', file: 'content/01_google_ai_engineer_strategy.md', title: 'Google AI Engineer Strategy' },
-  { id: '⌂', file: 'README.md', title: 'Learning Roadmap' },
+  { id: '⌂', file: 'README.md', title: 'Learning Roadmap', ref: true },
   { id: '02', file: 'content/02_behavioral_interview.md', title: 'Behavioral Interview (Google)' },
   { id: '03', file: 'content/03_staying_relevant_ai_era.md', title: 'Staying Relevant in AI Era' },
 
-  // ── APTITUDE & BRAIN TRAINING ──
-  { section: 'Aptitude & Brain Training' },
+  { section: 'Aptitude & Brain Training', sectionId: 'aptitude' },
   { id: '04', file: 'content/04_aptitude_mental_math.md', title: 'Aptitude & Mental Math' },
   { id: '05', file: 'content/05_brain_training.md', title: 'Brain Training & Memory' },
   { id: '05b', file: 'content/05b_brain_upgrade_30_days.md', title: 'Sharper, Younger Brain (Program)' },
 
-  // ── MATH FOUNDATIONS ──
-  { section: 'Math Foundations' },
+  { section: 'Math Foundations', sectionId: 'math' },
   { id: '06', file: 'content/06_math_fundamentals.md', title: 'Math for ML & AI' },
 
-  // ── ML CURRICULUM ──
-  { section: 'ML Curriculum' },
+  { section: 'Core Machine Learning', sectionId: 'ml' },
   { id: '07', file: 'content/07_introduction.md', title: 'Introduction to ML' },
   { id: '08', file: 'content/08_core_concepts.md', title: 'Core Concepts & Terminology' },
   { id: '09', file: 'content/09_data_preprocessing.md', title: 'Data Preprocessing' },
@@ -39,37 +34,37 @@ const chapters = [
   { id: '14', file: 'content/14_neural_networks.md', title: 'Neural Networks' },
   { id: '15', file: 'content/15_reinforcement_learning.md', title: 'Reinforcement Learning' },
   { id: '↻', file: 'content/15s_ml_curriculum_recap.md', title: 'ML Curriculum — Quick Revision', ref: true, recap: true },
-
-  // ── DEEP LEARNING & LLMs ──
-  { section: 'Deep Learning & LLMs' },
   { id: '16', file: 'content/16_deep_learning.md', title: 'Deep Learning Reference' },
-  { id: '17', file: 'content/17_llm.md', title: 'LLMs — How They Work' },
-  { id: '17b', file: 'content/17b_llm_applications.md', title: 'LLMs — How You Use Them' },
-  { id: '17c', file: 'content/17c_llm_systems.md', title: 'LLM Systems — Serving & Scale' },
-  { id: '18', file: 'content/18_ai_agents.md', title: 'AI Agents & Tool Use' },
-  { id: '18b', file: 'content/18b_agents_in_production.md', title: 'Agents in Production' },
-  { id: '19', file: 'content/19_ai_frameworks.md', title: 'AI Frameworks & Engineering' },
-  { id: '20', file: 'content/20_2026_landscape.md', title: 'The 2026 AI Landscape' },
+
+  { section: 'LLMs & AI Agents', sectionId: 'llms-agents' },
+  { id: '17', file: 'content/17_llm.md', title: 'LLMs — How They Work', modular: true },
+  { id: '17b', file: 'content/17b_llm_applications.md', title: 'LLMs — How You Use Them', modular: true },
+  { id: '17c', file: 'content/17c_llm_systems.md', title: 'LLM Systems — Serving & Scale', modular: true },
+  { id: '18', file: 'content/18_ai_agents.md', title: 'AI Agents & Tool Use', modular: true },
+  { id: '18b', file: 'content/18b_agents_in_production.md', title: 'Agents in Production', modular: true },
+  { id: '18c', file: 'content/18c_agentic_factories.md', title: 'Agentic Factories', modular: true },
+  { id: '19', file: 'content/19_ai_frameworks.md', title: 'AI Frameworks & SDKs', modular: true },
+  { id: '19b', file: 'content/19b_hands_on_lab.md', title: 'Hands-on Lab — Design & Build LLM Apps & Agents', navTitle: 'Hands-on Lab: LLM Apps & Agents', modular: true },
+  { id: '19c', file: 'content/19c_microsoft_365_agents.md', title: 'Agents in Microsoft 365 — Copilot, Studio & Workflows', navTitle: 'Microsoft 365 Agents', modular: true },
+  { id: '20', file: 'content/20_2026_landscape.md', title: 'The 2026 AI Landscape', modular: true },
   { id: '↻', file: 'content/20s_deep_learning_llms_recap.md', title: 'Deep Learning & LLMs — Quick Revision', ref: true, recap: true },
 
-  // ── SYSTEM DESIGN ──
-  { section: 'System Design' },
+  { section: 'System Design Fundamentals', sectionId: 'system-design' },
   { id: '21', file: 'content/21_design_fundamentals.md', title: 'OO Design & SOLID (Java)' },
   { id: '22', file: 'content/22_engineering_tools.md', title: 'Engineering Tools (Kafka/Redis/Spark/K8s)' },
-  { id: '23', file: 'content/23_system_design_fundamentals_deep_dive.md', title: 'Sys Design Pt 1: Foundations & Protocols' },
-  { id: '24', file: 'content/24_system_design_data_distributed.md', title: 'Sys Design Pt 2: Data & Distributed Systems' },
-  { id: '25', file: 'content/25_system_design_operations_case_studies.md', title: 'Sys Design Pt 3: Operations & Case Studies' },
+  { id: '23', file: 'content/23_system_design_fundamentals_deep_dive.md', title: 'Sys Design Pt 1: Foundations & Protocols', navTitle: 'Foundations & Protocols' },
+  { id: '24', file: 'content/24_system_design_data_distributed.md', title: 'Sys Design Pt 2: Data & Distributed Systems', navTitle: 'Data & Distributed Systems' },
+  { id: '25', file: 'content/25_system_design_operations_case_studies.md', title: 'Sys Design Pt 3: Operations & Case Studies', navTitle: 'Operations & Case Studies' },
   { id: '26', file: 'content/26_ml_system_design.md', title: 'ML System Design (Google)' },
   { id: '↻', file: 'content/26s_system_design_recap.md', title: 'System Design — Quick Revision', ref: true, recap: true },
 
-  // ── SYSTEM DESIGN — CASE STUDIES ──
-  { section: 'System Design — Case Studies' },
+  { section: 'System Design Case Studies', sectionId: 'case-studies' },
   { id: '35', file: 'content/35_system_design_cases_realtime.md', title: 'Design Cases 1: Real-Time & Comms', caseStudy: true },
   { id: '36', file: 'content/36_system_design_cases_search_media.md', title: 'Design Cases 2: Search, Geo & Media', caseStudy: true },
   { id: '37', file: 'content/37_system_design_cases_scale_infra.md', title: 'Design Cases 3: Scale, Infra & Money', caseStudy: true },
+  { id: '41', file: 'content/41_system_design_cases_ai.md', title: 'Design Cases 4: AI & ML Systems', caseStudy: true },
 
-  // ── PRACTICAL & INFRASTRUCTURE ──
-  { section: 'Practical & Infrastructure' },
+  { section: 'Applied ML & Infrastructure', sectionId: 'applied-ml' },
   { id: '40',  file: 'content/40_python_ml_ai.md', title: 'Python for ML & AI (Libraries + Azure LLMs)' },
   { id: '27',  file: 'content/27_practical_ml.md', title: 'Practical ML: Zero to Production' },
   { id: '27b', file: 'content/27_practical_ml.ipynb', title: 'Practical ML Notebook', notebook: true },
@@ -77,8 +72,7 @@ const chapters = [
   { id: '29',  file: 'content/29_gpus_tpus_infrastructure.md', title: 'GPUs, TPUs & AI Infrastructure' },
   { id: '30',  file: 'content/30_google_ml_ecosystem.md', title: 'Google ML Ecosystem (TPUs, JAX, Vertex AI)' },
 
-  // ── LANGUAGES & CODING ──
-  { section: 'Languages & Coding' },
+  { section: 'Programming & Algorithms', sectionId: 'programming' },
   { id: '38', file: 'content/38_java_refresher.md', title: 'Java Refresher — Core & DSA Toolkit' },
   { id: '38b', file: 'content/38b_java_modern.md', title: 'Modern Java — Language, Concurrency & Ecosystem' },
   { id: '39', file: 'content/39_python_refresher.md', title: 'Python Refresher — Core & FastAPI' },
@@ -87,35 +81,157 @@ const chapters = [
   { id: '31c', file: 'content/31c_dynamic_programming.md', title: 'Dynamic Programming (Java)' },
   { id: '31d', file: 'content/31d_dsa_advanced_ml_coding.md', title: 'DSA: Advanced Patterns & ML Coding (Java)' },
 
-  // ── INTERVIEW PREP ──
-  { section: 'Interview Prep' },
+  { section: 'Interview Preparation', sectionId: 'interview-prep' },
   { id: '32', file: 'content/32_interview_questions.md', title: 'ML Interview Questions' },
-  { id: '33',  file: 'content/33_llm_interview_questions.md', title: 'LLM Interview Questions — Pt 1' },
-  { id: '33b', file: 'content/33b_llm_interview_questions_part2.md', title: 'LLM Interview Questions — Pt 2' },
-  { id: '34',  file: 'content/34_mongodb_ea_interview_prep.md', title: 'MongoDB Senior Engineer (EA) Interview Prep', modular: true },
+  { id: '33',  file: 'content/33_llm_interview_questions.md', title: 'LLM Interview Questions — Pt 1', navTitle: 'LLM Interview Questions (1)' },
+  { id: '33b', file: 'content/33b_llm_interview_questions_part2.md', title: 'LLM Interview Questions — Pt 2', navTitle: 'LLM Interview Questions (2)' },
+  { id: '34',  file: 'content/34_mongodb_ea_interview_prep.md', title: 'MongoDB Senior Engineer (EA) Interview Prep', navTitle: 'MongoDB Senior Engineer (EA)', modular: true },
+  { id: '34b', file: 'content/34b_nvidia_agentic_ai_interview_prep.md', title: 'NVIDIA Senior Engineer, AI (Agentic / Factory) Interview Prep', navTitle: 'NVIDIA Agentic AI & Factories', modular: true },
 ];
 
 // ─── Sidebar ───
-function renderSidebar() {
+const SIDEBAR_SECTIONS_KEY = 'ml4-sidebar-sections';
+
+const SIDEBAR_SECTION_ICONS = {
+  reference: '<path d="M6 4h12v16l-6-4-6 4z"/>',
+  strategy: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12 21 3"/>',
+  aptitude: '<path d="M13 2 5 14h6l-1 8 9-12h-6z"/>',
+  math: '<path d="M19 4H5l7 8-7 8h14"/>',
+  ml: '<path d="M4 5v14h16M8 14l4-4 3 2 5-6"/>',
+  'llms-agents': '<path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/>',
+  'system-design': '<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4m-6 4v-4h12v4"/>',
+  'case-studies': '<path d="m12 3 9 5-9 5-9-5zm-9 9 9 5 9-5m-18 4 9 5 9-5"/>',
+  'applied-ml': '<rect x="4" y="4" width="16" height="6" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/><path d="M8 7h.01M8 17h.01m4-10h4m-4 10h4"/>',
+  programming: '<path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/>',
+  'interview-prep': '<path d="M4 5h16v11H9l-5 4zM8 9h8m-8 3h5"/>',
+};
+
+function sidebarIcon(paths) {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+}
+
+function syncSidebarPage() {
+  const page = currentPage === 'dsa-problem' ? 'dsa' : currentPage;
+  document.querySelectorAll('.sidebar-nav-btns [data-sidebar-page]').forEach(button => {
+    if (button.dataset.sidebarPage === page) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+}
+
+function renderSidebar(revealCurrent = false) {
   const list = document.getElementById('chapterList');
-  list.innerHTML = chapters.map((ch, i) => {
-    // Section divider (not a chapter)
+  const focusedId = list.contains(document.activeElement) && document.activeElement.id;
+  const sections = [];
+  chapters.forEach((ch, i) => {
     if (ch.section) {
-      return `<div class="section-divider">${ch.section}</div>`;
+      sections.push({ id: ch.sectionId, title: ch.section, items: [], active: false });
+      return;
     }
-    return `<div class="chapter-item ${i === currentIndex ? 'active' : ''}" onclick="loadChapter(${i})">
-      <span class="check">${ch.ref ? '&#128278;' : (readChapters[ch.file] ? '&#10003;' : '')}</span>
+    const section = sections[sections.length - 1];
+    const active = i === currentIndex;
+    section.active ||= active;
+    const status = ch.ref ? `<span class="chapter-status" role="img" aria-label="Reference">${sidebarIcon(SIDEBAR_SECTION_ICONS.reference)}</span>` :
+      (readChapters[ch.file] ? `<span class="chapter-status is-read" role="img" aria-label="Read">${sidebarIcon('<path d="m5 12 4 4L19 6"/>')}</span>` : '');
+    const fullTitle = ch.navTitle ? ` title="${_escapeHtml(ch.title).replace(/"/g, '&quot;')}"` : '';
+    section.items.push(`<button type="button" id="sidebar-chapter-${i}" class="chapter-item${active ? ' active' : ''}"${active ? ' aria-current="page"' : ''}${fullTitle} onclick="loadChapter(${i})">
       <span class="num">${ch.id}</span>
-      <span>${ch.title}</span>
+      <span class="chapter-label">${_escapeHtml(ch.navTitle || ch.title)}</span>${status}
+    </button>`);
+  });
+
+  const saved = safeParseObject(localStorage.getItem(SIDEBAR_SECTIONS_KEY), {});
+  list.innerHTML = sections.map(({ id, title, items, active }) => {
+    const expanded = typeof saved[id] === 'boolean' ? saved[id] : id === 'reference' || active;
+    return `<div class="sidebar-section">
+      <button type="button" id="sidebar-toggle-${id}" class="sidebar-section-toggle" data-section="${id}" aria-controls="sidebar-section-${id}"
+        aria-expanded="${expanded}"${active ? ' aria-current="true"' : ''} onclick="toggleSidebarSection(this)">
+        <span class="sidebar-section-icon" aria-hidden="true">${sidebarIcon(SIDEBAR_SECTION_ICONS[id] || '<path d="M3 6h7l2 3h9v10H3z"/>')}</span>
+        <span class="sidebar-section-label">${_escapeHtml(title)}</span>
+        <span class="sidebar-section-count" aria-hidden="true">${items.length}</span>
+      </button>
+      <div class="sidebar-section-items" id="sidebar-section-${id}"${expanded ? '' : ' hidden'}>${items.join('')}</div>
     </div>`;
   }).join('');
   updateProgress();
-  const realChapters = chapters.filter(ch => !ch.section);
-  document.getElementById('chapter-count').textContent = `${realChapters.length} chapters`;
+  syncSidebarPage();
+  document.getElementById('chapter-count').textContent = `${chapters.length - sections.length} resources`;
+  updateSidebarSectionsAction(list);
+  if (focusedId) document.getElementById(focusedId)?.focus({ preventScroll: true });
+  if (revealCurrent) {
+    const group = list.querySelector('.sidebar-section-toggle[aria-current]');
+    if (group) revealSidebarItem(group.getAttribute('aria-expanded') === 'true' ? list.querySelector('.chapter-item.active') : group);
+  }
+}
+
+function revealSidebarItem(item) {
+  const list = document.getElementById('chapterList');
+  if (!item || !list.clientHeight) return;
+  const { top, bottom } = item.getBoundingClientRect();
+  const { top: listTop, bottom: listBottom } = list.getBoundingClientRect();
+  if (top < listTop) list.scrollTop += top - listTop - 4;
+  else if (bottom > listBottom) list.scrollTop += bottom - listBottom + 4;
+}
+
+function updateSidebarSectionsAction(list) {
+  document.getElementById('sidebarSectionsAction').textContent = list.querySelector('.sidebar-section-toggle[aria-expanded="true"]')
+    ? 'Collapse all' : 'Expand all';
+}
+
+function setSidebarSectionExpanded(button, expanded) {
+  const panel = document.getElementById(button.getAttribute('aria-controls'));
+  panel.hidden = !expanded;
+  button.setAttribute('aria-expanded', String(expanded));
+  return panel;
+}
+
+function toggleSidebarSection(button) {
+  const expanded = button.getAttribute('aria-expanded') !== 'true';
+  const panel = setSidebarSectionExpanded(button, expanded);
+  const saved = safeParseObject(localStorage.getItem(SIDEBAR_SECTIONS_KEY), {});
+  saved[button.dataset.section] = expanded;
+  safeSetItem(SIDEBAR_SECTIONS_KEY, JSON.stringify(saved));
+  updateSidebarSectionsAction(document.getElementById('chapterList'));
+  if (expanded) revealSidebarItem(panel.firstElementChild);
+}
+
+function toggleAllSidebarSections() {
+  const list = document.getElementById('chapterList');
+  const expanded = !list.querySelector('.sidebar-section-toggle[aria-expanded="true"]');
+  const saved = {};
+  list.querySelectorAll('.sidebar-section-toggle').forEach(button => {
+    setSidebarSectionExpanded(button, expanded);
+    saved[button.dataset.section] = expanded;
+  });
+  safeSetItem(SIDEBAR_SECTIONS_KEY, JSON.stringify(saved));
+  updateSidebarSectionsAction(list);
+  if (!expanded) list.scrollTop = 0;
 }
 
 function updateProgress() {
   // Progress display is now on the Dashboard page — nothing to update in sidebar
+}
+
+function setHeaderContext(title, chapter) {
+  const breadcrumb = document.getElementById('breadcrumb');
+  breadcrumb.textContent = title;
+  breadcrumb.title = title;
+  document.getElementById('chapterMeta').hidden = !chapter;
+  document.getElementById('chapterNumber').textContent = chapter
+    ? (chapter.ref ? 'Reference' : `Chapter ${chapter.id}`) : '';
+  document.getElementById('readingTime')?.remove();
+  document.getElementById('headerReadingActions').hidden = !chapter;
+  document.getElementById('focusBtn').hidden = !chapter || !!chapter.notebook;
+  document.getElementById('readBtn').hidden = !chapter || !!chapter.ref;
+  if (chapter) updateHeaderReadStatus(!!readChapters[chapter.file]);
+}
+
+function updateHeaderReadStatus(read) {
+  const button = document.getElementById('readBtn');
+  const label = read ? 'Chapter read' : 'Mark as read';
+  button.classList.toggle('active', read);
+  button.querySelector('.topbar-action-label').textContent = read ? 'Read' : 'Mark read';
+  button.setAttribute('aria-label', label);
+  button.title = label;
 }
 
 // ─── Load Chapter ───
@@ -128,17 +244,13 @@ async function loadChapter(index) {
   const ch = chapters[index];
   trackChapterOpen(ch.file);
 
-  document.getElementById('breadcrumb').textContent = `${ch.id} — ${ch.title}`;
-  document.getElementById('readBtn').style.display = ch.ref ? 'none' : '';
-  document.getElementById('findBtn').style.display = '';
-  document.getElementById('focusBtn').style.display = '';
-  document.getElementById('ttsBtn').style.display = '';
-  ttsStop();
+  setHeaderContext(ch.title, ch);
   document.getElementById('welcome')?.remove();
-  renderSidebar();
+  renderSidebar(true);
   closeSidebar();
 
   const contentEl = document.getElementById('content');
+  contentEl.classList.add('reading-chapter');
   contentEl.classList.toggle('recap-view', !!ch.recap);
   contentEl.classList.toggle('case-study-view', !!ch.caseStudy);
   contentEl.classList.toggle('modular', !!ch.modular);
@@ -168,7 +280,9 @@ async function loadChapter(index) {
     // Self-correct the reading-time estimate from the live content: measure the
     // real word count once per open (cheap; cached & deduped in recordChapterWords).
     if (typeof recordChapterWords === 'function' && !ch.notebook) {
-      recordChapterWords(ch.file, md.split(/\s+/).filter(Boolean).length);
+      // Same rule as tools/update-reading-times.js: collapsed "Full code" listings aren't reading.
+      const prose = md.replace(/<details>\s*<summary><strong>Full code<\/strong>[\s\S]*?<\/details>/g, ' ');
+      recordChapterWords(ch.file, prose.split(/\s+/).filter(Boolean).length);
     }
 
     var mathProtected = protectMath(md);
@@ -198,8 +312,13 @@ async function loadChapter(index) {
     // Update URL hash
     pushHash(ch.file.replace('.md', ''));
 
-    // Update read button
-    document.getElementById('readBtn').classList.toggle('active', !!readChapters[ch.file]);
+    if (currentPage === 'chapter' && currentIndex === index) {
+      const badge = document.getElementById('readingTime') || document.createElement('span');
+      badge.className = 'reading-time';
+      badge.id = 'readingTime';
+      badge.textContent = `~${formatStudyMinutes(chapterEstMinutes(ch.file))} study`;
+      document.getElementById('chapterMeta').appendChild(badge);
+    }
 
     // Defer syntax highlighting of unlabeled/unknown-language code blocks
     // until after first paint. Chunked via requestIdleCallback so the iOS
@@ -261,7 +380,24 @@ function renderNavButtons() {
 // Classes and wrapper spans only — the tags and text stay the same, so saved
 // highlights, comments and pins (anchored by tag + index + text) still match.
 const SECTION_NUM_RE = /^(\d+(?:\.\d+)*[A-Za-z]?)(\s*[·.:)]?\s+)(?=\S)/;
+// Modular chapters read in Inter (variable). Loaded on first use; the font
+// stack falls back to the system font while it loads or when offline, and the
+// service worker caches it after the first visit.
+const MODULAR_FONT_CSS = 'https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.3.0/index.css';
+function loadModularFont() {
+  if (document.getElementById('modular-font')) return;
+  const link = document.createElement('link');
+  link.id = 'modular-font';
+  link.rel = 'stylesheet';
+  link.href = MODULAR_FONT_CSS;
+  link.integrity = 'sha384-ZTIcl2CmY0wyM9ANOhomBco7rEUIlWztf6lGcLKCocKUrIgGCsfisuZyE+hadW8K';
+  link.crossOrigin = 'anonymous';
+  link.referrerPolicy = 'no-referrer';
+  document.head.appendChild(link);
+}
+
 function formatChapterModules(root) {
+  loadModularFont();
   root.querySelectorAll('h2, h3').forEach(h => {
     const first = h.firstChild;
     if (!first || first.nodeType !== Node.TEXT_NODE) return;
@@ -304,6 +440,67 @@ function formatChapterModules(root) {
   watchTableOverflow(root);
   formatQaCards(root);
   formatCallouts(root);
+  formatChapterHero(root);
+}
+
+// Chapter header: "Chapter 34 — Title" gets a small eyebrow, the paragraph under
+// it becomes the lead, and a stats strip follows. Every ## shows how many
+// question cards it holds (a data attribute, so headings keep their text).
+function formatChapterHero(root) {
+  const h1 = root.querySelector('h1');
+  const first = h1?.firstChild;
+  const m = first?.nodeType === Node.TEXT_NODE && first.nodeValue.match(/^(Chapter\s+\S+)(\s*[—–-]\s*)/);
+  if (m) {
+    const eyebrow = document.createElement('span');
+    eyebrow.className = 'ch-eyebrow';
+    eyebrow.textContent = m[1];
+    const sep = document.createElement('span');
+    sep.className = 'ch-sep';
+    sep.textContent = m[2];
+    first.nodeValue = first.nodeValue.slice(m[0].length);
+    h1.insertBefore(sep, first);
+    h1.insertBefore(eyebrow, sep);
+  }
+  const lead = h1?.nextElementSibling;
+  if (lead?.tagName === 'P') lead.classList.add('ch-lead');
+
+  const count = sel => root.querySelectorAll(sel).length;
+  const stats = [
+    [count('h2 .sec-num'), 'sections'],
+    [count('summary.qa-sum.has-id'), 'questions'],   // numbered cards ("Q1 · …"); Go-deeper/recap cards are not questions
+    [count('p.md-figure'), 'diagrams'],
+    [count('pre > code[class*="language-"]:not(.language-mermaid):not(.language-chart)'), 'code examples'],   // labelled fences only; plain ones and mermaid/chart are diagrams
+  ].filter(([n]) => n > 1);
+  const anchor = root.querySelector('.ch-legend') || (lead?.classList.contains('ch-lead') ? lead : null);
+  if (anchor && stats.length >= 2 && !root.querySelector('.ch-stats')) {
+    const strip = document.createElement('div');
+    strip.className = 'ch-stats';
+    stats.forEach(([n, label]) => {
+      const cell = document.createElement('div');
+      cell.className = 'ch-stat';
+      const num = document.createElement('b');
+      num.textContent = n;
+      cell.append(num, label);
+      strip.appendChild(cell);
+    });
+    anchor.after(strip);
+  }
+
+  root.querySelectorAll('h2').forEach(h2 => {
+    let n = 0;
+    for (let el = h2.nextElementSibling; el && el.tagName !== 'H2'; el = el.nextElementSibling) {
+      if (el.matches('details') && el.querySelector(':scope > summary.qa-sum.has-id')) n++;
+      else n += el.querySelectorAll('details > summary.qa-sum.has-id').length;
+    }
+    if (n) h2.dataset.count = n + (n === 1 ? ' question' : ' questions');
+  });
+
+  // "In short: …" opening an answer is its one-line summary.
+  root.querySelectorAll('details p').forEach(p => {
+    const b = p.firstElementChild;
+    if (b && p.firstChild === b && b.tagName === 'STRONG' && /^(in short|tl;dr|summary|bottom line)\s*:?$/i.test(b.textContent.trim()) &&
+        p.textContent.trim().length > b.textContent.trim().length) p.classList.add('qa-tldr');
+  });
 }
 
 // A frame shows a scrollbar only when its table is wider than it by more than a
@@ -399,7 +596,7 @@ function formatCallouts(root) {
     } else {
       const lead = (bq.querySelector(':scope > p:first-child > strong:first-child')?.textContent || '').trim();
       if (/^(trap|pitfall|warning|heads-up|gotcha|caution|common mistake|avoid|don’t|don't)/i.test(lead)) kind = 'warning';
-      else if (/^(tip|key|remember|rule|in the interview|say it|memory hook)/i.test(lead)) kind = 'tip';
+      else if (/^(tip|key|remember|rule|in the interview|say it|30-second answer|one-liner|memory hook)/i.test(lead)) kind = 'tip';
     }
     bq.classList.add('callout', 'callout-' + (kind || 'note'));
   });
@@ -444,7 +641,7 @@ document.addEventListener('keydown', e => {
 // ─── Table of Contents (right panel) ───
 function formatCaseStudyContent(root) {
   root.querySelectorAll('h1,h2').forEach(heading => {
-    if (!/^(?:Case \d+|F[123])\s*[—-]/.test(heading.textContent)) return;
+    if (!/^(?:Case \d+|F[123]|AI\d+)\s*[—-]/.test(heading.textContent)) return;
     heading.classList.add('case-title');
     let next = heading.nextElementSibling;
     if (next?.tagName !== 'BLOCKQUOTE') return;
@@ -489,7 +686,8 @@ function formatCaseStudyContent(root) {
     wrapper.tabIndex = 0;
     wrapper.setAttribute('role', 'region');
     wrapper.setAttribute('aria-label', `${table.querySelector('th')?.textContent || 'Study'} table; scroll horizontally if needed`);
-    const columns = table.querySelector('tr')?.children.length || 0;
+    const columns = Array.from(table.rows).reduce((max, row) =>
+      Math.max(max, Array.from(row.cells).reduce((sum, cell) => sum + cell.colSpan, 0)), 0);
     if (columns > 3) {
       wrapper.classList.add('case-table-wide');
       wrapper.style.setProperty('--case-table-min-width', columns > 4 ? '960px' : '640px');
@@ -538,7 +736,7 @@ function buildCaseStudyTOC(root, tocLinks) {
       groupCount++;
       addLink(heading, 'Overview');
     } else {
-      addLink(heading, heading.textContent.replace(/^(?:\d+|F[123])\.\d+[a-z]?\s+/, ''));
+      addLink(heading, heading.textContent.replace(/^(?:\d+|F[123]|AI\d+)\.\d+[a-z]?\s+/, ''));
     }
   });
 }
@@ -550,7 +748,6 @@ function buildTOC() {
   const tocLinks = document.getElementById('tocLinks');
   const caseStudy = root.classList.contains('case-study-view');
   tocPanel.classList.toggle('case-study-toc', caseStudy);
-  tocPanel.classList.toggle('toc-compact', root.classList.contains('modular'));
 
   if (headings.length === 0) {
     tocPanel.classList.remove('visible');
@@ -564,23 +761,42 @@ function buildTOC() {
     buildCaseStudyTOC(root, tocLinks);
     return;
   }
-  tocLinks.innerHTML = Array.from(headings).map((h, i) => {
-    const id = 'heading-' + i;
-    h.id = id;
-    const cls = h.tagName === 'H3' ? 'h3' : '';
-    const text = h.textContent.length > 40 ? h.textContent.slice(0, 40) + '...' : h.textContent;
-    return `<a href="#${id}" class="${cls}" onclick="event.preventDefault(); document.getElementById('${id}').scrollIntoView({behavior:'smooth'})">${text}</a>`;
-  }).join('');
+  const links = document.createDocumentFragment();
+  headings.forEach((heading, i) => {
+    heading.id = 'heading-' + i;
+    const link = document.createElement('a');
+    link.href = '#' + heading.id;
+    link.className = heading.tagName.toLowerCase();
+    const number = heading.querySelector(':scope > .sec-num');
+    if (number) {
+      const label = document.createElement('span');
+      label.className = 'toc-number';
+      label.textContent = number.textContent;
+      const title = document.createElement('span');
+      title.textContent = heading.textContent.slice(number.textContent.length).replace(/^[\s·.:)]+/, '').trim();
+      link.classList.add('toc-numbered');
+      link.append(label, ' ', title);
+    } else {
+      link.textContent = heading.textContent.trim();
+    }
+    link.addEventListener('click', event => {
+      event.preventDefault();
+      _revealAndFlash(heading);
+    });
+    links.appendChild(link);
+  });
+  tocLinks.replaceChildren(links);
 }
 
 // ─── Read Status ───
 function toggleReadStatus() {
-  if (currentIndex < 0) return;
-  const file = chapters[currentIndex].file;
+  const ch = chapters[currentIndex];
+  if (!ch?.file || ch.ref) return;
+  const file = ch.file;
   if (readChapters[file]) return;
   readChapters[file] = true;
   localStorage.setItem('ml4-read', JSON.stringify(readChapters));
-  document.getElementById('readBtn').classList.toggle('active', true);
+  updateHeaderReadStatus(true);
   renderSidebar();
 }
 
@@ -753,8 +969,10 @@ function _prepareEntries(data) {
     const alnumId = /^[0-9a-z]+$/i.test(String(ch.id || ''));
     const chapShort = alnumId ? String(ch.id) : ch.title;
     const chapFull = (alnumId ? ch.id + ' · ' : '') + ch.title;
+    const matchTitle = _splitTitle(ch.title);
+    if (ch.navTitle) matchTitle.lc += ' ' + ch.navTitle.toLowerCase();
     entries.push(Object.assign({ tier: 0, reg: ri, idNorm: alnumId ? _normId(ch.id) : '',
-      sub: (alnumId ? 'Chapter ' + ch.id + ' · ' : '') + _sectionOf(ri), path: chapFull }, _splitTitle(ch.title)));
+      sub: (alnumId ? 'Chapter ' + ch.id + ' · ' : '') + _sectionOf(ri), path: chapFull }, matchTitle));
 
     const hs = ich.headings || [];
     const seen = new Map();
@@ -980,7 +1198,6 @@ function _highlightText(text, q, extraWords) {
 function _showSearchPanel(html) {
   const resultsEl = document.getElementById('searchResults');
   resultsEl.classList.add('visible');
-  document.getElementById('chapterList').style.display = 'none';
   resultsEl.innerHTML = html;
   _searchSelectedIndex = -1;
 }
@@ -988,8 +1205,6 @@ function _showSearchPanel(html) {
 function _hideSearchPanel() {
   const r = document.getElementById('searchResults');
   if (r) { r.classList.remove('visible'); r.innerHTML = ''; }
-  const cl = document.getElementById('chapterList');
-  if (cl) cl.style.display = '';
   _searchSelectedIndex = -1;
   _searchState = { query: '', items: [], visible: false };
 }
@@ -1068,6 +1283,8 @@ function renderRecentSearches() {
 
 // ── Activation & deep-linking ───────────────────────────────────────────────
 function resetSearchUI() {
+  clearTimeout(searchTimeout);
+  _searchSeq++;
   const s = document.getElementById('search');
   if (s) s.value = '';
   _hideSearchPanel();
@@ -1315,6 +1532,11 @@ function _applySearchSelection(items) {
   const resultsEl = document.getElementById('searchResults');
   if (!searchInput || !resultsEl) return;
 
+  document.getElementById('clearSearch')?.addEventListener('click', () => {
+    searchInput.focus({ preventScroll: true });
+    resetSearchUI();
+  });
+
   searchInput.addEventListener('input', function (e) {
     clearTimeout(searchTimeout);
     const query = e.target.value.trim().toLowerCase();
@@ -1395,12 +1617,29 @@ let findDebounce = null;
 let findCapped = false;
 const FIND_MAX = 2000;   // cap DOM wrapping so a 1-char query on a huge chapter stays responsive
 
+function alignFindBar() {
+  const bar = document.getElementById('findBar');
+  if (bar?.classList.contains('visible')) {
+    const headerBottom = document.querySelector('.topbar').getBoundingClientRect().bottom;
+    bar.style.top = `${Math.max(48, headerBottom) + 8}px`;
+  }
+}
+
+if (typeof ResizeObserver === 'function') {
+  new ResizeObserver(alignFindBar).observe(document.querySelector('.topbar'));
+}
+
+function setFindVisible(visible) {
+  document.getElementById('findBar')?.classList.toggle('visible', visible);
+  document.getElementById('findBtn')?.setAttribute('aria-expanded', String(visible));
+  if (visible) alignFindBar();
+}
+
 function openFind() {
   if (currentPage !== 'chapter') return;
-  const bar = document.getElementById('findBar');
   const input = document.getElementById('findInput');
-  if (!bar || !input) return;
-  bar.classList.add('visible');
+  if (!input) return;
+  setFindVisible(true);
   // Seed from the current text selection, like the browser does.
   const sel = (window.getSelection && window.getSelection().toString().trim()) || '';
   if (sel && sel.length <= 80 && sel.indexOf('\n') === -1) input.value = sel;
@@ -1411,8 +1650,7 @@ function openFind() {
 }
 
 function closeFind() {
-  const bar = document.getElementById('findBar');
-  if (bar) bar.classList.remove('visible');
+  setFindVisible(false);
   clearFindHighlights();
   updateFindCount();
 }
@@ -1420,8 +1658,7 @@ function closeFind() {
 // Drop highlights + state without re-normalizing the DOM — used when a new
 // chapter's innerHTML replaces the old content out from under us.
 function resetFind() {
-  const bar = document.getElementById('findBar');
-  if (bar) bar.classList.remove('visible');
+  setFindVisible(false);
   findMatches = [];
   findCurrent = -1;
   findCapped = false;
@@ -1575,35 +1812,54 @@ function updateFindCount() {
 })();
 
 // ─── Mobile Sidebar ───
-function closeSidebar() {
-  document.getElementById('sidebar').classList.remove('open');
-  document.getElementById('overlay').classList.remove('visible');
+const sidebarMedia = window.matchMedia('(max-width: 768px)');
+const sidebarToggle = document.getElementById('hamburger');
+
+function syncSidebarToggle() {
+  const expanded = sidebarMedia.matches ? document.getElementById('sidebar').classList.contains('open')
+    : !document.body.classList.contains('sidebar-collapsed');
+  sidebarToggle.setAttribute('aria-expanded', String(expanded));
 }
 
-document.getElementById('hamburger').addEventListener('click', () => {
-  if (window.innerWidth <= 768) {
-    // Mobile: slide sidebar in/out with overlay
-    document.getElementById('sidebar').classList.toggle('open');
-    document.getElementById('overlay').classList.toggle('visible');
+function setMobileSidebarOpen(open) {
+  document.getElementById('sidebar').classList.toggle('open', open);
+  document.getElementById('overlay').classList.toggle('visible', open);
+  syncSidebarToggle();
+}
+
+function closeSidebar() {
+  setMobileSidebarOpen(false);
+}
+
+sidebarMedia.addEventListener('change', closeSidebar);
+sidebarToggle.addEventListener('click', () => {
+  if (sidebarMedia.matches) {
+    setMobileSidebarOpen(sidebarToggle.getAttribute('aria-expanded') !== 'true');
   } else {
-    // Desktop: collapse/expand sidebar
-    document.body.classList.toggle('sidebar-collapsed');
-    localStorage.setItem('ml4-sidebar', document.body.classList.contains('sidebar-collapsed') ? 'collapsed' : 'expanded');
+    const collapsed = document.body.classList.toggle('sidebar-collapsed');
+    safeSetItem('ml4-sidebar', collapsed ? 'collapsed' : 'expanded');
+    syncSidebarToggle();
   }
 });
 
 document.getElementById('overlay').addEventListener('click', closeSidebar);
 
+function openSidebarSearch() {
+  if (sidebarMedia.matches) {
+    setMobileSidebarOpen(true);
+  } else {
+    document.body.classList.remove('sidebar-collapsed');
+    syncSidebarToggle();
+  }
+  document.getElementById('search').focus({ preventScroll: true });
+}
+
 // ─── Keyboard Shortcuts ───
 document.addEventListener('keydown', (e) => {
   // Ctrl+K — focus search
-  if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
     e.preventDefault();
-    document.getElementById('search').focus();
-    if (window.innerWidth <= 768) {
-      document.getElementById('sidebar').classList.add('open');
-      document.getElementById('overlay').classList.add('visible');
-    }
+    openSidebarSearch();
   }
   // Ctrl+F — in-chapter find. Override the browser's native find only while a
   // chapter is open; elsewhere let the native find work.
@@ -1616,7 +1872,7 @@ document.addEventListener('keydown', (e) => {
     if (fb && fb.classList.contains('visible')) { closeFind(); return; }
     if (focusModeActive) { toggleFocusMode(); return; }
     document.getElementById('search').blur();
-    resetSearchUI();   // clears input, hides + empties results, restores #chapterList, resets nav state
+    resetSearchUI();
     closeSidebar();
   }
   // Arrow keys: navigate prev/next chapter — only when actually on a chapter page
@@ -1739,35 +1995,15 @@ function enhanceContent() {
     });
   }
 
-  // 3. Reading time — study pace (~55 words/min for technical content with diagrams)
-  const words = (contentEl.textContent || '').trim().split(/\s+/).length;
-  const minutes = Math.ceil(words / 55);
-  window.__chapterReadMinutes = minutes;   // remembered so the completion reward can scale with length
-  let badge = document.getElementById('readingTime');
-  if (!badge) {
-    badge = document.createElement('span');
-    badge.className = 'reading-time';
-    badge.id = 'readingTime';
-    document.getElementById('breadcrumb').appendChild(badge);
-  }
-  if (minutes >= 60) {
-    const h = Math.floor(minutes / 60);
-    const m = minutes % 60;
-    badge.textContent = m > 0 ? `~${h}h ${m}m study` : `~${h}h study`;
-  } else {
-    badge.textContent = `~${minutes} min study`;
-  }
-
-  // 4. Scroll spy for TOC
+  // 3. Scroll spy for TOC
   setupScrollSpy();
 
-  // 5. Render diagrams separately from gamification; case studies also use this in classic mode.
+  // 4. Render diagrams separately from gamification; case studies also use this in classic mode.
   renderChapterMermaid(contentEl);
 
-  // 5b. Chart.js charts
   renderCharts(contentEl);
 
-  // 6. Python Run buttons on code blocks
+  // 5. Python Run buttons on code blocks
   addRunButtons(contentEl);
 }
 
@@ -1799,7 +2035,7 @@ function toggleFocusMode() {
     setTimeout(() => focusBar.classList.remove('visible'), 3000);
   }
 
-  document.documentElement.requestFullscreen().catch(() => {});
+  document.documentElement.requestFullscreen?.().catch(() => {});
 }
 
 document.addEventListener('fullscreenchange', () => {
@@ -1827,7 +2063,11 @@ function setupScrollSpy() {
   const allHeadings = Array.from(root.querySelectorAll(caseStudy ? 'h1,h2,h3' : 'h2,h3'));
   const groups = document.querySelectorAll('.case-toc-group');
   const currentLabel = document.querySelector('.case-toc-current');
+  const toc = document.getElementById('tocPanel');
+  const tocTitle = document.getElementById('tocTitle');
+  const linkByHash = new Map(Array.from(tocLinks, link => [link.getAttribute('href'), link]));
   let activeGroup = null;
+  let activeLink = null;
   let ticking = false;
 
   // Heading positions are measured once per layout instead of on every scroll
@@ -1873,22 +2113,27 @@ function setupScrollSpy() {
       // dirties style each time — only run it when the active heading changes.
       if (current === lastCurrent) return;
       lastCurrent = current;
-      tocLinks.forEach(a => {
-        const active = a.getAttribute('href') === '#' + current;
-        a.classList.toggle('spy-active', active);
-        if (!caseStudy) return;
-        if (active) a.setAttribute('aria-current', 'location');
-        else a.removeAttribute('aria-current');
-        const group = active ? a.closest('.case-toc-group') : null;
-        if (group && group !== activeGroup) {
-          groups.forEach(item => {
-            item.classList.toggle('is-current', item === group);
-            item.open = item === group;
-          });
-          activeGroup = group;
-          if (currentLabel) currentLabel.textContent = 'Reading: ' + group.dataset.title;
+      activeLink?.removeAttribute('aria-current');
+      activeLink = linkByHash.get('#' + current);
+      if (!activeLink) return;
+      activeLink.setAttribute('aria-current', 'location');
+      const group = caseStudy ? activeLink.closest('.case-toc-group') : null;
+      if (group && group !== activeGroup) {
+        groups.forEach(item => {
+          item.classList.toggle('is-current', item === group);
+          item.open = item === group;
+        });
+        activeGroup = group;
+        if (currentLabel) currentLabel.textContent = 'Reading: ' + group.dataset.title;
+      }
+      if (!caseStudy && toc.clientHeight && !toc.contains(document.activeElement)) {
+        const row = activeLink.getBoundingClientRect();
+        const panel = toc.getBoundingClientRect();
+        const top = panel.top + (tocTitle?.offsetHeight || 0);
+        if (row.top < top || row.bottom > panel.bottom) {
+          toc.scrollTop += row.top - top - toc.clientHeight / 3;
         }
-      });
+      }
     });
   };
   wrapper.addEventListener('scroll', _scrollSpyHandler, { passive: true });
@@ -2123,7 +2368,7 @@ toggleReadStatus = function() {
     const file = chapters[currentIndex].file;
     trackChapterComplete(file);
     markCurriculumCompleteIfDone();
-    const _readMins = window.__chapterReadMinutes || 60;
+    const _readMins = chapterEstMinutes(file);
     const _readXp = Math.max(10, Math.round(25 * _readMins / 60));   // 25 XP per hour of reading length
     addXP(_readXp, 'Completed: ' + (chapters[currentIndex]?.title || 'chapter'));
     fireConfetti();
@@ -2144,11 +2389,9 @@ loadChapter = async function(index) {
     currentPage = 'chapter';
     const ch = chapters[index];
     trackChapterOpen(ch.file);
-    document.getElementById('breadcrumb').textContent = `${ch.id} — ${ch.title}`;
-    document.getElementById('readBtn').style.display = '';
-    document.getElementById('findBtn').style.display = '';
+    setHeaderContext(ch.title, ch);
     document.getElementById('tocPanel').classList.remove('visible');
-    renderSidebar();
+    renderSidebar(true);
     closeSidebar();
     await loadNotebook(ch.file);
     document.getElementById('content').classList.remove('modular');
@@ -2167,8 +2410,8 @@ loadChapter = async function(index) {
       addRunButtons(document.getElementById('content'));
       if (chapters[index].caseStudy) {
         renderChapterMermaid(document.getElementById('content'));
-        setupScrollSpy();
       }
+      setupScrollSpy();
     }
     // Animated GIFs get play/pause, step and speed controls (in every mode).
     setupGifPlayers(document.getElementById('content'));
@@ -2189,7 +2432,7 @@ loadChapter = async function(index) {
 // redrawn frame by frame on a canvas (WebCodecs ImageDecoder) above a small
 // control bar. It starts paused on frame 1 and is only fetched/decoded near the
 // viewport. Without ImageDecoder, and in print, the plain <img> stays.
-// Labels are CSS ::after content so the bar adds no text to TTS / find / highlights.
+// Labels are CSS ::after content so the bar adds no text to find or highlights.
 const GIF_SPEEDS = [0.5, 1, 1.5, 2];
 const GIF_ICONS = {
   prev: '<path d="M6 5h2v14H6zM20 5v14L9 12z"/>',
@@ -2558,7 +2801,7 @@ let nbCellCounter = 0;
 
 async function loadNotebook(file) {
   const contentEl = document.getElementById('content');
-  contentEl.classList.remove('chapter-view', 'recap-view', 'case-study-view', 'modular');
+  contentEl.classList.remove('reading-chapter', 'chapter-view', 'recap-view', 'case-study-view', 'modular');
   contentEl.innerHTML = '<div class="loading"><div class="spinner"></div>Loading notebook...</div>';
 
   try {
@@ -2804,6 +3047,7 @@ async function runPythonCode(code, outputEl) {
       'llama_cpp': 'llama.cpp',
       'langsmith': 'LangSmith',
       'langfuse': 'Langfuse',
+      'opentelemetry': 'OpenTelemetry SDK',
       'guardrails': 'Guardrails AI',
       'nemoguardrails': 'NeMo Guardrails',
       // Gradient-boosting libraries, tuning, MLOps and data/document loaders without Pyodide builds
@@ -2945,7 +3189,22 @@ except:
   }
 }
 
-// Which runner a code block gets: 'java', 'python', or null (no Run button).
+// Whether a TypeScript block is a complete program the browser can run:
+// 'runnable', or why not — the first line opts out ('runs-locally', 'excerpt'),
+// it needs modules ('has-imports': nothing to resolve them against in the page),
+// or it never prints ('no-console': a fragment). tools/verify_ts_blocks.js
+// evaluates this exact function, so keep it self-contained.
+function tsSnippetKind(text) {
+  const firstLine = (text.split('\n').find(line => line.trim()) || '').trim();
+  if (/^\/\/\s*Runs locally/i.test(firstLine)) return 'runs-locally';
+  if (/^\/\/\s*Excerpt/i.test(firstLine)) return 'excerpt';
+  if (/^\s*import\s/m.test(text) || /\bimport\s*\(/.test(text) || /\brequire\s*\(/.test(text) ||
+      /^\s*export\s/m.test(text)) return 'has-imports';
+  if (!/\bconsole\./.test(text)) return 'no-console';
+  return 'runnable';
+}
+
+// Which runner a code block gets: 'java', 'python', 'ts', or null (no Run button).
 // The fence's declared language wins; the text heuristic is only for unlabelled
 // fences, and never claims code that looks like Java.
 function codeRunLanguage(codeEl) {
@@ -2956,6 +3215,7 @@ function codeRunLanguage(codeEl) {
   // Java snippets without main() cannot compile on their own, so only full programs get a button.
   if (lang === 'java') return hasJavaMain ? 'java' : null;
   if (lang === 'python' || lang === 'py') return 'python';
+  if (lang === 'ts' || lang === 'typescript') return tsSnippetKind(text) === 'runnable' ? 'ts' : null;
   if (lang) return null;
   if (hasJavaMain || /\bSystem\.out\.|\bpublic\s+class\s/.test(text)) return null;
   return /^\s*(import |from |def |class |print\(|#)/m.test(text) ? 'python' : null;
@@ -3002,6 +3262,662 @@ async function runJavaCode(code, outputEl) {
   }
 }
 
+// ─── TypeScript runner ───
+// ```ts blocks are transpiled in the page by the official compiler (lazy-loaded
+// from the CDN on the first run, ~1.5 MB brotli) and executed in a fresh Web
+// Worker per run, so an endless loop can't freeze the tab and nothing leaks
+// between runs. TypeScript 7 is native-only; 6.0.3 is the last release that
+// still ships lib/typescript.js for browsers.
+const TS_COMPILER_URL = 'https://cdn.jsdelivr.net/npm/typescript@6.0.3/lib/typescript.js';
+const TS_COMPILER_SRI = 'sha384-hLq9xq2/tlk0vqCTYY2KECZxYi9UuHw/GLg6biud4KQQhLlq4x/OouQB+CusnUN3';
+const TS_RUN_TIMEOUT_MS = 10000;
+const TS_OUTPUT_LIMIT = 200000; // characters; a print loop would otherwise flood the page
+const TS_OUTPUT_LINES = 5000;
+let _tsCompilerReady = null;
+let _tsWorkerModeReady = null;
+const _tsActiveRuns = new WeakMap(); // output element -> stop() of the run writing to it
+
+function ensureTypeScript() {
+  if (window.ts?.transpileModule) return Promise.resolve();
+  if (!_tsCompilerReady) {
+    _tsCompilerReady = loadExternalScript(TS_COMPILER_URL, TS_COMPILER_SRI).then(() => {
+      if (!window.ts?.transpileModule) throw new Error('the compiler script loaded but did not initialise');
+    });
+    _tsCompilerReady.catch(() => { _tsCompilerReady = null; });
+  }
+  return _tsCompilerReady;
+}
+
+// A module worker (top-level await, real error messages) is preferred. It is
+// probed once, because some contexts can't start one from a blob: URL; those
+// fall back to a classic worker that evals the code inside an async function.
+function tsWorkerMode() {
+  if (!_tsWorkerModeReady) {
+    _tsWorkerModeReady = new Promise(resolve => {
+      const urls = [];
+      let worker = null;
+      let timer = 0;
+      const done = mode => {
+        clearTimeout(timer);
+        if (worker) worker.terminate();
+        urls.forEach(url => URL.revokeObjectURL(url));
+        resolve(mode);
+      };
+      try {
+        const blobUrl = src => {
+          const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+          urls.push(url);
+          return url;
+        };
+        const inner = blobUrl('export const ok = 1;');
+        worker = new Worker(blobUrl(
+          `import(${JSON.stringify(inner)}).then(m => postMessage(m.ok === 1), () => postMessage(false));`
+        ), { type: 'module' });
+        worker.onmessage = e => done(e.data === true ? 'module' : 'classic');
+        worker.onerror = () => done('classic');
+        timer = setTimeout(() => done('classic'), 5000);
+      } catch (_) {
+        done('classic');
+      }
+    });
+  }
+  return _tsWorkerModeReady;
+}
+
+// Node-style value formatting (a compact subset of util.inspect: depth 2, cycles,
+// Map/Set, typed arrays, array grouping) for console output in the sandbox.
+// It runs inside the worker, so it must stay self-contained.
+function tsInspect(value) {
+  const BREAK = 80;
+  const seen = [];
+  const circular = new Map();
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const ESC = { '\b': '\\b', '\t': '\\t', '\n': '\\n', '\f': '\\f', '\r': '\\r', '\\': '\\\\', "'": "\\'" };
+  const quote = s => {
+    let q = "'";
+    if (s.includes("'")) {
+      if (!s.includes('"')) q = '"';
+      else if (!s.includes('`') && !s.includes('${')) q = '`';
+    }
+    const re = q === "'" ? /[\x00-\x1f\x7f\\']/g : /[\x00-\x1f\x7f\\]/g;
+    return q + s.replace(re, c => ESC[c] || '\\x' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')) + q;
+  };
+  const keyName = k => typeof k === 'symbol' ? k.toString()
+    : /^[a-zA-Z_][a-zA-Z_0-9]*$/.test(k) ? k : quote(k);
+  const ctorOf = v => {
+    for (let p = Object.getPrototypeOf(v); p; p = Object.getPrototypeOf(p)) {
+      const d = Object.getOwnPropertyDescriptor(p, 'constructor');
+      if (d && typeof d.value === 'function' && d.value.name) return d.value.name;
+    }
+    return null;
+  };
+  const fnLabel = f => {
+    let src = '';
+    try { src = Function.prototype.toString.call(f); } catch (_) { /* revoked proxy */ }
+    if (/^class\b/.test(src)) {
+      const parent = Object.getPrototypeOf(f);
+      return `[class ${f.name || '(anonymous)'}${parent && parent.name ? ' extends ' + parent.name : ''}]`;
+    }
+    return `[${ctorOf(f) || 'Function'}${f.name ? ': ' + f.name : ' (anonymous)'}]`;
+  };
+  const errHead = e => {
+    let name = String(e.name);
+    const message = e.message === undefined ? '' : String(e.message);
+    const ctor = ctorOf(e);
+    if (ctor && ctor !== name && name.endsWith('Error')) name = ctor.includes(name) ? ctor : `${ctor} [${name}]`;
+    return message ? `${name}: ${message}` : name;
+  };
+  // Port of util.inspect's groupArrayElements(): long arrays of short items print in columns.
+  const group = (output, value, lvl) => {
+    const outLen = output.length - (value.length > 100 ? 1 : 0);
+    const dataLen = [];
+    let total = 0;
+    let maxLen = 0;
+    for (let i = 0; i < outLen; i++) {
+      dataLen[i] = output[i].length;
+      total += dataLen[i] + 2;
+      if (maxLen < dataLen[i]) maxLen = dataLen[i];
+    }
+    const actualMax = maxLen + 2;
+    if (actualMax * 3 + lvl >= BREAK || (total / actualMax <= 5 && maxLen > 6)) return output;
+    const averageBias = Math.sqrt(actualMax - total / output.length);
+    const biasedMax = Math.max(actualMax - 3 - averageBias, 1);
+    const columns = Math.min(Math.round(Math.sqrt(2.5 * biasedMax * outLen) / biasedMax),
+      Math.floor((BREAK - lvl) / actualMax), 12, 15);
+    if (columns <= 1) return output;
+    const widths = [];
+    for (let i = 0; i < columns; i++) {
+      let w = 0;
+      for (let j = i; j < outLen; j += columns) w = Math.max(w, dataLen[j]);
+      widths.push(w + 2);
+    }
+    let numeric = true;
+    for (let i = 0; i < output.length; i++) {
+      if (typeof value[i] !== 'number' && typeof value[i] !== 'bigint') { numeric = false; break; }
+    }
+    const rows = [];
+    for (let i = 0; i < outLen; i += columns) {
+      const max = Math.min(i + columns, outLen);
+      let row = '';
+      let j = i;
+      for (; j < max - 1; j++) {
+        row += numeric ? `${output[j]}, `.padStart(widths[j - i]) : `${output[j]}, `.padEnd(widths[j - i]);
+      }
+      row += numeric ? output[j].padStart(widths[j - i] - 2) : output[j];
+      rows.push(row);
+    }
+    if (outLen < output.length) rows.push(output[outLen]);
+    return rows;
+  };
+  const fmtObject = (v, depth, lvl) => {
+    const ctor = ctorOf(v);
+    if (v instanceof Error) {
+      const head = errHead(v);
+      const text = depth ? `[${head}]` : head;
+      return has(v, 'cause') ? `${text} { [cause]: ${fmt(v.cause, depth + 1, lvl + 2)} }` : text;
+    }
+    if (v instanceof Date) return Number.isNaN(v.getTime()) ? 'Invalid Date' : v.toISOString();
+    if (v instanceof RegExp) return String(v);
+    if (v instanceof Promise) return 'Promise {}';
+    if (v instanceof WeakMap || v instanceof WeakSet) return `${ctor} { <items unknown> }`;
+    if (v instanceof Number || v instanceof String || v instanceof Boolean) {
+      return `[${ctor}: ${fmt(v.valueOf(), depth, lvl)}]`;
+    }
+    if (v instanceof ArrayBuffer) {
+      const bytes = Array.from(new Uint8Array(v, 0, Math.min(v.byteLength, 50)), b => b.toString(16).padStart(2, '0'));
+      const more = v.byteLength > 50 ? ` ... ${v.byteLength - 50} more byte${v.byteLength > 51 ? 's' : ''}` : '';
+      return `ArrayBuffer { [Uint8Contents]: <${bytes.join(' ')}${more}>, [byteLength]: ${v.byteLength} }`;
+    }
+    let kind = 'object';
+    let prefix = '';
+    let open = '{';
+    let close = '}';
+    let keys = [];
+    if (Array.isArray(v) || (ArrayBuffer.isView(v) && !(v instanceof DataView))) {
+      kind = 'list';
+      prefix = ctor === 'Array' ? '' : `${ctor || 'Array'}(${v.length}) `;
+      open = '[';
+      close = ']';
+      if (!v.length) return `${prefix}[]`;
+    } else if (v instanceof Map || v instanceof Set) {
+      kind = v instanceof Map ? 'map' : 'set';
+      prefix = `${ctor || (kind === 'map' ? 'Map' : 'Set')}(${v.size}) `;
+      if (!v.size) return `${prefix}{}`;
+    } else {
+      keys = Reflect.ownKeys(v).filter(k => Object.prototype.propertyIsEnumerable.call(v, k));
+      prefix = ctor === 'Object' ? '' : ctor === null ? '[Object: null prototype] ' : `${ctor} `;
+      if (!keys.length) return `${prefix}{}`;
+    }
+    if (depth > 2) {
+      return ctor === null ? '[Object: null prototype]' : `[${kind === 'list' && ctor === 'Array' ? 'Array' : ctor || 'Object'}]`;
+    }
+    seen.push(v);
+    const out = [];
+    try {
+      const child = x => fmt(x, depth + 1, lvl + 2);
+      if (kind === 'list') {
+        const n = Math.min(v.length, 100);
+        for (let i = 0; i < n; i++) {
+          if (!has(v, i)) {
+            let j = i;
+            while (j < n && !has(v, j)) j++;
+            out.push(`<${j - i} empty item${j - i > 1 ? 's' : ''}>`);
+            i = j - 1;
+          } else {
+            out.push(child(v[i]));
+          }
+        }
+        if (v.length > n) out.push(`... ${v.length - n} more item${v.length - n > 1 ? 's' : ''}`);
+      } else if (kind === 'map' || kind === 'set') {
+        let i = 0;
+        for (const entry of v) {
+          if (i++ === 100) { out.push(`... ${v.size - 100} more item${v.size > 101 ? 's' : ''}`); break; }
+          out.push(kind === 'map' ? `${child(entry[0])} => ${child(entry[1])}` : child(entry));
+        }
+      } else {
+        for (const k of keys) {
+          const d = Object.getOwnPropertyDescriptor(v, k);
+          const text = d.get ? (d.set ? '[Getter/Setter]' : '[Getter]') : d.set ? '[Setter]' : child(d.value);
+          out.push(`${keyName(k)}: ${text}`);
+        }
+      }
+    } finally {
+      seen.pop();
+    }
+    const base = circular.has(v) ? `<ref *${circular.get(v)}> ` : '';
+    const start = prefix + open;
+    const lines = kind === 'list' && out.length > 6 ? group(out, v, lvl) : out;
+    if (lines.length === out.length) {
+      let total = out.length * 2 + lvl + start.length + Math.max(base.length - 1, 0) + 10;
+      let fits = total + out.length <= BREAK;
+      for (let i = 0; fits && i < out.length; i++) {
+        total += out[i].length;
+        fits = total <= BREAK;
+      }
+      const joined = out.join(', ');
+      if (fits && !joined.includes('\n')) return `${base}${start} ${joined} ${close}`;
+    }
+    const ind = '\n' + ' '.repeat(lvl);
+    return `${base}${start}${ind}  ${lines.join(`,${ind}  `)}${ind}${close}`;
+  };
+  const fmt = (v, depth, lvl) => {
+    if (v === null) return 'null';
+    switch (typeof v) {
+      case 'string': return quote(v);
+      case 'number': return Object.is(v, -0) ? '-0' : String(v);
+      case 'bigint': return `${v}n`;
+      case 'undefined':
+      case 'boolean': return String(v);
+      case 'symbol': return v.toString();
+      case 'function': return fnLabel(v);
+    }
+    if (seen.includes(v)) {
+      if (!circular.has(v)) circular.set(v, circular.size + 1);
+      return `[Circular *${circular.get(v)}]`;
+    }
+    try {
+      return fmtObject(v, depth, lvl);
+    } catch (_) {
+      return '[object]'; // a throwing getter or a revoked Proxy
+    }
+  };
+  return fmt(value, 0, 0);
+}
+
+// Runs inside the sandbox worker. It is shipped as source text together with
+// tsInspect, so it must not use anything else from this file.
+async function tsWorkerMain(userUrl, classicSource, limits) {
+  const post = self.postMessage.bind(self);
+  const send = msg => { try { post(msg); } catch (_) { /* reporting must never throw */ } };
+  let indent = '';
+  let printedChars = 0;
+  let printedLines = 0;
+  let truncated = false;
+  // Stop sending at the page's output limit: a print loop would otherwise queue
+  // messages faster than the page can drain them.
+  const print = (stream, text) => {
+    if (truncated) return;
+    if (indent) text = indent + text.replace(/\n/g, '\n' + indent);
+    printedChars += text.length;
+    if (++printedLines > limits.lines || printedChars > limits.chars) {
+      truncated = true;
+      send({ type: 'truncated' });
+      return;
+    }
+    send({ type: 'print', stream, text });
+  };
+  const num = n => (Object.is(n, -0) ? '-0' : String(n));
+  const show = a => (typeof a === 'string' ? a : tsInspect(a));
+  const format = args => {
+    if (!args.length) return '';
+    let i = 1;
+    let text = show(args[0]);
+    if (typeof args[0] === 'string' && args.length > 1) {
+      text = args[0].replace(/%[sdifjoOc%]/g, spec => {
+        if (spec === '%%') return '%';
+        if (i >= args.length) return spec;
+        const a = args[i++];
+        switch (spec[1]) {
+          case 's': return typeof a === 'bigint' ? `${a}n` : typeof a === 'number' ? num(a) : typeof a === 'symbol' ? String(a) : show(a);
+          case 'd': return typeof a === 'bigint' ? `${a}n` : typeof a === 'symbol' ? 'NaN' : num(Number(a));
+          case 'i': return typeof a === 'bigint' ? `${a}n` : typeof a === 'symbol' ? 'NaN' : num(parseInt(a, 10));
+          case 'f': return typeof a === 'symbol' ? 'NaN' : num(parseFloat(a));
+          case 'j': try { return JSON.stringify(a); } catch (_) { return "'[Circular]'"; }
+          case 'c': return '';
+          default: return tsInspect(a);
+        }
+      });
+    }
+    for (; i < args.length; i++) text += ' ' + show(args[i]);
+    return text;
+  };
+  const table = (data, columns) => {
+    if (data === null || typeof data !== 'object' || data instanceof Map || data instanceof Set) {
+      print('out', format([data]));
+      return;
+    }
+    const cell = v => (v === undefined ? '' : tsInspect(v).replace(/\s*\n\s*/g, ' '));
+    const head = ['(index)'];
+    const rows = [];
+    let hasValues = false;
+    for (const key of Object.keys(data)) {
+      const row = data[key];
+      const cells = { '(index)': key };
+      if (row !== null && typeof row === 'object') {
+        for (const col of Object.keys(row)) {
+          if (columns && !columns.includes(col)) continue;
+          if (!head.includes(col)) head.push(col);
+          cells[col] = cell(row[col]);
+        }
+      } else {
+        hasValues = true;
+        cells.Values = cell(row);
+      }
+      rows.push(cells);
+    }
+    if (hasValues) head.push('Values');
+    const widths = head.map(h => Math.max(h.length, ...rows.map(r => (r[h] || '').length)));
+    const line = (l, m, r) => l + widths.map(w => '─'.repeat(w + 2)).join(m) + r;
+    const render = cells => '│' + head.map((h, i) => ` ${(cells[h] || '').padEnd(widths[i])} `).join('│') + '│';
+    const headCells = Object.fromEntries(head.map(h => [h, h]));
+    print('out', [line('┌', '┬', '┐'), render(headCells), line('├', '┼', '┤'), ...rows.map(render), line('└', '┴', '┘')].join('\n'));
+  };
+  const counts = new Map();
+  const timers = new Map();
+  const elapsed = label => {
+    const ms = performance.now() - timers.get(label);
+    return ms < 1000 ? `${ms.toFixed(3)}ms` : `${(ms / 1000).toFixed(3)}s`;
+  };
+  const out = (...a) => print('out', format(a));
+  const err = (...a) => print('err', format(a));
+  const group = (...a) => { if (a.length) out(...a); indent += '  '; };
+  Object.assign(self.console, {
+    log: out, info: out, debug: out, warn: err, error: err,
+    dir: v => print('out', tsInspect(v)),
+    trace: (...a) => print('err', 'Trace' + (a.length ? ': ' + format(a) : '')),
+    assert: (ok, ...a) => { if (!ok) print('err', 'Assertion failed' + (a.length ? ': ' + format(a) : '')); },
+    count: (label = 'default') => {
+      const n = (counts.get(String(label)) || 0) + 1;
+      counts.set(String(label), n);
+      print('out', `${label}: ${n}`);
+    },
+    countReset: (label = 'default') => { counts.delete(String(label)); },
+    time: (label = 'default') => { timers.set(String(label), performance.now()); },
+    timeLog: (label = 'default', ...a) => {
+      if (timers.has(String(label))) print('out', [`${label}: ${elapsed(String(label))}`, ...a.map(show)].join(' '));
+    },
+    timeEnd: (label = 'default') => {
+      if (!timers.has(String(label))) return;
+      print('out', `${label}: ${elapsed(String(label))}`);
+      timers.delete(String(label));
+    },
+    group, groupCollapsed: group,
+    groupEnd: () => { indent = indent.slice(2); },
+    table,
+    clear: () => {},
+  });
+
+  // Track pending timers so the run ends as soon as the program is idle
+  // (the page still enforces a hard time limit).
+  const pending = new Set();
+  let finished = false;
+  let idle = false;
+  const settle = () => {
+    if (finished && !idle && !pending.size) { idle = true; send({ type: 'done' }); }
+  };
+  const wake = () => {
+    if (idle) { idle = false; send({ type: 'busy' }); }
+  };
+  const nativeSetTimeout = self.setTimeout.bind(self);
+  const nativeSetInterval = self.setInterval.bind(self);
+  const nativeClearTimeout = self.clearTimeout.bind(self);
+  const nativeClearInterval = self.clearInterval.bind(self);
+  const invoke = (fn, args) => {
+    try {
+      if (typeof fn === 'function') fn(...args);
+    } finally {
+      queueMicrotask(settle);
+    }
+  };
+  self.setTimeout = (fn, ms, ...args) => {
+    wake();
+    const id = nativeSetTimeout(() => { pending.delete(id); invoke(fn, args); }, ms);
+    pending.add(id);
+    return id;
+  };
+  self.setInterval = (fn, ms, ...args) => {
+    wake();
+    const id = nativeSetInterval(() => invoke(fn, args), ms);
+    pending.add(id);
+    return id;
+  };
+  self.clearTimeout = self.clearInterval = id => {
+    nativeClearTimeout(id);
+    nativeClearInterval(id);
+    if (pending.delete(id)) queueMicrotask(settle);
+  };
+
+  const describe = e => {
+    try {
+      const isError = e instanceof Error;
+      return { isError, text: tsInspect(e), stack: isError && typeof e.stack === 'string' ? e.stack : '' };
+    } catch (_) {
+      return { isError: false, text: '(a value that cannot be printed)', stack: '' };
+    }
+  };
+  self.addEventListener('error', e => {
+    e.preventDefault();
+    send({ type: 'error', kind: 'uncaught',
+      ...(e.error != null ? describe(e.error) : { isError: true, text: String(e.message), stack: '' }) });
+  });
+  self.addEventListener('unhandledrejection', e => {
+    e.preventDefault();
+    send({ type: 'error', kind: 'rejection', ...describe(e.reason) });
+  });
+  try {
+    if (userUrl) await import(userUrl);
+    else await (0, eval)(classicSource);
+  } catch (e) {
+    send({ type: 'error', kind: 'thrown', ...describe(e) });
+  } finally {
+    finished = true;
+    settle();
+  }
+}
+
+// Maps a 1-based line:column of the emitted JavaScript back to its TypeScript
+// line with the source map from transpileModule (stack traces only know JS positions).
+function tsSourceLineMapper(mapText) {
+  const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const lines = [];
+  try {
+    let srcLine = 0;
+    for (const group of JSON.parse(mapText).mappings.split(';')) {
+      const segments = [];
+      let col = 0;
+      for (const seg of group.split(',')) {
+        if (!seg) continue;
+        const vals = [];
+        for (let i = 0, value = 0, shift = 0; i < seg.length; i++) {
+          const digit = B64.indexOf(seg[i]);
+          value += (digit & 31) << shift;
+          if (digit & 32) {
+            shift += 5;
+          } else {
+            vals.push(value & 1 ? -(value >>> 1) : value >>> 1);
+            value = 0;
+            shift = 0;
+          }
+        }
+        col += vals[0];
+        if (vals.length >= 4) {
+          srcLine += vals[2];
+          segments.push([col, srcLine]);
+        }
+      }
+      lines.push(segments);
+    }
+  } catch (_) { /* no usable map: keep the JavaScript line */ }
+  return (line, col) => {
+    if (!lines.length) return line;
+    if (line < 1 || line > lines.length) return null; // not user code (e.g. a wrapper line)
+    let n = line - 1;
+    while (n > 0 && !lines[n].length) n--;
+    const segments = lines[n];
+    if (!segments.length) return line;
+    let best = segments[0];
+    for (const s of segments) {
+      if (n === line - 1 && s[0] > col - 1) break;
+      best = s;
+    }
+    return best[1] + 1;
+  };
+}
+
+// Keeps the stack frames that point into the user's code, with TypeScript line numbers.
+function tsStackFrames(stack, srcName, toTsLine) {
+  const frames = [];
+  for (const raw of String(stack || '').split('\n')) {
+    const at = raw.lastIndexOf(srcName + ':');
+    if (at < 0) continue;
+    const pos = raw.slice(at + srcName.length).match(/^:(\d+):(\d+)/);
+    if (!pos) continue;
+    const line = toTsLine(+pos[1], +pos[2]);
+    if (line === null) continue;
+    let fn = (raw.match(/^\s*at\s+(?:async\s+)?(\S.*?)\s+\(/) || raw.match(/^\s*(?:async\*)?([^@\s][^@]*)@/) || [])[1];
+    if (fn === 'eval') fn = ''; // anonymous code in the classic-worker fallback
+    frames.push(fn ? `    at ${fn} (line ${line})` : `    at line ${line}`);
+    if (frames.length === 5) break;
+  }
+  return frames;
+}
+
+function tsExecute(js, toTsLine, mode, outputEl) {
+  return new Promise(resolve => {
+    _tsActiveRuns.get(outputEl)?.();
+    const urls = [];
+    const blobUrl = src => {
+      const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      urls.push(url);
+      return url;
+    };
+    let srcName;
+    let mapPos = toTsLine;
+    let args;
+    if (mode === 'module') {
+      srcName = blobUrl(js);
+      args = `${JSON.stringify(srcName)}, null`;
+    } else {
+      const head = '(async () => {';
+      srcName = 'ts-snippet.js';
+      mapPos = (line, col) => toTsLine(line, line === 1 ? col - head.length : col);
+      args = `null, ${JSON.stringify(`${head}${js}\n})()\n//# sourceURL=${srcName}`)}`;
+    }
+    let worker = null;
+    let printed = 0;
+    let chars = 0;
+    let finished = false;
+    let graceTimer = 0;
+    let hardTimer = 0;
+    const append = (text, cls) => {
+      if (!printed++) outputEl.textContent = '';
+      if (cls) {
+        const span = document.createElement('span');
+        span.className = cls;
+        span.textContent = text;
+        outputEl.appendChild(span);
+      } else {
+        outputEl.appendChild(document.createTextNode(text));
+      }
+    };
+    const finish = (note, cls) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(graceTimer);
+      clearTimeout(hardTimer);
+      if (worker) worker.terminate();
+      urls.forEach(url => URL.revokeObjectURL(url));
+      if (_tsActiveRuns.get(outputEl) === stop) _tsActiveRuns.delete(outputEl);
+      if (note) append(note + '\n', cls);
+      if (!printed) outputEl.innerHTML = '<span class="py-info">✓ Code executed successfully (no output)</span>';
+      resolve();
+    };
+    const stop = () => finish('Stopped.', 'py-info');
+    _tsActiveRuns.set(outputEl, stop);
+    const errorText = d => {
+      let head = String(d.text);
+      if (d.kind === 'rejection') head = 'Unhandled promise rejection: ' + head;
+      else if (!d.isError) head = 'Uncaught ' + head;
+      return [head, ...(d.isError ? tsStackFrames(d.stack, srcName, mapPos) : [])].join('\n');
+    };
+    const flooded = () => finish('… output truncated: the program printed too much, so it was stopped.', 'py-err');
+    const onMessage = e => {
+      const d = e.data;
+      if (finished || !d || typeof d !== 'object') return;
+      if (d.type === 'print' || d.type === 'error') {
+        const text = d.type === 'print' ? String(d.text) : errorText(d);
+        chars += text.length;
+        if (chars > TS_OUTPUT_LIMIT) {
+          flooded();
+          return;
+        }
+        append(text + '\n', d.type === 'error' || d.stream === 'err' ? 'py-err' : '');
+      } else if (d.type === 'truncated') {
+        flooded();
+      } else if (d.type === 'done') {
+        clearTimeout(graceTimer);
+        graceTimer = setTimeout(() => finish(), 250); // output from stray callbacks
+      } else if (d.type === 'busy') {
+        clearTimeout(graceTimer);
+      }
+    };
+    try {
+      const limits = JSON.stringify({ chars: TS_OUTPUT_LIMIT, lines: TS_OUTPUT_LINES });
+      worker = new Worker(blobUrl(`${tsInspect}\n(${tsWorkerMain})(${args}, ${limits});`),
+        mode === 'module' ? { type: 'module' } : undefined);
+    } catch (err) {
+      finish('Could not start the TypeScript sandbox: ' + (err.message || err), 'py-err');
+      return;
+    }
+    worker.onmessage = onMessage;
+    worker.onerror = e => {
+      e.preventDefault();
+      finish('Could not start the TypeScript sandbox' + (e.message ? ': ' + e.message : '.'), 'py-err');
+    };
+    hardTimer = setTimeout(() => finish(
+      `Stopped after ${TS_RUN_TIMEOUT_MS / 1000} s (infinite loop or a timer that never ends?)`, 'py-err'),
+    TS_RUN_TIMEOUT_MS);
+  });
+}
+
+async function runTsCode(code, outputEl) {
+  const status = msg => {
+    outputEl.innerHTML = `<div class="py-loading"><div class="spinner"></div>${msg}</div>`;
+  };
+  const fail = msg => {
+    outputEl.textContent = '';
+    const span = document.createElement('span');
+    span.className = 'py-err';
+    span.textContent = msg;
+    outputEl.appendChild(span);
+  };
+  if (!window.ts?.transpileModule) {
+    status('Loading the TypeScript compiler (first run only)…');
+    try {
+      await ensureTypeScript();
+    } catch (err) {
+      fail(`Could not load the TypeScript compiler (${err.message || err}).\n` +
+        'You may be offline or the CDN may be unreachable. Try again in a minute.');
+      return;
+    }
+  }
+  status('Running TypeScript…');
+  const ts = window.ts;
+  let result;
+  try {
+    result = ts.transpileModule(code, {
+      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, sourceMap: true },
+      reportDiagnostics: true,
+      fileName: 'snippet.ts',
+    });
+  } catch (err) {
+    fail('TypeScript could not compile this code: ' + (err.message || err));
+    return;
+  }
+  const syntaxErrors = (result.diagnostics || []).filter(d => d.category === ts.DiagnosticCategory.Error);
+  if (syntaxErrors.length) {
+    fail('TypeScript syntax error:\n' + syntaxErrors.slice(0, 10).map(d => {
+      const msg = ts.flattenDiagnosticMessageText(d.messageText, '\n');
+      if (!d.file || d.start === undefined) return msg;
+      const { line, character } = d.file.getLineAndCharacterOfPosition(d.start);
+      return `Line ${line + 1}:${character + 1}  ${msg}`;
+    }).join('\n'));
+    return;
+  }
+  const js = result.outputText.replace(/\/\/# sourceMappingURL=\S*\s*$/, '');
+  await tsExecute(js, tsSourceLineMapper(result.sourceMapText), await tsWorkerMode(), outputEl);
+}
+
 function addRunButtons(contentEl) {
   contentEl.querySelectorAll('.code-wrapper').forEach(wrapper => {
     const pre = wrapper.querySelector('pre');
@@ -3015,7 +3931,8 @@ function addRunButtons(contentEl) {
     const btn = document.createElement('button');
     btn.className = 'run-btn';
     btn.textContent = '▶ Run';
-    btn.title = runLang === 'java' ? 'Compile and run this Java program' : 'Run this Python code';
+    btn.title = runLang === 'java' ? 'Compile and run this Java program'
+      : runLang === 'ts' ? 'Run this TypeScript code' : 'Run this Python code';
     btn.onclick = async () => {
       btn.textContent = '⏳ Running...';
       btn.classList.add('running');
@@ -3029,6 +3946,7 @@ function addRunButtons(contentEl) {
       }
 
       if (runLang === 'java') await runJavaCode(codeEl.textContent, outputEl);
+      else if (runLang === 'ts') await runTsCode(codeEl.textContent, outputEl);
       else await runPythonCode(codeEl.textContent, outputEl);
 
       btn.textContent = '▶ Run';
@@ -3838,224 +4756,3 @@ addComment = function(file) {
   if (typeof renderPins === 'function') renderPins(file);
   addXP(2, 'Added a note');
 };
-
-// ═══════════════════════════════════════════════════════════
-// ═══  Text-to-Speech (TTS) — Chapter Reader              ═══
-// ═══════════════════════════════════════════════════════════
-
-let _ttsParagraphs = [];
-let _ttsIndex = 0;
-let _ttsPlaying = false;
-let _ttsSpeed = 1;
-let _ttsUtterance = null;
-let _ttsVoice = null;
-
-// Auto-pick the best English voice on the system (runs once, zero latency)
-function _ttsPickBestVoice() {
-  var voices = speechSynthesis.getVoices();
-  if (!voices.length) return;
-  // Score each English voice — higher is better
-  var best = null, bestScore = -1;
-  for (var i = 0; i < voices.length; i++) {
-    var v = voices[i];
-    if (!/en/i.test(v.lang)) continue;
-    var score = 0;
-    var n = v.name.toLowerCase();
-    // Premium/natural voices (Windows 11, macOS, Chrome)
-    if (/natural|neural|enhanced|premium/.test(n)) score += 100;
-    if (/microsoft.*(jenny|guy|aria|ryan|steffan)/.test(n)) score += 90;
-    if (/samantha|karen|daniel|fiona|alex/.test(n)) score += 80;
-    if (/google\s+us\s+english|google\s+uk\s+english/.test(n)) score += 70;
-    // Prefer local voices (no network latency)
-    if (!v.localService === false) score += 10;
-    if (v.localService) score += 20;
-    // Prefer en-US over other English variants
-    if (/en.US/i.test(v.lang)) score += 5;
-    if (score > bestScore) { best = v; bestScore = score; }
-  }
-  _ttsVoice = best || voices.find(function(v) { return /en/i.test(v.lang); }) || null;
-}
-speechSynthesis.onvoiceschanged = _ttsPickBestVoice;
-_ttsPickBestVoice();
-
-function _ttsExtractParagraphs() {
-  const content = document.getElementById('content');
-  if (!content) return [];
-  const blocks = [];
-  content.querySelectorAll('h1,h2,h3,h4,p,li,blockquote,summary').forEach(el => {
-    if (el.closest('pre') || el.closest('code') || el.closest('.code-wrapper')) return;
-    if (el.closest('.nav-buttons') || el.closest('.comment-section')) return;
-    const text = el.textContent.trim();
-    if (!text || text.length < 5) return;
-    if (/^[┌┐└┘├┤─│═║╔╗╚╝▼▲►◄●○★☆✓✗→←↑↓\s\-|+]+$/.test(text)) return;
-    blocks.push({ el: el, text: text });
-  });
-  return blocks;
-}
-
-function _ttsSplitSentences(text) {
-  // Browser speechSynthesis can choke on long text (>200 chars).
-  // Split into sentences but keep each under ~200 chars.
-  var parts = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [text];
-  var result = [];
-  var current = '';
-  for (var i = 0; i < parts.length; i++) {
-    if ((current + parts[i]).length > 200 && current.length > 0) {
-      result.push(current.trim());
-      current = parts[i];
-    } else {
-      current += parts[i];
-    }
-  }
-  if (current.trim()) result.push(current.trim());
-  return result;
-}
-
-function toggleTTS() {
-  if (_ttsPlaying) {
-    ttsStop();
-  } else {
-    _ttsParagraphs = _ttsExtractParagraphs();
-    if (_ttsParagraphs.length === 0) return;
-    _ttsIndex = 0;
-    _ttsPlaying = true;
-    document.getElementById('ttsPlayer').classList.add('visible');
-    document.getElementById('ttsBtn').classList.add('active');
-    document.getElementById('ttsBtn').innerHTML = '&#9646;&#9646; Pause';
-    _ttsUpdateCounter();
-    _ttsSpeakCurrent();
-  }
-}
-
-function ttsPlayPause() {
-  if (!_ttsPlaying) {
-    if (_ttsParagraphs.length === 0) { toggleTTS(); return; }
-    _ttsPlaying = true;
-    document.getElementById('ttsBtn').classList.add('active');
-    document.getElementById('ttsBtn').innerHTML = '&#9646;&#9646; Pause';
-    document.getElementById('ttsPlayBtn').innerHTML = '&#9646;&#9646;';
-    if (speechSynthesis.paused) {
-      speechSynthesis.resume();
-    } else {
-      _ttsSpeakCurrent();
-    }
-  } else {
-    _ttsPlaying = false;
-    document.getElementById('ttsBtn').innerHTML = '&#9655; Listen';
-    document.getElementById('ttsPlayBtn').innerHTML = '&#9655;';
-    speechSynthesis.pause();
-  }
-}
-
-function ttsStop() {
-  speechSynthesis.cancel();
-  _ttsPlaying = false;
-  _ttsParagraphs = [];
-  _ttsIndex = 0;
-  _ttsUtterance = null;
-  var player = document.getElementById('ttsPlayer');
-  if (player) player.classList.remove('visible');
-  var btn = document.getElementById('ttsBtn');
-  if (btn) { btn.classList.remove('active'); btn.innerHTML = '&#9655; Listen'; }
-  var playBtn = document.getElementById('ttsPlayBtn');
-  if (playBtn) playBtn.innerHTML = '&#9655;';
-  document.querySelectorAll('.tts-highlight').forEach(function(el) {
-    el.classList.remove('tts-highlight');
-  });
-}
-
-function ttsBack() {
-  if (_ttsIndex > 0) {
-    speechSynthesis.cancel();
-    _ttsIndex--;
-    _ttsUpdateCounter();
-    if (_ttsPlaying) _ttsSpeakCurrent();
-  }
-}
-
-function ttsForward() {
-  if (_ttsIndex < _ttsParagraphs.length - 1) {
-    speechSynthesis.cancel();
-    _ttsIndex++;
-    _ttsUpdateCounter();
-    if (_ttsPlaying) _ttsSpeakCurrent();
-  }
-}
-
-function ttsSetSpeed(val) {
-  _ttsSpeed = parseFloat(val);
-  if (_ttsPlaying && _ttsUtterance) {
-    var wasIndex = _ttsIndex;
-    speechSynthesis.cancel();
-    _ttsIndex = wasIndex;
-    _ttsSpeakCurrent();
-  }
-}
-
-function _ttsUpdateCounter() {
-  var counter = document.getElementById('ttsCounter');
-  var fill = document.getElementById('ttsProgressFill');
-  if (counter) counter.textContent = (_ttsIndex + 1) + '/' + _ttsParagraphs.length;
-  if (fill) fill.style.width = ((_ttsIndex + 1) / _ttsParagraphs.length * 100) + '%';
-}
-
-function _ttsHighlight(el) {
-  document.querySelectorAll('.tts-highlight').forEach(function(e) {
-    e.classList.remove('tts-highlight');
-  });
-  if (el) {
-    el.classList.add('tts-highlight');
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
-}
-
-function _ttsSpeakCurrent() {
-  if (_ttsIndex >= _ttsParagraphs.length) { ttsStop(); return; }
-  var para = _ttsParagraphs[_ttsIndex];
-  _ttsHighlight(para.el);
-  var sentences = _ttsSplitSentences(para.text);
-  var sentIdx = 0;
-  var advancing = false;
-
-  function speakNext() {
-    if (advancing) return;
-    advancing = true;
-    if (sentIdx >= sentences.length) {
-      _ttsIndex++;
-      _ttsUpdateCounter();
-      if (_ttsIndex < _ttsParagraphs.length && _ttsPlaying) {
-        setTimeout(function() { _ttsSpeakCurrent(); }, 50);
-      } else if (_ttsIndex >= _ttsParagraphs.length) {
-        ttsStop();
-      }
-      return;
-    }
-    var utt = new SpeechSynthesisUtterance(sentences[sentIdx]);
-    if (_ttsVoice) utt.voice = _ttsVoice;
-    utt.rate = _ttsSpeed;
-    utt.pitch = 1.02;
-    var handled = false;
-    utt.onend = function() {
-      if (handled) return;
-      handled = true;
-      sentIdx++;
-      advancing = false;
-      speakNext();
-    };
-    utt.onerror = function() {
-      if (handled) return;
-      handled = true;
-      sentIdx++;
-      advancing = false;
-      speakNext();
-    };
-    _ttsUtterance = utt;
-    advancing = false;
-    speechSynthesis.speak(utt);
-  }
-  speakNext();
-}
-
-// Chrome stops speechSynthesis after ~15s of continuous speech.
-// Workaround: queue sentences short enough (<200 chars each via _ttsSplitSentences)
-// so each utterance finishes well within the limit. No pause/resume hack needed.

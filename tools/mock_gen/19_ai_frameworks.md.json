@@ -3,23 +3,23 @@
     "q": "LCEL (LangChain Expression Language) composes components into a pipeline using which operator?",
     "options": [
       "The pipe operator `|` — designed to look like Unix pipes; each component's output feeds the next",
-      "The `>>` shift operator inherited from Python's `__rshift__` method on all Runnable objects",
-      "The `.then()` chaining method available on every LangChain Runnable instance",
+      "The `>>` shift operator inherited from Python's `__rshift__` method on every Runnable object type",
+      "The `.then()` chaining method that every LangChain Runnable instance exposes for sequencing",
       "The `+` concatenation operator applied sequentially across prompt, model, and parser"
     ],
     "answer": 0,
-    "explanation": "LCEL is described as 'looking Unix-y on purpose' — you compose `prompt | model | output_parser`. The `>>` and `.then()` operators are not part of the LCEL API; `+` is for string/list concatenation, not pipeline composition."
+    "explanation": "LCEL's pipe syntax (prompt | model | parser) still works, from langchain-core, for fixed pipelines with no tools and no loop; anything with tools should use create_agent. >> and .then() are not LCEL operators."
   },
   {
     "q": "A workflow involves a research→draft→review→possibly-revise loop with crash-recovery. Which tool is the correct fit?",
     "options": [
-      "LangChain's `create_agent` — it natively supports looping state graphs and durable checkpoints",
+      "LangChain's create_agent on its own, letting the model choose when to review and revise",
       "LangGraph — purpose-built for cycles, branching, durable state, and human-in-the-loop pauses",
       "DSPy — its compile-and-optimize loop implicitly models cycles across pipeline stages",
       "CrewAI — `kickoff()` automatically re-runs tasks until all agents reach consensus"
     ],
     "answer": 1,
-    "explanation": "LangGraph 1.0's headline features are durable state (picks up after crashes), built-in persistence, and first-class human-in-the-loop pauses. LangChain's `create_agent` is for the simpler single-agent loop without cycles or crash recovery."
+    "explanation": "Fixed steps the model must not skip, a conditional loop back and crash recovery are what a hand-drawn LangGraph graph gives you: nodes, a conditional edge and a checkpointer. create_agent runs the standard tool loop, where the model decides the order."
   },
   {
     "q": "To enable automatic LangSmith tracing for every LangChain chain and agent run, which environment variable must be set?",
@@ -30,10 +30,10 @@
       "LANGCHAIN_VERBOSE=true which streams each step to the LangSmith backend"
     ],
     "answer": 2,
-    "explanation": "The chapter's exact two-line setup is `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY`. `LANGCHAIN_DEBUG` enables console logging, not LangSmith cloud tracing. There is no `OPENTELEMETRY_ENDPOINT` env var for LangSmith."
+    "explanation": "LangSmith traces every model and tool call once you set `LANGSMITH_TRACING=true` and an API key (`LANGSMITH_API_KEY`). `LANGCHAIN_DEBUG` enables console logging, not LangSmith cloud tracing. There is no `OPENTELEMETRY_ENDPOINT` env var for LangSmith."
   },
   {
-    "q": "LlamaIndex Workflows 1.0 is described as 'event-driven, async-first.' Which Python concurrency primitive does it build on?",
+    "q": "LlamaIndex Workflows run their steps as async code. Which Python concurrency model do they build on?",
     "options": [
       "Python `threading.Thread` — each workflow step runs in its own OS thread",
       "Python `multiprocessing.Pool` enabling true parallelism for fan-out steps",
@@ -41,18 +41,18 @@
       "Python `asyncio` — each `@step` is an async coroutine awaited in the event loop"
     ],
     "answer": 3,
-    "explanation": "The chapter explicitly states Workflows 1.0 is 'event-driven, async-first, built on top of Python asyncio.' Each `@step` is an async function; workflow steps run as coroutines, not threads or processes."
+    "explanation": "Each @step is an async function run on asyncio's event loop and reacting to one event type. One blocking call, such as a synchronous HTTP client, stalls the whole run."
   },
   {
-    "q": "Calling `SimpleDirectoryReader('./data').load_data()` in LlamaIndex automatically parses which file types?",
+    "q": "What does LlamaIndex's `SimpleDirectoryReader('./data').load_data()` give you out of the box?",
     "options": [
-      "PDF, DOCX, Markdown, and HTML — a broad set of common formats without any configuration",
-      "Only plain text (.txt) and Markdown (.md) files by default",
-      "JSON and YAML configuration files using structured ingestion",
-      "Only files with explicitly registered parsers added to the reader's config at init time"
+      "It loads PDFs, Word files, slides and Markdown from a folder with no extra configuration",
+      "It reads only plain text (.txt) and Markdown (.md) files unless you register parsers",
+      "It ingests JSON and YAML configuration files through structured, schema-checked ingestion",
+      "It reads only files whose parsers were explicitly registered on the reader at init time"
     ],
     "answer": 0,
-    "explanation": "The chapter's hello-world comment states 'auto-parses PDF, docx, md, html.' LlamaIndex's default DirectoryReader handles many formats out of the box — this broad format support is a key advantage over LangChain's basic document loaders."
+    "explanation": "SimpleDirectoryReader loads common document formats from a folder; LlamaParse, the hosted service, handles scans, tables and 130+ formats. Ingestion is LlamaIndex's strength."
   },
   {
     "q": "In DSPy, a `Signature` class serves what purpose?",
@@ -90,27 +90,27 @@
   {
     "q": "The `Instructor` library occupies which niche compared to the full Pydantic AI agent framework?",
     "options": [
-      "A thin wrapper around any OpenAI-compatible client that returns Pydantic models with retry-on-validation-error, without a full agent framework",
+      "A thin wrapper so one LLM call returns a validated Pydantic model, with retries; no agent loop",
       "A replacement for Pydantic AI that adds a faster inference backend via a local response cache",
-      "A code-generation tool that automatically writes Pydantic model definitions from JSON examples, including validators and field descriptions",
-      "A benchmarking framework that validates Pydantic AI agent outputs against a curated structured-output test suite with scoring metrics"
+      "A code generator that writes Pydantic models, validators and field descriptions from JSON samples",
+      "A benchmark suite that scores Pydantic AI agents against curated structured-output test cases"
     ],
     "answer": 0,
-    "explanation": "The chapter: 'Instructor is the cousin library if you don't need a full agent framework — it just wraps any OpenAI-compatible client to return Pydantic models with retry-on-validation-error.' It's lighter than Pydantic AI for simple structured-output extraction."
+    "explanation": "Instructor wraps an LLM client so calls return Pydantic models and retry on validation errors, with no agent loop. Use it, or your SDK's strict structured output, when one structured call is enough; Pydantic AI when an agent loop is involved."
   },
   {
-    "q": "In the CrewAI hello-world from the chapter, which two agent roles are assigned in the Crew?",
+    "q": "In CrewAI, which two fields must every Task define?",
     "options": [
-      "Researcher and Writer — one finds facts on a topic, the other writes a tight summary using them as context",
-      "Orchestrator and Executor — one agent decomposes the task into ordered steps, the other executes each tool call in the required sequence",
-      "Critic and Generator — one drafts an output, the other evaluates it against a quality rubric",
-      "Retriever and Synthesiser — one fetches documents, the other merges them into a single response"
+      "A role and a backstory for the agent that will run it",
+      "A description and an expected_output",
+      "A manager_llm and the crew's process type",
+      "A start event and a stop event for the Flow"
     ],
-    "answer": 0,
-    "explanation": "The CrewAI hello-world creates `researcher` (role='Researcher', goal='Find facts on a topic') and `writer` (role='Writer', goal='Write a tight summary'). Task t2 passes `context=[t1]` so the writer receives the researcher's output."
+    "answer": 1,
+    "explanation": "Agents have a role, a goal and a backstory; tasks need a description and an expected_output; a crew runs them sequential or hierarchical. A free-text expected_output is a weak contract, so set output_pydantic when the next task needs typed results."
   },
   {
-    "q": "In AutoGen's GroupChat, what happens to the conversation history each time any agent generates a turn?",
+    "q": "In a GroupChat-style multi-agent conversation (AutoGen's original design), what happens to the history each time an agent takes a turn?",
     "options": [
       "Only the most recent two messages are forwarded to keep each agent's context concise",
       "A rolling summary of the prior turns is generated and forwarded instead of the raw messages",
@@ -118,7 +118,7 @@
       "Each agent receives only its own prior contributions, not the other agents' messages"
     ],
     "answer": 2,
-    "explanation": "The chapter warns: 'every agent turn in a GroupChat re-sends the full history. A 4-agent debate over 5 rounds = 20+ LLM calls.' Context grows linearly and every agent pays the full accumulated token cost on every turn."
+    "explanation": "Every agent turn is a model call that re-reads the whole shared chat, so input tokens grow roughly with the square of the turns. AutoGen itself was archived on 20 November 2026; cost a group chat before adopting one."
   },
   {
     "q": "Which HuggingFace library provides `SFTTrainer` and covers DPO, GRPO, and RLHF training recipes?",
@@ -135,122 +135,34 @@
     "q": "In the chapter's LoRA fine-tuning code, which attention projection layers are specified as `target_modules`?",
     "options": [
       "`q_proj` and `v_proj` — the query and value projection matrices in each attention head",
-      "`k_proj` and `o_proj` — the key and output projection matrices for broader coverage",
-      "`mlp.gate_proj` and `mlp.up_proj` — feed-forward sublayer projections",
-      "`embed_tokens` and `lm_head` — the input embedding and output logit layers"
+      "`k_proj` and `o_proj` — the key and output projection matrices, chosen for broader coverage",
+      "`gate_proj` and `up_proj` — the feed-forward sublayer projections in every MLP block",
+      "`embed_tokens` and `lm_head` — the input embedding layer and the output logit layer"
     ],
     "answer": 0,
     "explanation": "The chapter's `LoraConfig` sets `target_modules=[\"q_proj\", \"v_proj\"]` — query and value projections. These are the most common effective targets. Key and output projections can also be included but the minimal default targets q+v."
   },
   {
-    "q": "QLoRA extends standard LoRA by loading the base model in 4-bit precision. What is the practical effect?",
+    "q": "How do you run QLoRA with TRL's SFTTrainer?",
     "options": [
-      "The 4-bit quantized base model retrains all original parameters directly on the compressed representation, with no separate low-rank adapters attached",
-      "A 7B-parameter model can be fine-tuned on a single 24 GB GPU — 4-bit shrinks the frozen base from ~28 GB to ~3.5 GB",
-      "4-bit quantization improves accuracy over FP16 because it reduces overfitting via weight rounding",
-      "QLoRA only runs on NVIDIA A100 GPUs due to hardware requirements for NF4 arithmetic"
+      "Call trainer.quantize() after training, which shrinks the saved adapter to 4 bits",
+      "Pass a 4-bit quantization_config with a peft_config; the frozen base loads in 4 bits",
+      "Set num_train_epochs=4, which TRL maps to four-bit training under the hood",
+      "Swap SFTTrainer for PEFT's QLoraTrainer, which exists only for quantized bases"
     ],
     "answer": 1,
-    "explanation": "QLoRA loads the frozen base model in 4-bit (NF4) and trains LoRA adapters in higher precision. The chapter: 'enough to fine-tune a 7B model on a single 24 GB GPU.' FP32 7B needs ~28 GB; 4-bit needs ~3.5 GB plus small adapter overhead."
+    "explanation": "With a 4-bit quantization_config and a peft_config, the trainer loads the frozen base model in 4 bits and trains LoRA adapters on top, saving only the adapter. The memory maths is in Ch 17b §9.2."
   },
   {
-    "q": "Chain-of-Thought prompting is least necessary in 2026 when you use which class of model?",
+    "q": "In LangChain's split between 2-step RAG and agentic RAG, what changes with agentic RAG?",
     "options": [
-      "Fine-tuned models specifically trained on chain-of-thought reasoning examples",
-      "Models with an extended context window of 128K tokens or more, which retain working memory across an entire document without summarization",
-      "Reasoning models such as o3, Claude Opus 4.7, or Gemini 3 Thinking — CoT is built in at the model level",
-      "Models accessed through a structured output API that enforces a schema before generation"
-    ],
-    "answer": 2,
-    "explanation": "The chapter: 'With 2026 reasoning models (o3, Claude Opus 4.7, Gemini 3 Thinking) CoT is often built in — you don't need to ask.' These models generate internal reasoning traces by default. For non-reasoning models, explicit CoT prompting still helps on multi-step tasks."
-  },
-  {
-    "q": "One of the 'big four prompt sins' is burying critical instructions in the middle of a long prompt. Where does the chapter say to put them instead?",
-    "options": [
-      "At the very beginning of the system prompt before any context or examples",
-      "Repeated at regular intervals to reinforce importance across the entire prompt",
-      "In a separate dedicated system message isolated from the main context window",
-      "At the bottom of the prompt — models attend more strongly to ends than to the middle"
-    ],
-    "answer": 3,
-    "explanation": "The chapter explicitly: 'models attend to ends — put critical instructions at the bottom.' This references the 'lost-in-the-middle' phenomenon. Both beginning and end outperform the middle, and the chapter specifically recommends the bottom."
-  },
-  {
-    "q": "Which vector database is described as 'the right default for most teams' when the team already runs Postgres and has fewer than 10M vectors?",
-    "options": [
-      "pgvector — runs inside Postgres as an extension, one less system to operate",
-      "Chroma — in-process Python library with no server or Docker container needed",
-      "Pinecone — fully managed with zero operational overhead and usage-based pricing",
-      "Qdrant — Rust-based with the fastest open-source p99 even at smaller vector counts"
-    ],
-    "answer": 0,
-    "explanation": "The chapter's picking decision tree explicitly routes '<10M vectors + already on Postgres → pgvector' and calls it 'right default for most teams; one less system to run.' Chroma is for local dev/notebooks. Pinecone and Qdrant add new infrastructure."
-  },
-  {
-    "q": "Qdrant's key distinguishing characteristic among open-source vector databases is:",
-    "options": [
-      "It extends PostgreSQL with a vector column type, inheriting full ACID transaction guarantees and the complete SQL ecosystem for joins and filtering",
-      "It is Rust-based with the fastest open-source p99 latency (~12 ms at 10M vectors) and native hybrid search",
-      "It is the only open-source vector DB that exposes a GraphQL query interface natively",
-      "It runs in-process like SQLite, requiring no server, Docker container, or external process"
+      "Retrieval runs across several vector stores and is merged with reciprocal rank fusion",
+      "Retrieval becomes a tool, and the agent decides when and how often to search",
+      "Retrieval is replaced by live web search so that the knowledge stays fresh",
+      "The query is always rewritten into five variants before each search runs"
     ],
     "answer": 1,
-    "explanation": "The chapter describes Qdrant as 'Rust-based — fastest open-source p99 (~12 ms at 10M)' and lists it under native hybrid search. pgvector lives inside Postgres; Chroma runs in-process; there is no production vector DB with a native GraphQL API."
-  },
-  {
-    "q": "For local development and notebook prototyping with vector search, which database runs fully in-process?",
-    "options": [
-      "Weaviate with its built-in `--in-memory` flag for local development mode",
-      "Pinecone Local — an official emulator of the managed Pinecone service",
-      "Chroma — in-process Python library requiring no server or network connection",
-      "pgvector — any local Postgres connection string works without extra configuration"
-    ],
-    "answer": 2,
-    "explanation": "The chapter lists Chroma under 'Local dev, prototyping — In-process; great for notebooks.' Weaviate always needs a server (Docker). Pinecone has no official local emulator. pgvector still requires a running Postgres instance."
-  },
-  {
-    "q": "HyDE (Hypothetical Document Embeddings) addresses which specific failure mode in vanilla RAG?",
-    "options": [
-      "The retrieved chunk is too short to be understood without its surrounding document context",
-      "The question has multiple parts, causing the retriever to return unrelated documents",
-      "Top-k by cosine similarity consistently misses chunks that are semantically most relevant",
-      "The user's question and the relevant document use entirely different vocabulary for the same concept"
-    ],
-    "answer": 3,
-    "explanation": "HyDE generates a hypothetical answer to the query, embeds *that* answer, and retrieves against it. Because the hypothetical answer uses vocabulary close to the real document's, it bridges word-choice gaps that the raw query's embedding misses."
-  },
-  {
-    "q": "Contextual chunking prepends a document summary to each chunk. Which vanilla RAG failure does this specifically fix?",
-    "options": [
-      "Chunks that are meaningless in isolation because they lack surrounding document context",
-      "Questions using different wording than the retrieved document — a vocabulary mismatch",
-      "Top-k cosine-similar chunks turning out irrelevant once the LLM reasons over them",
-      "Large documents whose chunks collectively exceed the LLM's maximum context window"
-    ],
-    "answer": 0,
-    "explanation": "The chapter maps 'chunk is meaningless on its own → contextual chunking — prepend doc summary to each chunk.' Without context, a sentence like 'This increased by 23%' has no referent. Prepending the parent document summary restores the chunk's meaning."
-  },
-  {
-    "q": "In Agentic RAG, how does the retrieval step differ from standard RAG?",
-    "options": [
-      "Retrieval is parallelized across multiple vector stores and merged with reciprocal rank fusion",
-      "The LLM itself decides whether to retrieve, what query to use, and when to stop — as a tool call decision",
-      "Retrieval is replaced by a live web search API so the knowledge base stays continuously fresh",
-      "The agent rewrites the query in five variants and aggregates results to reduce retrieval variance"
-    ],
-    "answer": 1,
-    "explanation": "The chapter defines Agentic RAG: 'LLM decides whether and what to retrieve, as a tool call.' In standard RAG retrieval is always triggered and uses the raw user query. Agentic RAG lets the model skip retrieval for known facts or break queries into targeted sub-queries."
-  },
-  {
-    "q": "Which Ragas metric specifically measures whether the retrieved chunks are precisely relevant to the question — not just related to the topic?",
-    "options": [
-      "answer_relevancy — measures how directly the generated answer addresses the user's question",
-      "faithfulness — measures whether the answer is factually grounded in the provided context",
-      "context_precision — measures what fraction of the retrieved context is actually relevant",
-      "context_recall — measures what fraction of the ground-truth answer can be attributed to retrieved context"
-    ],
-    "answer": 2,
-    "explanation": "Context precision checks that the retriever isn't returning noisy, tangentially-related chunks alongside the useful ones. Faithfulness checks if the answer contradicts the context. Answer relevancy checks if the answer addresses the question."
+    "explanation": "2-step RAG always retrieves before answering, so calls and latency are predictable (FAQ bots, IT-help v1). Agentic RAG wraps search in a tool and lets the agent decide, which suits research across several sources at variable cost and latency."
   },
   {
     "q": "DeepEval describes itself as 'Pytest-style LLM unit tests.' What CLI command runs its test files?",
@@ -261,106 +173,29 @@
       "`deepeval test run test_app.py` — the dedicated CLI that mirrors pytest's interface and output"
     ],
     "answer": 3,
-    "explanation": "The chapter shows `deepeval test run test_app.py` — 'same workflow as pytest.' While DeepEval test functions look like pytest and can integrate with it, the primary runner is `deepeval test run`, not raw `pytest`."
+    "explanation": "The chapter's tool table lists DeepEval as pytest-style LLM tests run with `deepeval test run`. While DeepEval test functions look like pytest and can integrate with it, the primary runner is `deepeval test run`, not raw `pytest`."
   },
   {
-    "q": "MLflow 3.0's June 2025 pivot unified which two previously separate tooling areas?",
+    "q": "According to the chapter's tool table, what does MLflow 3 bring together?",
     "options": [
-      "Classical ML experiment tracking and the GenAI lifecycle — prompt registry, 50+ LLM metrics, OpenTelemetry tracing",
-      "Model training pipeline management and multi-cloud deployment orchestration spanning AWS, Azure, and GCP platforms simultaneously",
-      "Data versioning (like DVC) and experiment tracking combined into a single unified platform",
-      "Hyperparameter optimization and neural architecture search with a shared experiment dashboard"
+      "Classic ML tracking and GenAI tooling: tracing, LLM judges, a prompt registry and an AI gateway",
+      "Model training pipelines and multi-cloud deployment orchestration across AWS, Azure and GCP",
+      "Data versioning (like DVC) and experiment tracking in a single unified platform",
+      "Hyperparameter optimization and neural architecture search with a shared dashboard"
     ],
     "answer": 0,
-    "explanation": "MLflow 3.0 unified classical ML tracking (params, metrics, artifacts) with a full GenAI suite: prompt registry, 50+ GenAI metrics, OpenTelemetry-native tracing, and AI Gateway. It now competes with W&B Weave and LangSmith on the GenAI side."
-  },
-  {
-    "q": "SWE-bench Verified measures an AI system's ability to do what?",
-    "options": [
-      "Solve competitive programming problems from platforms like Codeforces, judged by hidden test cases and ranked by algorithmic difficulty tier",
-      "Autonomously resolve real GitHub bug reports in Python repos — patches are checked by the repo's CI suite",
-      "Pass software engineering certification exams by answering multiple-choice questions correctly",
-      "Review and annotate pull requests across a standardized set of 500 open-source repositories"
-    ],
-    "answer": 1,
-    "explanation": "SWE-bench Verified presents the agent with real GitHub issues and asks it to produce a working patch, which is validated by the repository's existing CI tests. As of April 2026, Claude Opus 4.7 leads at ~87.6% and GPT-5 Codex at ~85%."
-  },
-  {
-    "q": "The GAIA benchmark is designed primarily to evaluate which capability of AI systems?",
-    "options": [
-      "Multi-step code generation and automated debugging executed in isolated sandbox environments with automated test case validation",
-      "Factual knowledge retrieval accuracy across a curated question-answering dataset",
-      "General assistant tasks requiring web browsing, tool use, and multi-step reasoning combined",
-      "Visual question answering over complex scientific charts and technical diagrams"
-    ],
-    "answer": 2,
-    "explanation": "The chapter lists GAIA as measuring 'General assistant tasks (browser + tools)' with frontier models scoring in the low-40s%. It is notably scaffolding-sensitive — how the agent is set up affects scores as much as the underlying model."
-  },
-  {
-    "q": "vLLM's PagedAttention solves a GPU memory problem by analogy to OS virtual memory. Which problem does it address?",
-    "options": [
-      "It splits model weights across multiple GPUs so each device holds a smaller fraction of parameters",
-      "It pre-allocates a fixed-size KV cache per request at session start to avoid mid-request reallocations",
-      "It compresses KV cache values to INT8 so twice as many concurrent sequences fit in VRAM",
-      "It partitions the KV cache into fixed-size blocks that concurrent requests share without fragmentation"
-    ],
-    "answer": 3,
-    "explanation": "PagedAttention is inspired by OS virtual memory paging. The KV cache is divided into fixed pages; requests use non-contiguous pages from a shared pool. This eliminates the fragmentation from reserving maximum KV size per request upfront, enabling 2–10× more concurrent users."
-  },
-  {
-    "q": "In the Red Hat benchmark comparing inference servers on identical hardware, vLLM's peak throughput versus Ollama was:",
-    "options": [
-      "vLLM 793 tok/s vs Ollama 41 tok/s — roughly 19× higher throughput for vLLM",
-      "vLLM 793 tok/s vs Ollama 396 tok/s — roughly 2× higher throughput for vLLM",
-      "vLLM 400 tok/s vs Ollama 41 tok/s — roughly 10× higher throughput for vLLM",
-      "vLLM 200 tok/s vs Ollama 41 tok/s — roughly 5× higher throughput for vLLM"
-    ],
-    "answer": 0,
-    "explanation": "The chapter states: 'vLLM peaked at 793 tokens/sec vs Ollama's 41; p99 time-to-first-token 80 ms vs 673 ms.' This is ~19× throughput and ~8× better TTFT — the quantitative reason vLLM is the production default and Ollama is reserved for local dev."
-  },
-  {
-    "q": "SGLang is listed alongside vLLM as a production inference server. For which specific workloads does it provide advantages?",
-    "options": [
-      "CPU-only inference where no GPU is available — SGLang is optimized for AVX-512 SIMD kernels",
-      "Structured output and agent workloads — SGLang is faster when output format is constrained",
-      "Multi-modal image generation — SGLang optimizes diffusion model serving with batched denoising",
-      "Long-document summarization — SGLang uses chunked prefill for 200K-token input sequences"
-    ],
-    "answer": 1,
-    "explanation": "The chapter lists SGLang as 'fast for structured/agent workloads.' When output is constrained (JSON schema, tool calls, grammar-constrained generation), SGLang's radix attention and constrained decoding give it an advantage over vLLM for those specific patterns."
-  },
-  {
-    "q": "Ollama primarily runs models using `llama.cpp` under the hood. Which model weight format does `llama.cpp` use?",
-    "options": [
-      "SafeTensors — HuggingFace's safe serialization format designed to prevent arbitrary code execution",
-      "ONNX — Open Neural Network Exchange format enabling cross-framework model deployment",
-      "GGUF — a quantized, CPU-friendly container format supporting mixed-precision weight storage",
-      "PT/BIN — PyTorch's native checkpoint format used by all default HuggingFace model uploads"
-    ],
-    "answer": 2,
-    "explanation": "The chapter describes llama.cpp as 'CPU-friendly, GGUF.' GGUF (GPT-Generated Unified Format) packs quantized weights into a single portable file readable on CPU and GPU. SafeTensors is HuggingFace's safe serialization; ONNX is for cross-framework export."
-  },
-  {
-    "q": "At Google Cloud Next 2026, Vertex AI was rebranded as what new platform name, and merged with which product?",
-    "options": [
-      "Google DeepMind Cloud Platform, merged with the AlphaCode automated coding service",
-      "Google AI Studio Enterprise, merged with NotebookLM for enterprise research workflows",
-      "Gemini API Platform, merged with the Bard conversational assistant product",
-      "Gemini Enterprise Agent Platform, merged with Agentspace for enterprise search and agents"
-    ],
-    "answer": 3,
-    "explanation": "The chapter: 'At Google Cloud Next 2026, Google rebranded Vertex AI to Gemini Enterprise Agent Platform and merged it with Agentspace.' The underlying components (ADK, Agent Engine, Agent Builder, etc.) remained the same; the branding and product integration changed."
+    "explanation": "MLflow 3 (Apache-2.0; 3.18.0 as of November 2026) covers classic ML and GenAI in one, self-hosted or managed on Databricks, which makes it a natural self-hosted choice when traces must stay in-house."
   },
   {
     "q": "The command `adk deploy agent_engine --project=my-gcp --region=us-central1` deploys an ADK agent to which managed runtime?",
     "options": [
-      "Agent Engine — Vertex AI's managed runtime handling deployment, scaling, sessions, and agent memory",
+      "Agent Runtime (formerly Agent Engine): managed hosting with sessions, Memory Bank and tracing",
       "Cloud Run — Google's serverless container platform for stateless request-response workloads",
       "GKE Autopilot — Google Kubernetes Engine with automatically managed node pools",
       "Cloud Functions — Google's FaaS platform for lightweight event-triggered invocations"
     ],
     "answer": 0,
-    "explanation": "Agent Engine is the Vertex AI managed runtime that handles the operational complexity (deployment, scaling, session management, memory) for ADK agents. Cloud Run, GKE, and Cloud Functions all require manual container or function management without agent-specific tooling."
+    "explanation": "Agent Runtime used to be called Agent Engine, which is why the CLI target still says agent_engine. Cloud Run and GKE are other ADK targets, but give you no agent-specific sessions or memory."
   },
   {
     "q": "How does Genkit differ from ADK when both are used for GenAI development on Google Cloud?",
@@ -371,128 +206,29 @@
       "Genkit exposes a visual drag-and-drop workflow editor; ADK requires all orchestration logic in Python code"
     ],
     "answer": 1,
-    "explanation": "The chapter: 'Genkit — single agents or pipelines, broad model support, minimal ceremony. ADK — multi-agent, enterprise compliance, deploying on Google Cloud.' Genkit is the lighter option when multi-agent orchestration is not needed."
+    "explanation": "Genkit is Google's lighter framework for adding AI features inside apps; ADK is the code-first, multi-agent framework with graph workflows that deploys to Agent Runtime."
   },
   {
-    "q": "DVC (Data Version Control) serves what specific role in the MLOps toolkit?",
-    "options": [
-      "Feature versioning — it snapshots feature store values alongside each model training run",
-      "Model registry — it stores and versions trained model artifacts with their associated evaluation metrics",
-      "Data versioning — it tracks dataset versions and links them to experiments via Git-like commands",
-      "Pipeline orchestration — it defines and executes DAGs for multi-step ML training workflows"
-    ],
-    "answer": 2,
-    "explanation": "The chapter lists DVC under 'Data versioning' alongside LakeFS. DVC is Git-like version control for large data files and model binaries stored in remote storage. MLflow handles model registry; Kubeflow/Airflow handle pipeline orchestration; Feast handles feature serving."
-  },
-  {
-    "q": "For online and offline feature serving in the MLOps pipeline, the chapter lists which purpose-built tools?",
-    "options": [
-      "Apache Kafka and Apache Flink — stream processing platforms for real-time feature computation",
-      "Pinecone and Weaviate — vector stores that double as an online feature serving layer",
-      "MLflow and W&B — experiment tracking tools that cache feature snapshots per training run",
-      "Feast, Tecton, and Vertex AI Feature Store — purpose-built online/offline feature serving platforms"
-    ],
-    "answer": 3,
-    "explanation": "The chapter's MLOps toolkit table lists 'Feature store: Feast, Tecton, Vertex AI Feature Store' explicitly. Kafka/Flink handle stream processing. MLflow and W&B track experiments. Pinecone/Weaviate are vector databases, not traditional feature stores."
-  },
-  {
-    "q": "In the chapter's CI/CD for ML stage, CML refers to which tool?",
-    "options": [
-      "Continuous Machine Learning by Iterative.ai — integrates ML training and evaluation into GitHub Actions and GitLab CI",
-      "Certified ML Lifecycle — a Google Cloud compliance badge for production-grade ML pipelines",
-      "Cloud Machine Learning Engine — Vertex AI's training service originally known as Cloud ML Engine",
-      "Continuous Model Learning — an online learning paradigm where models continuously fine-tune their weights in response to live production traffic"
-    ],
-    "answer": 0,
-    "explanation": "CML (Continuous Machine Learning) by Iterative.ai publishes training reports as pull request comments and integrates model evaluation into standard CI/CD pipelines. It's listed alongside GitHub Actions and Jenkins under 'CI/CD for ML' in the chapter's toolkit table."
-  },
-  {
-    "q": "Evidently AI, Whylabs, and Arize are grouped under which MLOps lifecycle stage?",
-    "options": [
-      "Experiment tracking — for comparing model versions and hyperparameter configurations across runs",
-      "Monitoring — for detecting data drift, feature drift, and prediction drift in production systems",
-      "Model registry — for storing, versioning, and staging trained ML model artifacts",
-      "Data versioning — for tracking changes to training and evaluation datasets over time"
-    ],
-    "answer": 1,
-    "explanation": "The chapter's toolkit table places Evidently AI, Whylabs, and Arize under 'Monitoring.' They detect data drift (input distribution shifts), concept drift (relationship changes), and prediction drift (output distribution changes) in production deployments."
-  },
-  {
-    "q": "Prompt caching, listed as the highest-impact cost lever, provides what typical savings on repeated prefixes?",
-    "options": [
-      "10–20% — a modest discount applied when the cache prefix exceeds a minimum token count",
-      "20–40% — significant savings primarily on long system prompts above 1,000 tokens",
-      "50–90% — providers charge far less for tokens hitting a cached prefix; supported by all major providers",
-      "Up to 10× cost reduction but only for requests with an identical full context including user messages"
-    ],
-    "answer": 2,
-    "explanation": "The chapter lists prompt caching as '50–90% on repeated prefixes' and interview Q8 specifically names a 2,000-token system prompt as the example. Anthropic, OpenAI, and Gemini all support it, making it the single highest-impact cost lever after model selection."
-  },
-  {
-    "q": "Batch APIs from Anthropic and OpenAI reduce costs by approximately how much?",
-    "options": [
-      "10% — a modest volume discount for sending requests in bundles rather than individually",
-      "25% — the standard enterprise volume commitment pricing for high-throughput customers",
-      "75% — batch mode accesses deeply discounted spare GPU capacity at off-peak times",
-      "50% — asynchronous offline processing lets providers use off-peak compute and pass on the savings"
-    ],
-    "answer": 3,
-    "explanation": "The chapter lists 'Batch APIs: 50% savings — Async batches on Anthropic / OpenAI.' Requests are processed asynchronously (within ~24 hours), allowing providers to use off-peak capacity. The 50% figure matches both providers' published batch pricing."
-  },
-  {
-    "q": "An agent calls a payment tool that charges a customer's card. The tool fails mid-request and the agent retries. Which pattern prevents the customer being charged twice?",
-    "options": [
-      "Idempotency keys passed with every tool call so the payment processor deduplicates retried requests",
-      "Structured outputs ensuring the tool-call JSON schema is valid before the request is submitted",
-      "A fallback cascade routing to a backup payment processor if the primary one times out",
-      "Per-step timeout budgets that abort any individual tool call exceeding a time limit"
-    ],
-    "answer": 0,
-    "explanation": "The chapter explicitly lists 'idempotency keys — on tools that cost money (don't double-charge a card if the agent retries)' as a reliability pattern. Structured outputs prevent malformed requests. Fallback handles provider failures. Timeouts prevent hangs but don't prevent duplicate charges."
-  },
-  {
-    "q": "NeMo Guardrails, Llama Guard, and Claude's built-in safety filters are all examples of which production reliability pattern?",
-    "options": [
-      "Guardrails — input/output filters that detect and block unsafe, off-policy, or harmful content",
-      "Fallback cascade — secondary LLM providers handling requests the primary model declines or fails",
-      "Structured outputs — runtime enforcement ensuring all model responses conform to a defined JSON schema",
-      "Timeout budgets — hard per-step time limits preventing models from deliberating indefinitely"
-    ],
-    "answer": 0,
-    "explanation": "The chapter groups NeMo Guardrails, Llama Guard, and 'Claude built-ins' under the 'Guardrails' reliability pattern. Fallback cascade is a separate availability pattern for provider failures. Structured outputs constrain format, not safety or policy compliance."
-  },
-  {
-    "q": "Pitfall #3 in the chapter is 'treating prompts as throwaway strings.' What does the chapter recommend instead?",
+    "q": "One framework pitfall the chapter lists is 'prompts as throwaway strings.' What does it recommend instead?",
     "options": [
       "Embedding prompts directly in application code so they evolve in lockstep with the codebase",
       "Storing prompts in environment variables for easy reconfiguration across deployment environments",
-      "Versioning prompts like code and storing them in a registry such as MLflow Prompt Registry or LangSmith",
+      "Versioning prompts like code in a registry such as LangSmith, Langfuse or MLflow, with evals",
       "Hard-coding prompts as typed constants in a shared Python module with full documentation strings"
     ],
     "answer": 2,
-    "explanation": "The chapter: 'Version them like code. MLflow 3 and LangSmith both have prompt registries.' Prompts drift, regress, and need to be audited — treating them as disposable strings means you can't track what changed when quality drops in production."
+    "explanation": "Prompts drift and regress, so version them in a registry (LangSmith, Langfuse, MLflow) and run evals on every change. Then 'quality fell at 14:00, what changed?' is one query."
   },
   {
-    "q": "In a Google ML system design interview, the chapter calls which single thing the biggest red flag in a candidate's answer?",
+    "q": "LangChain 1.0 (October 2025) made which function the standard way to build a tool-using agent?",
     "options": [
-      "Choosing a managed cloud service over self-hosted infrastructure without explicit cost justification",
-      "Using a framework like LangChain for a task that needs only 50 lines of raw SDK code",
-      "Deploying to multiple regions without traffic routing or latency-based load balancing",
-      "'Deploy and forget' — presenting a system that has no monitoring or retraining plan after launch"
-    ],
-    "answer": 3,
-    "explanation": "The chapter's exact quote: ''Deploy and forget' is the single biggest red flag in a system design interview' (pitfall #7, also mentioned in interview tip at §18.13). Any system design answer must include monitoring (drift detection) and a retraining trigger strategy."
-  },
-  {
-    "q": "LangChain 1.0, released October 2025, uses which API as its centerpiece for building a standard single-agent loop with tools?",
-    "options": [
-      "`create_agent(model, tools, prompt)` — the new standard entry point for a tool-using single agent",
+      "`create_agent(model, tools, system_prompt, middleware)`, a ready loop on LangGraph",
       "`AgentExecutor(agent, tools, verbose=True)` — the legacy but still dominant agent runner",
       "`initialize_agent(tools, llm, agent='zero-shot-react')` — the original chain-based agent constructor",
       "`RunnableAgent.from_tools(tools).bind_chat_model(llm)` — LCEL-native agent construction pattern"
     ],
     "answer": 0,
-    "explanation": "The chapter: 'LangChain 1.0's centerpiece is `create_agent`, the standard way to build a single agent.' `AgentExecutor` and `initialize_agent` are pre-1.0 legacy APIs. The fabricated LCEL-based option is not part of the actual API."
+    "explanation": "create_agent replaced LangGraph's create_react_agent in 1.0, runs on LangGraph and is shaped with middleware. AgentExecutor and initialize_agent are pre-1.0 APIs, now in langchain-classic or gone."
   },
   {
     "q": "In LangGraph's `add_conditional_edges(source, routing_fn, path_map)`, what value does `routing_fn` return?",
@@ -503,7 +239,7 @@
       "An updated copy of the full state dict — LangGraph routes based on which keys changed"
     ],
     "answer": 1,
-    "explanation": "In the chapter's hello-world, `lambda s: 'done' if s['approved'] else 'draft'` returns the string key 'done' or 'draft', which are looked up in `{'done': END, 'draft': 'draft'}`. The routing function returns a string key, not a boolean or a direct node reference."
+    "explanation": "The routing function reads the state and returns the name of the next node (or END), chosen from the allowed destinations. In the IT-help graph, route sends a reset to approve, a tool call to tools and an answer to END."
   },
   {
     "q": "What does wrapping a DSPy Signature in `dspy.ChainOfThought(...)` add compared to `dspy.Predict(...)`?",
@@ -525,18 +261,18 @@
       "When you have no eval set — the optimizer needs a metric to score candidate prompts against"
     ],
     "answer": 3,
-    "explanation": "The chapter is explicit: 'Skip DSPy when you don't have evals — there's nothing for the optimizer to optimise against.' DSPy's entire value proposition is searching the prompt space to maximize a measurable metric. Without a metric, you're just running ChainOfThought without any optimization."
+    "explanation": "The chapter's rule of thumb is 'no eval set, no DSPy': without labelled examples and a metric there is nothing for the optimizer to optimise against. DSPy's entire value proposition is searching the prompt space to maximize a measurable metric. Without a metric, you're just running ChainOfThought without any optimization."
   },
   {
-    "q": "For new production multi-agent work in 2026, the chapter explicitly recommends which framework(s) over AutoGen?",
+    "q": "AutoGen was archived on 20 November 2026. Where does Microsoft point its users?",
     "options": [
-      "LangGraph for durable/branching workflows, or CrewAI for role-based pipeline patterns",
-      "Pydantic AI — typed agents with dependency injection as the production-grade multi-agent replacement",
-      "The OpenAI Assistants API — a fully managed multi-agent runtime without open-source complexity",
-      "AutoGen AG2 — the community fork that resumed active development after Microsoft's pivot"
+      "To Microsoft Agent Framework, AutoGen's successor, with a migration guide",
+      "To Pydantic AI, as the production-grade typed replacement for AutoGen agents",
+      "To the OpenAI Assistants API, as a managed multi-agent runtime",
+      "To AG2, the community fork, as Microsoft's supported continuation"
     ],
     "answer": 0,
-    "explanation": "The chapter: 'for new production multi-agent work, prefer LangGraph (durable, branching) or CrewAI (role-based, easier learning curve).' AutoGen/AG2 is 'maintenance mode — research, code-gen experiments.' Pydantic AI is for typed single agents, not multi-agent orchestration."
+    "explanation": "Archived means no bug or security fixes. Microsoft points users to Agent Framework (GA April 2026), built by the same teams; AG2 is a separate community fork whose v1 isn't a drop-in upgrade, and the Assistants API was sunset in August 2026."
   },
   {
     "q": "A 4-agent AutoGen GroupChat conducts a debate over 5 rounds. At minimum, how many LLM calls does this generate?",
@@ -547,7 +283,7 @@
       "40 calls — each agent both sends and receives a separate message every round, doubling the count"
     ],
     "answer": 1,
-    "explanation": "The chapter: '4 agents × 5 rounds = 20+ LLM calls' with the plus because system prompts and tool specs also count. Each call receives the entire growing history. This is the core cost pathology of GroupChat that the chapter warns about before adopting multi-agent."
+    "explanation": "4 agents × 5 rounds = 20 calls, and each re-reads a longer chat, so input tokens grow roughly with the square of the turns. Cost it against a one-agent baseline on the same golden set first."
   },
   {
     "q": "The `accelerate` library from HuggingFace is specifically responsible for which function?",
@@ -558,7 +294,7 @@
       "Managing the HuggingFace Hub model download cache, repository auth tokens, and local symlink structure for cached model checkpoints"
     ],
     "answer": 2,
-    "explanation": "The chapter lists `accelerate` as 'Multi-GPU / multi-node launch glue.' It lets training code run unchanged on 1 GPU, 8 GPUs, or a multi-node cluster. `peft` handles LoRA adapters; `bitsandbytes` handles quantization; `huggingface_hub` manages cache and auth."
+    "explanation": "The chapter's library table says `accelerate` launches the same training code on one GPU, several, or several machines. `peft` handles LoRA adapters; `bitsandbytes` handles quantization; `huggingface_hub` manages cache and auth."
   },
   {
     "q": "The `peft` library is specifically designed to implement which category of fine-tuning strategies?",
@@ -572,223 +308,201 @@
     "explanation": "PEFT (Parameter-Efficient Fine-Tuning) implements adapters that train only a small fraction of parameters: LoRA, QLoRA, prefix tuning, prompt tuning, and similar methods. SFT/RLHF trainers are in TRL. Distillation/pruning are not PEFT methods."
   },
   {
-    "q": "The chapter calls few-shot prompting 'the single biggest quality lever after model choice.' For which type of task is it most valuable?",
+    "q": "Which kind of agent tooling is LangGraph, in the chapter's five-kind map?",
     "options": [
-      "Tasks with a non-obvious classification taxonomy — examples anchor the label vocabulary and output format",
-      "Chain-of-thought reasoning tasks — examples clarify intermediate reasoning steps for the model",
-      "Tasks where token cost is paramount — few-shot prompts are cheaper than zero-shot on recent models",
-      "Tasks requiring real-time external data — examples encode live context without a retrieval step"
-    ],
-    "answer": 0,
-    "explanation": "The chapter's few-shot example is email classification into refund/complaint/question/other. 'Almost always worth trying' — it anchors the model to the exact label vocabulary and output format, especially when the taxonomy isn't obvious from the task description alone."
-  },
-  {
-    "q": "A RAG pipeline retrieves top-20 candidates with a fast bi-encoder, then uses Cohere Rerank to select the best 3. This two-stage pattern is called:",
-    "options": [
-      "Contextual retrieval — each candidate chunk is enriched with document context before scoring",
-      "Reranking — a cross-encoder rescores the bi-encoder's top-k to identify the most relevant subset",
-      "Query expansion — the original query is broadened to capture a larger and more diverse candidate set",
-      "Reciprocal Rank Fusion — scores from multiple distinct retrieval systems are merged harmonically"
-    ],
-    "answer": 1,
-    "explanation": "Retrieve 20 with a fast bi-encoder, rerank to 3 with a slow cross-encoder — this is reranking. Bi-encoders are fast but approximate; cross-encoders (Cohere Rerank, BGE reranker) jointly attend to query+document. The chapter calls this 'single biggest quality win after switching to a stronger embedder.'"
-  },
-  {
-    "q": "Which evaluation layer involves sampling live production traffic and scoring those responses using an LLM as a judge?",
-    "options": [
-      "Offline evals — a curated benchmark test set run before each release to gate deployments",
-      "Tracing — capturing every prompt, retrieval event, and tool call for post-hoc investigation",
-      "Online evals — LLM-as-judge scoring of live traffic to detect regressions in production",
-      "Red-teaming — adversarial probing of the system for safety vulnerabilities and jailbreaks"
+      "A raw model SDK: you write the loop and tool dispatch yourself",
+      "A harness: a ready agent with planning, files and sub-agents",
+      "A runtime: durable runs that checkpoint, pause for people and resume",
+      "A managed platform: someone else hosts and scales the agent"
     ],
     "answer": 2,
-    "explanation": "The chapter's three evaluation layers: offline evals (curated test set, run every release), online evals (LLM-as-judge sampling live traffic), and tracing (see every step). Red-teaming is a security practice using promptfoo, not one of these three eval layers."
+    "explanation": "The five kinds are raw SDK, framework, runtime, harness and managed platform, and they stack: create_agent runs on LangGraph, Deep Agents builds on LangChain, and platforms such as Bedrock AgentCore host any framework."
   },
   {
-    "q": "What does a single call to `mlflow.openai.autolog()` accomplish for subsequent OpenAI API requests in the same process?",
+    "q": "A feature summarises one support ticket per call, with no tools. A teammate proposes LangGraph plus CrewAI. What does the chapter advise?",
     "options": [
-      "It replaces the OpenAI client with a local cached version to reduce API costs during development",
-      "It adds automatic retry logic with exponential backoff to all OpenAI SDK calls",
-      "It routes all OpenAI calls through MLflow's AI Gateway for provider failover capability",
-      "It automatically logs every call with its trace, prompt, response, latency, and estimated cost to MLflow"
+      "The raw provider SDK with structured output, plus a small golden set",
+      "LangGraph alone, since every LLM feature eventually needs checkpoints",
+      "CrewAI alone, with a summariser agent and a reviewer agent",
+      "A managed platform, so the summariser scales without servers"
+    ],
+    "answer": 0,
+    "explanation": "One call with no loop needs no framework: two frameworks add dependencies and upgrade churn for nothing. Build the golden set first, then move up a rung only when evals or a hard requirement show you need it."
+  },
+  {
+    "q": "Three teams on AWS build agents with three different frameworks. How can they all be hosted the same way?",
+    "options": [
+      "Rewrite all three in one vendor SDK before deploying any of them",
+      "Use Amazon Bedrock AgentCore, which hosts agents from any framework",
+      "Run each in its framework's dev UI behind a shared load balancer",
+      "Wrap each agent as an MCP server so a single host can run them all"
+    ],
+    "answer": 1,
+    "explanation": "AgentCore is a platform, not an SDK: Runtime hosts LangGraph, ADK, the OpenAI Agents SDK or Strands agents in isolated sessions, with Memory, Gateway, Identity and Observability around them. Each team keeps its framework."
+  },
+  {
+    "q": "In create_agent, why list PIIMiddleware before SummarizationMiddleware?",
+    "options": [
+      "Middleware runs in alphabetical order, so the names must be sorted",
+      "Only the first middleware in the list may touch the message history",
+      "SummarizationMiddleware disables any middleware listed after it",
+      "before_* hooks run in list order, so emails are redacted before summarising"
     ],
     "answer": 3,
-    "explanation": "The chapter shows `mlflow.openai.autolog()` as a 'one line, traces every call' setup. Within a `mlflow.start_run()` context, 'Trace, prompt, response, latency, cost — all logged automatically.' No caching, retry logic, or gateway routing is involved."
+    "explanation": "before_* hooks run in list order, after_* hooks in reverse, and wrap_* hooks nest with the first outermost. Redacting first means the summariser model never sees raw email addresses."
   },
   {
-    "q": "Vespa is described in the chapter as best suited for which use case?",
+    "q": "A create_agent agent loops for hundreds of steps without stopping. Why, and what is the fix?",
     "options": [
-      "Search + ranking + ML combined in one system — originally built by Yahoo; handles vector, BM25, and custom ML ranking in a single query",
-      "Simple local prototyping — runs in-process as a Python package with zero external dependencies",
-      "Zero-ops managed simplicity — fully serverless with automatic scaling, sharding, and built-in replication requiring zero infrastructure knowledge",
-      "Distributed horizontal scaling for billions of vectors with strong consistency guarantees"
-    ],
-    "answer": 0,
-    "explanation": "The chapter: 'Vespa — Search + ranking + ML in one — What Yahoo built; complex but powerful.' It uniquely handles full-text search, dense vector search, and custom ML ranking models in one query. Chroma fits 'simple prototyping'; Pinecone fits 'zero-ops managed'; Milvus fits '>1B distributed.'"
-  },
-  {
-    "q": "For self-hosted vector search at the scale of billions of vectors, the chapter recommends which databases?",
-    "options": [
-      "pgvector — scales horizontally with the Citus extension to handle arbitrary vector counts",
-      "Milvus or Vespa — distributed architectures specifically designed for deployments beyond a single node",
-      "Qdrant — its Rust cluster mode handles petabyte-scale with automatic resharding",
-      "Weaviate — the default across all scale tiers due to its multi-tenancy and hybrid search support"
-    ],
-    "answer": 1,
-    "explanation": "The chapter's scale decision tree routes '>1B vectors, self-host → Milvus/Vespa.' Qdrant is recommended at the 10M–1B tier. pgvector is for <10M on existing Postgres. Weaviate fits the 10M–1B range but is not called out as the >1B default."
-  },
-  {
-    "q": "Prompt sin #3 in the chapter is placing critical instructions mid-prompt. Why does this degrade performance?",
-    "options": [
-      "Mid-prompt tokens have elevated positional IDs, causing attention scores to be numerically saturated",
-      "Tokenizers fragment mid-prompt boundaries where common subword boundaries coincide with key phrases",
-      "The 'lost-in-the-middle' phenomenon — models attend more strongly to context ends, so middle content receives less weight",
-      "Instruction-following RLHF fine-tuning predominantly reinforces tokens at the opening of each instruction block, leaving middle tokens under-trained"
+      "create_agent stops only when the provider's rate limit is hit; add a retry",
+      "Agents loop until the context window is full; enable summarisation",
+      "Its recursion limit is 9,999 steps; add a model-call limit middleware",
+      "Tool errors restart the loop from step one; add a fallback model"
     ],
     "answer": 2,
-    "explanation": "The chapter: 'models attend to ends — put critical instructions at the bottom.' This is a direct reference to the 'lost-in-the-middle' research finding. Both beginning and end of context are processed more reliably; middle content is systematically under-attended in long contexts."
+    "explanation": "create_agent's default recursion limit is far too high to stop a confused agent in practice. Give every agent ModelCallLimitMiddleware or a tool-call limit from day one, or pass a lower recursion_limit."
   },
   {
-    "q": "The chapter's vector DB decision tree applies the pgvector recommendation below which vector count threshold?",
+    "q": "What else does HumanInTheLoopMiddleware need so that a password reset can wait hours for a help-desk agent's approval?",
     "options": [
-      "100,000 vectors — pgvector's approximate index planning becomes slow above this count",
-      "1 million vectors — the ceiling for PostgreSQL's native B-tree-based vector lookup",
-      "5 million vectors — above which Qdrant's HNSW clustering advantage becomes significant",
-      "10 million vectors — the chapter's explicit '<10M' threshold for the pgvector recommendation"
+      "A checkpointer (PostgresSaver in production) and a thread_id",
+      "A second agent that polls the help desk's inbox every minute",
+      "A longer recursion limit, so the run doesn't time out while waiting",
+      "Streaming in messages mode, so the reviewer sees the tokens live"
+    ],
+    "answer": 0,
+    "explanation": "The pause is an interrupt: the run's state is saved under its thread_id and resumed later with Command(resume=...). Without a checkpointer there is no saved run to resume, and InMemorySaver loses it on restart."
+  },
+  {
+    "q": "Two parallel LangGraph branches both write to the `results` key, and the run fails with INVALID_CONCURRENT_GRAPH_UPDATE. What is the fix?",
+    "options": [
+      "Run the branches one after another, since LangGraph forbids parallel writes",
+      "Declare the key with a reducer, such as Annotated[list, operator.add]",
+      "Give each branch its own thread_id so their checkpoints stay apart",
+      "Raise the recursion limit so both writes fit into the same super-step"
+    ],
+    "answer": 1,
+    "explanation": "A key with no reducer accepts one write per super-step, so two parallel writes conflict. A reducer says how updates merge: operator.add joins lists, and add_messages appends messages and updates them by id."
+  },
+  {
+    "q": "A laptop request must go to three approvers at once in a LangGraph graph. Which primitive fans it out?",
+    "options": [
+      "Command(resume=...) sent three times on the same thread",
+      "Three interrupt() calls placed one after another in one node",
+      "A subgraph compiled with three separate checkpointers",
+      "A routing function that returns several Send(node, input) objects"
     ],
     "answer": 3,
-    "explanation": "The chapter's picking flowchart branches at '<10M' vectors leading to pgvector (if already on Postgres). The 10M–1B range routes to Qdrant/Weaviate/Milvus self-hosted, or Pinecone managed. The 100K, 1M, and 5M thresholds are not from the chapter."
+    "explanation": "Send runs the target node once per object, in parallel, and a reducer merges the results (the votes). Command(resume=...) answers a paused interrupt; subgraphs nest whole graphs as nodes."
   },
   {
-    "q": "What is the most common mistake when picking an embedding model from the MTEB leaderboard?",
+    "q": "What does Deep Agents' `create_deep_agent` add on top of a plain LangChain agent?",
     "options": [
-      "Sorting on the overall average rather than filtering to the Retrieval task",
-      "Selecting a model whose embedding dimension is too small for the size of the corpus",
-      "Choosing a hosted API model over a self-hosted open-weight one",
-      "Evaluating with cosine similarity instead of Euclidean distance"
+      "A harness: virtual files, sub-agents via a task tool, summarisation, optional planning",
+      "A durable runtime that swaps LangGraph's checkpointer for a database engine of its own",
+      "A managed hosting service that runs agents on LangChain's cloud for free",
+      "A prompt optimiser that compiles the system prompt against a metric and labelled set"
     ],
     "answer": 0,
-    "explanation": "The overall MTEB average mixes retrieval with classification, clustering and semantic similarity. A model that leads on semantic similarity can trail on retrieval, which is what RAG needs. Filter to Retrieval, treat sub-two-point gaps as noise, then validate the shortlist on your own labelled queries."
+    "explanation": "Deep Agents is the LangChain family's harness, for long research or coding jobs; with a sandbox it adds a shell. It isn't free autonomy: sub-agents multiply tokens, and long runs still need limits, a store and approvals."
   },
   {
-    "q": "In a multi-tenant RAG system, why must ACL filtering happen inside the vector query rather than after retrieval?",
+    "q": "You build a LlamaIndex VectorStoreIndex over your help articles without setting an embedding model. What happens?",
     "options": [
-      "Post-filtering requires an additional database round trip, which measurably raises overall query latency",
-      "Post-filtering silently shrinks the result set, so a restricted user may receive few or no results",
-      "Vector databases cannot store metadata alongside embeddings",
-      "Post-filtering exposes other tenants' embeddings during scoring"
+      "Indexing fails until you choose an embedding model explicitly",
+      "It falls back to OpenAI's old text-embedding-ada-002",
+      "It picks the top model on the MTEB retrieval leaderboard",
+      "It embeds with the same model that answers the questions"
     ],
     "answer": 1,
-    "explanation": "Retrieving a global top-k and then discarding what the user may not see leaves narrowly-permissioned users with a fraction of the intended context, while the pipeline reports success. Filter within the query using tenant and ACL metadata, or isolate tenants by namespace or collection."
+    "explanation": "Defaults are a demo, not a design. Set the embedding model, chunk size, overlap and top-k yourself, tune them on retrieval recall, and persist the index in a vector store, since the default lives in memory."
   },
   {
-    "q": "A GDPR erasure request arrives for a user whose documents are indexed in your RAG system. What makes compliance non-trivial?",
+    "q": "You have about 12 labelled examples and want DSPy to tune a router. Which optimizer fits, by DSPy's guidance?",
     "options": [
-      "Embeddings are irreversible transformations, so the affected vectors cannot be located at all",
-      "It lives as chunks, embeddings and cache entries, so deletion must be traced across all",
-      "Vector stores support only overwrite operations, never deletion",
-      "The entire corpus must be re-embedded after any removal"
+      "MIPROv2 with a heavy budget",
+      "BootstrapFinetune into a small model",
+      "BootstrapFewShotWithRandomSearch",
+      "BootstrapFewShot"
     ],
-    "answer": 1,
-    "explanation": "You need a source-document to chunk-ID mapping so deletion is surgical, confirmation that the store hard-deletes rather than tombstoning, and purging of any semantic or prefix cache keyed on that content. Removing the source record alone leaves the data retrievable from the index."
+    "answer": 3,
+    "explanation": "About 10 examples → BootstrapFewShot; 50 or more → BootstrapFewShotWithRandomSearch; 200 or more and a bigger budget → MIPROv2. With so few examples, hold some out: the 'best' prompt may just be the luckiest."
   },
   {
-    "q": "What is the principal reason an enterprise accesses Claude through AWS Bedrock rather than Anthropic's API directly?",
+    "q": "A Pydantic AI agent's output always validates, yet users report made-up ETAs. Why?",
     "options": [
-      "Bedrock consistently offers lower per-token pricing than the direct provider does",
-      "Compliance — existing contracts, private networking and contractual no-training guarantees",
-      "Bedrock hosts fine-tuned variants that outperform the models on the direct API",
-      "The direct provider API applies rate limits that are far too restrictive for enterprise-scale workloads"
-    ],
-    "answer": 1,
-    "explanation": "The model sits inside a cloud account that already has a contract, a completed security review and a data-processing agreement, plus VPC-private networking and a single bill. The cost is time-to-newest-model, since frontier releases usually appear on the direct API weeks before reaching Bedrock or Azure."
-  },
-  {
-    "q": "Which capability makes Azure OpenAI the common choice for European deployments?",
-    "options": [
-      "Region pinning, letting you specify exactly where prompts are processed",
-      "Lower latency achieved through Microsoft's European edge network presence",
-      "Exclusive access to model versions that have been certified under the EU AI Act",
-      "Automatic translation of prompts into the end user's local language"
-    ],
-    "answer": 0,
-    "explanation": "Data residency requires prompts and completions to be processed in a named region, and region-pinned deployments are what make that commitment possible. Most direct provider APIs cannot satisfy it at all, which is why the requirement often decides the platform before model quality is even discussed."
-  },
-  {
-    "q": "A customer mandates an air-gapped deployment with no external network access. What follows?",
-    "options": [
-      "Bedrock remains viable because traffic stays inside the customer's own VPC",
-      "Only a self-hosted open-weight model will work, since no hosted API is reachable",
-      "Azure OpenAI works provided the deployment is pinned to a sovereign cloud region",
-      "Any API is acceptable as long as all requests are proxied through an allowlist"
-    ],
-    "answer": 1,
-    "explanation": "Air-gapped means no external network at all, so every hosted API is excluded regardless of VPC endpoints or region pinning. You must self-host an open-weight model, which changes serving, evaluation and update strategy — making it a question to ask at the start of a design rather than late."
-  },
-  {
-    "q": "Which risk occupies the LLM01 position in the OWASP Top 10 for LLM Applications?",
-    "options": [
-      "Sensitive information disclosure through model outputs, logs or error messages",
-      "Prompt injection",
-      "Excessive agency given to autonomous agents that hold powerful tool access",
-      "Supply-chain compromise affecting models, LoRA adapters or MCP servers"
-    ],
-    "answer": 1,
-    "explanation": "Prompt injection retained the top position through the 2025 revision. Sensitive disclosure, excessive agency and supply chain all appear on the list as well, but injection ranks first because the major labs have acknowledged it cannot be fully eliminated within current model architectures."
-  },
-  {
-    "q": "Why is OWASP LLM05, improper output handling, a frequent blind spot?",
-    "options": [
-      "Model responses are usually too long, so downstream systems truncate them unsafely",
-      "Output arrives in inconsistent formats, breaking the parsers that consume it downstream",
-      "Output reaches shells, SQL and HTML but is trusted because it came from your own model",
-      "Regulations require verbatim output logging, which conflicts with privacy obligations"
+      "Validation runs only on the first reply, not on retries",
+      "Pydantic AI skips validation for optional fields",
+      "Validation checks the shape, not the truth of the values",
+      "The model's JSON mode bypasses the output type"
     ],
     "answer": 2,
-    "explanation": "Model output is user-influenced data from an untrusted source, exactly like a form field. Passing it unescaped into a shell command, a SQL string or rendered HTML reproduces the XSS and SQL-injection bug classes. The slip is mental: it feels internal because it originated inside your own system."
+    "explanation": "An invented ETA is still a valid string. Never ask the model to 'invent a plausible' value; make unknown legal (eta: str | None), tell it to use only tool results, and add an eval check that every filled field appears in a tool result."
   },
   {
-    "q": "What does a model card primarily document?",
+    "q": "In the OpenAI Agents SDK, how does a handoff differ from `agent.as_tool()`?",
     "options": [
-      "Complete architecture and hyperparameters sufficient to reproduce the training run",
-      "Intended use, out-of-scope use, subgroup evaluation results and known limitations",
-      "The full contents of the training dataset for copyright and licensing clearance",
-      "Latency and throughput benchmarks measured across each supported accelerator"
+      "A handoff gives the other agent the conversation; with as_tool the first agent stays in charge",
+      "A handoff runs the other agent in parallel; as_tool runs it once the first agent is finished",
+      "A handoff needs human approval; as_tool runs without any approval step",
+      "A handoff works only with OpenAI models; as_tool works with any provider"
     ],
-    "answer": 1,
-    "explanation": "A model card states what the model is for and where it fails, including evaluation broken out by relevant subgroup. It supports EU AI Act transparency obligations, satisfies enterprise procurement requests, and answers the incident-time question of which version shipped and how it was evaluated."
+    "answer": 0,
+    "explanation": "The model sees a handoff as a transfer_to_<agent> tool that gives the specialist the rest of the chat. Use as_tool when a manager must combine several specialists' answers."
   },
   {
-    "q": "When is GraphRAG worth its considerably higher build cost over vanilla RAG?",
+    "q": "An OpenAI Agents SDK input guardrail trips, but a tool has already run. Why?",
     "options": [
-      "When latency requirements are strict and the corpus changes several times a day",
-      "When questions are global or multi-hop, so no single chunk contains the answer",
-      "When the corpus is small enough to fit entirely inside the model's context window",
-      "When the documents are primarily images and diagrams rather than prose"
+      "Guardrails run only after the final output has been produced",
+      "Input guardrails run on the first agent, by default in parallel with it",
+      "Tripwires are logged but never stop the run in the SDK",
+      "Guardrails apply only to hosted tools, not to function tools"
     ],
     "answer": 1,
-    "explanation": "Vector retrieval returns the chunks most similar to the query, which fails for 'what are the themes across these 500 documents' or questions requiring facts joined across documents. GraphRAG extracts entities and relations, clusters them into communities and pre-summarises those. The build needs an LLM pass over the whole corpus, so it suits stable corpora with relational questions."
+    "explanation": "Agent-level input guardrails cover only the first agent and, by default, run alongside it, so tools may already have acted. Use blocking mode, or a tool guardrail in front of actions, which covers every guarded call."
   },
   {
-    "q": "You want to improve RAG retrieval quality. Which order of effort is most cost-effective?",
+    "q": "A Claude Agent SDK agent should use only your two MCP tools, and `allowed_tools` lists exactly those two. Why did it still run Bash?",
     "options": [
-      "Fine-tune the embedding model, then add a reranker, then consider a stronger base model",
-      "Try a stronger base embedding model, then add a reranker, then fine-tune embeddings",
-      "Rebuild the vector index with a higher recall target before changing any model",
-      "Increase the number of retrieved chunks until answer quality stops improving"
+      "The SDK ignores allowed_tools when a can_use_tool callback is set",
+      "Bash is an MCP tool, so it inherits the MCP servers' approvals",
+      "allowed_tools only applies to subagents, not to the main agent",
+      "allowed_tools pre-approves tools; it doesn't remove the built-ins"
     ],
-    "answer": 1,
-    "explanation": "Swapping the base embedding model and adding a cross-encoder reranker are both cheap and frequently deliver the largest gains. Fine-tuning embeddings with contrastive triples works well for specialised domain vocabulary but requires labelled pairs, so it is the third move rather than the first."
+    "answer": 3,
+    "explanation": "Built-in tools (files, Bash, search) are on by default. Narrow tools (tools=[] removes them) or list them in disallowed_tools; allowed_tools only decides what runs without asking."
   },
   {
-    "q": "Why should prompts be versioned and stored in git rather than edited live?",
+    "q": "Which statement about using Hugging Face models in production is right?",
     "options": [
-      "Git storage reduces the latency of loading prompts at request time",
-      "So a trace records which prompt produced it, and a bad change can be reviewed and reverted",
-      "Because prompt files have to be compiled into the deployment artefact before every release",
-      "To prevent the model provider from training on the prompt contents"
+      "Every model on the Hub is free for commercial use once you have downloaded it",
+      "pipeline() behind a web endpoint is a production-grade server",
+      "Open weights aren't always an open licence; serve traffic with vLLM or SGLang",
+      "A LoRA adapter runs on any base model with the same architecture"
+    ],
+    "answer": 2,
+    "explanation": "Read the model card and licence: some forbid commercial use or are gated. pipeline() has no continuous batching or paged KV cache, and an adapter runs only on its exact base model and revision."
+  },
+  {
+    "q": "Legal rules that prompts and traces must never leave your network. Which tracing platforms remain options at no licence cost?",
+    "options": [
+      "LangSmith and Braintrust on their standard SaaS plans",
+      "Self-hosted Langfuse, Arize Phoenix or MLflow 3",
+      "OpenAI's hosted Evals dashboard with tracing enabled",
+      "Any hosted tracer, as long as traffic uses TLS"
     ],
     "answer": 1,
-    "explanation": "A prompt is the highest-leverage, least-governed component in an LLM system: one edited line changes behaviour for every user with no build, review or rollback. Versioning with a logged hash lets you answer the incident question — quality dropped at 14:00, was it the prompt, the model version or retrieval?"
+    "explanation": "Langfuse (MIT core), Phoenix (ELv2) and MLflow 3 (Apache-2.0) self-host for free; LangSmith and Braintrust self-host or go hybrid only on enterprise plans. LLM judges in CI still call a model, so that model must be approved too."
+  },
+  {
+    "q": "Why instrument an LLM app with OpenTelemetry GenAI spans rather than one platform's own SDK?",
+    "options": [
+      "OpenTelemetry spans are smaller, so traces cost less to store",
+      "Only OpenTelemetry can record token counts and latency per call",
+      "Platform SDKs can't trace agents, only single model calls",
+      "Most platforms ingest them, so you can switch without re-instrumenting"
+    ],
+    "answer": 3,
+    "explanation": "A vendor SDK ties every call site to one product; OpenTelemetry keeps the app's tracing code when you move, say, from LangSmith to Langfuse. The GenAI conventions are still marked Development, so pin the instrumentation version."
   }
 ]

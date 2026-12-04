@@ -609,7 +609,7 @@ This is the secret behind modern LLMs. There are mountains of unlabelled data �
                    really came next                          was covered up
 ```
 
-Next-word prediction, repeated over trillions of words, is how GPT-style LLMs such as Gemini, Claude and the GPT models are pre-trained; fill-in-the-blank is how BERT learned. See [Ch 17 §3.1 — Pre-Training](#content/17_llm).
+Next-word prediction, repeated over trillions of words, is how GPT-style LLMs such as Gemini, Claude and the GPT models are pre-trained; fill-in-the-blank is how BERT learned. See [Ch 17 §5.2 — Pre-Training](#content/17_llm).
 
 > **Maths in one line:** `loss = −log P(next word | the words before it)` — the model is penalised whenever it gave a low probability to the word that really came next; the text itself supplies the answer.
 
@@ -672,7 +672,7 @@ Usually there's no pre-collected dataset — the agent generates its own experie
 - AlphaGo beating Lee Sedol, one of the world's strongest Go players, 4–1 (2016)
 - Robots learning to walk
 - Ad-placement systems optimizing click-through rate
-- **ChatGPT's RLHF** (RL from human feedback) — people ranked the model's answers, a *reward model* learned those preferences, and RL then tuned the chatbot to score well ([Ch 17 §3.4](#content/17_llm))
+- **ChatGPT's RLHF** (RL from human feedback) — people ranked the model's answers, a *reward model* learned those preferences, and RL then tuned the chatbot to score well ([Ch 17 §5.5](#content/17_llm))
 
 More in [Ch 15 — Reinforcement Learning](#content/15_reinforcement_learning).
 
@@ -1182,7 +1182,7 @@ baseline's error by more than three-quarters.)
          an adjustable "thinking effort" dial, agents that use tools
 ```
 
-*The 2023–2026 entries are model families, not every release; versions change every few months. The detailed LLM timeline is [Ch 17 §16.2](#content/17_llm), and today's landscape is [Ch 20](#content/20_2026_landscape).*
+*The 2023–2026 entries are model families, not every release; versions change every few months. The detailed LLM timeline is [Ch 17 §11.2](#content/17_llm), and today's landscape is [Ch 20](#content/20_2026_landscape).*
 
 </details>
 
@@ -1213,7 +1213,7 @@ Try to answer these without scrolling up. Then check your answers.
 1. **Traditional programming:** human writes explicit rules (Input + Rules → Output). **ML:** computer discovers the rules from examples (Input + Output → Rules).
 2. **Supervised** (classification) — historical data is labeled *cancelled* / *didn't cancel*.
 3. **Unsupervised** — specifically *clustering*.
-4. **Self-supervised** — the labels (the "next word") come from the text itself, so no human has to label anything ([Ch 17 §3.1](#content/17_llm)).
+4. **Self-supervised** — the labels (the "next word") come from the text itself, so no human has to label anything ([Ch 17 §5.2](#content/17_llm)).
 5. Define Problem → Collect Data → Explore & Clean → Feature Engineer → Split & Train → Evaluate → Deploy & Monitor.
 6. **Feature:** input variable. **Label:** the target answer. **Training set:** examples the model learns from. **Loss:** a number measuring how wrong the model is. **Inference:** using a trained model to make a new prediction.
 7. Calculating sales tax — it's a fixed formula (`price × tax_rate`). ML would be less accurate than the rule and adds complexity for no benefit.

@@ -3535,7 +3535,7 @@ As of November 2026:
 |----------|-------------|-----------------|
 | Experiment tracking | MLflow, DVC | Agent Platform Experiments, W&B, Comet |
 | Model registry | MLflow Model Registry | Agent Platform Model Registry |
-| Serving (online) | FastAPI, BentoML, Ray Serve, KServe, NVIDIA Dynamo-Triton (formerly Triton Inference Server); LLMs: vLLM ([Ch 19 §19.11](#content/19_ai_frameworks)) | Agent Platform Online Inference (Endpoints) |
+| Serving (online) | FastAPI, BentoML, Ray Serve, KServe, NVIDIA Dynamo-Triton (formerly Triton Inference Server); LLMs: vLLM ([Ch 17c §5.1](#content/17c_llm_systems)) | Agent Platform Online Inference (Endpoints) |
 | Serving (batch) | Spark, a scheduled pandas job | Agent Platform Batch Inference |
 | Orchestration | Apache Airflow, Kubeflow Pipelines | Agent Platform Pipelines |
 | Drift detection | Evidently, whylogs; Alibi Detect (source-available) | Agent Platform Model Monitoring |

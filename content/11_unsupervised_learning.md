@@ -3753,7 +3753,7 @@ This is the paradigm behind almost every modern foundation model. GPT, Gemini, C
 > is an unsupervised technique. The depth lives elsewhere: the contrastive loss
 > (NT-Xent / InfoNCE) in [Ch 16 §4.1](#content/16_deep_learning), SimCLR in
 > §4.2, CLIP and SigLIP in §4.3, DINO and MAE in §4.4; next-token pre-training
-> and the whole LLM pipeline in [Ch 17 §3.1](#content/17_llm).
+> and the whole LLM pipeline in [Ch 17 §5.1](#content/17_llm).
 
 </details>
 

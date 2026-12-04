@@ -97,15 +97,11 @@ async function showMockTest() {
   renderSidebar();
   closeSidebar();
   document.getElementById('tocPanel').classList.remove('visible');
-  document.getElementById('breadcrumb').textContent = '📝 Mock Test';
-  document.getElementById('readBtn').style.display = 'none';
-  document.getElementById('findBtn').style.display = 'none'; closeFind();
-  document.getElementById('focusBtn').style.display = 'none';
-  document.getElementById('ttsBtn').style.display = 'none'; ttsStop();
+  setHeaderContext('Mock Test');
+  closeFind();
   pushHash('mock-test');
-  const rt = document.getElementById('readingTime'); if (rt) rt.remove();
   const contentEl = document.getElementById('content');
-  contentEl.classList.remove('chapter-view', 'case-study-view', 'modular');
+  contentEl.classList.remove('reading-chapter', 'chapter-view', 'recap-view', 'case-study-view', 'modular');
 
   if (typeof MOCK_DATA === 'undefined') {
     contentEl.innerHTML = '<div class="loading"><div class="spinner"></div>Loading question bank…</div>';

@@ -3,10 +3,7 @@
 // ═══════════════════════════════════════════════════════════
 
 // ─── Achievement catalog (single source of truth) ───
-// Used by both the Welcome page (badge strip) and the Dashboard (full grid,
-// which additionally uses `cat` for its color-coded category styling in
-// styles.css). Previously this 30-entry list was duplicated in both places —
-// keep additions/edits here only.
+// Used by the Dashboard's achievement grid and the achievement checks in state.js.
 const ACHIEVEMENTS = [
   // Reading
   {id:'first_read',icon:'📖',name:'First Steps',desc:'Read 1 chapter',cat:'read',tier:'common'},
@@ -47,194 +44,129 @@ const ACHIEVEMENTS = [
   {id:'dsa50',icon:'🦾',name:'Algorithm Maestro',desc:'Solve 50 DSA problems',cat:'dsa',tier:'epic'},
 ];
 
-// ─── Animated Welcome Dashboard ───
+// ─── Study Home ───
 function renderWelcome() {
   exitFocusMode();
+  trackChapterClose();
   const contentEl = document.getElementById('content');
-  contentEl.classList.remove('chapter-view', 'recap-view', 'case-study-view', 'modular');
+  contentEl.classList.remove('reading-chapter', 'chapter-view', 'recap-view', 'case-study-view', 'modular', 'page-enter');
   currentPage = 'welcome';
-  currentIndex = -1;
+  if (currentIndex >= 0) {
+    currentIndex = -1;
+    renderSidebar();
+  }
   pushHash('home');
-  document.getElementById('breadcrumb').textContent = '';
-  document.getElementById('readBtn').style.display = 'none';
+  setHeaderContext('Home');
+  document.getElementById('tocPanel').classList.remove('visible');
+  closeFind();
 
-  document.getElementById('findBtn').style.display = 'none'; closeFind(); document.getElementById('focusBtn').style.display = 'none'; document.getElementById('ttsBtn').style.display = 'none'; ttsStop();
-
-  // Notebooks excluded: 27b is chapter 27 re-rendered as runnable cells, so
-  // counting it would inflate the denominator and make this tile disagree with
-  // the dashboard hero, which excludes it.
-  const realCh = chapters.filter(c => !c.section && !c.ref && !c.notebook);
-  const readCount = realCh.filter(c => readChapters[c.file]).length;
-  const chReadPct = realCh.length > 0 ? Math.round((readCount / realCh.length) * 100) : 0;
-  const data = getXP();
+  const curriculum = countableChapters();
+  const unread = curriculum.filter(c => !readChapters[c.file]);
+  const readCount = curriculum.length - unread.length;
+  const curriculumHours = Math.round(curriculum.reduce((mins, c) => mins + chapterEstMinutes(c.file), 0) / 60);
+  const track = getChapterTrack();
+  let lastUnread;
+  let lastOpened = 0;
+  for (const chapter of unread) {
+    const entry = track[chapter.file];
+    const opened = Number.isFinite(entry?.lastOpenedAt) ? entry.lastOpenedAt : Date.parse(entry?.startDate);
+    if (opened > lastOpened) {
+      lastOpened = opened;
+      lastUnread = chapter;
+    }
+  }
+  const next = lastUnread || unread[0];
+  const nextLabel = lastUnread ? 'Continue reading' : readCount ? 'Next unread chapter' : 'Start here';
+  const nextAction = lastUnread ? 'Reopen chapter' : readCount ? 'Continue studying' : 'Start studying';
   const quizScores = safeParseObject(localStorage.getItem('ml4-quiz-scores'), {});
-  const quizzesDone = Object.keys(quizScores).length;
-  const dsaProgress = (typeof getDSAProgress === 'function') ? getDSAProgress() : safeParseObject(localStorage.getItem('ml4-dsa'), {});
-  const dsaSolved = Object.values(dsaProgress).filter(p => p.solved).length;
-  const dsaAll = typeof DSA_PROBLEMS !== 'undefined' ? DSA_PROBLEMS : [];
-  const dsaByDiff = (diff) => dsaAll.filter(p => p.difficulty === diff).length;
-  const dsaSolvedByDiff = (diff) => dsaAll.filter(p => p.difficulty === diff && dsaProgress[p.id] && dsaProgress[p.id].solved).length;
-  const dsaTotals = { Easy: dsaByDiff('Easy'), Medium: dsaByDiff('Medium'), Hard: dsaByDiff('Hard') };
-  const dsaSolves = { Easy: dsaSolvedByDiff('Easy'), Medium: dsaSolvedByDiff('Medium'), Hard: dsaSolvedByDiff('Hard') };
-  const dsaTotalProblems = dsaAll.length;
-  const dsaPct = dsaTotalProblems > 0 ? Math.round((dsaSolved / dsaTotalProblems) * 100) : 0;
-  const level = getLevel(data.xp);
-  const levelXp = getLevelXP(data.xp);
-  const study = getStudyData();
-  // Time Studied = manual timer + auto-tracked per-chapter reading time.
-  // (Manual timer only updates when the user explicitly clicks Start/Stop,
-  // so on its own the tile often reads "0.0h" even after hours of reading.)
-  const chTrackForHero = (typeof getChapterTrack === 'function') ? getChapterTrack() : JSON.parse(localStorage.getItem('ml4-chapter-track') || '{}');
-  const trackedSecsForHero = Object.values(chTrackForHero).reduce((s, t) => s + ((t && t.seconds) || 0), 0);
-  const totalStudyMinsHero = (study.totalMinutes || 0) + Math.floor(trackedSecsForHero / 60);
-  const studyHrs = Math.round(totalStudyMinsHero / 60 * 10) / 10;
-  // Next chapter to read: lowest-indexed unread. Falls back to null if all done.
-  const nextUnreadIdx = chapters.findIndex(c => !c.section && !c.ref && !c.notebook && !readChapters[c.file]);
-  const nextUnread = nextUnreadIdx >= 0 ? chapters[nextUnreadIdx] : null;
-  // Pick a random quote of the day for the home page
-  const welcomeQuote = (typeof MOTIVATION_QUOTES !== 'undefined' && MOTIVATION_QUOTES.length > 0)
-    ? MOTIVATION_QUOTES[Math.floor(Math.random() * MOTIVATION_QUOTES.length)]
-    : { q: 'The expert in anything was once a beginner.', a: 'Helen Hayes' };
-
-  const unlockedIds = data.achievements || [];
-  const unlockedCount = ACHIEVEMENTS.filter(a => unlockedIds.includes(a.id)).length;
-
-  const tierColor = {common:'#6366f1',rare:'#f59e0b',epic:'#ef4444'};
-  const achHtml = ACHIEVEMENTS.slice().sort((a,b) => {
-    const aU = unlockedIds.includes(a.id) ? 0 : 1;
-    const bU = unlockedIds.includes(b.id) ? 0 : 1;
-    return aU - bU;
-  }).map(a => {
-    const unlocked = unlockedIds.includes(a.id);
-    return `<span title="${a.desc}" style="padding:4px 12px;border-radius:20px;font-size:12px;cursor:default;
-      ${unlocked ? 'background:linear-gradient(135deg,'+tierColor[a.tier]+','+tierColor[a.tier]+'88);color:white;' : 'background:var(--border);color:var(--text-secondary);opacity:0.45;'}"
-    >${unlocked ? a.icon+' ' : '🔒 '}${a.name}</span>`;
-  }).join('');
-
-  const continueLabel = readCount === 0 ? 'Start here' : (readCount === realCh.length ? 'All done' : 'Continue');
-  const continueCard = nextUnread
-    ? `<button class="welcome-continue" onclick="loadChapter(${nextUnreadIdx})">
-         <div class="welcome-continue-left">
-           <span class="welcome-continue-label">📖 ${continueLabel}</span>
-           <span class="welcome-continue-title">${escapeHTML(nextUnread.title)}</span>
-           <span class="welcome-continue-meta">Chapter ${nextUnread.id} &middot; ${readCount}/${realCh.length} chapters read</span>
-         </div>
-         <span class="welcome-continue-arrow">→</span>
-       </button>`
-    : `<div class="welcome-continue welcome-continue-done">
-         <div class="welcome-continue-left">
-           <span class="welcome-continue-label">🎉 All chapters read</span>
-           <span class="welcome-continue-title">You've completed the curriculum</span>
-           <span class="welcome-continue-meta">Next: try DSA Practice or retake your weakest quizzes</span>
-         </div>
-       </div>`;
+  const quizzesDone = Object.values(quizScores).filter(Number.isFinite).length;
+  const trackedSecs = Object.values(track).reduce((total, entry) => total + (Number.isFinite(entry?.seconds) ? entry.seconds : 0), 0);
+  const studyMins = getStudyData().totalMinutes + Math.floor(trackedSecs / 60);
+  const streak = getCurrentStreak();
+  const welcomeQuote = MOTIVATION_QUOTES[Math.floor(Math.random() * MOTIVATION_QUOTES.length)];
+  const topics = [
+    { href: '#content/07_introduction', icon: '📈', title: 'ML fundamentals', description: 'Learn the basics of data, models, and evaluation.' },
+    { href: '#content/17_llm', icon: '✨', title: 'LLMs & AI agents', description: 'Start with transformers, then apply them to RAG and tool use.' },
+    { href: '#content/23_system_design_fundamentals_deep_dive', icon: '🧩', title: 'System design', description: 'Learn how to build reliable, scalable systems.' },
+    { href: '#dsa-practice', icon: '⌨️', title: 'DSA practice', description: 'Solve coding problems in the browser.' },
+  ];
 
   contentEl.innerHTML = `
     <div class="welcome-wrap">
-      <h1 class="welcome-title">ML Study Notes</h1>
-      <p class="welcome-subtitle">Your learning dashboard</p>
-
-      <!-- ─── Quote of the moment ─── -->
-      <div class="welcome-quote" id="welcomeQuoteCard">
-        <div class="welcome-quote-text" id="welcomeQuoteText">&ldquo;${escapeHTML(welcomeQuote.q)}&rdquo;</div>
-        <div class="welcome-quote-author" id="welcomeQuoteAuthor">&mdash; ${escapeHTML(welcomeQuote.a)}</div>
-        <button class="welcome-quote-refresh" onclick="dashRefreshQuote()" title="New quote" aria-label="Show another quote">&#x21bb;</button>
-      </div>
-
-      <!-- ─── Continue card + quick actions ─── -->
-      ${continueCard}
-      <div class="welcome-quick-actions">
-        <button onclick="showDashboard()" title="See everything in one place">📊 Dashboard</button>
-        <button onclick="showDSAPractice()" title="${dsaSolved} of ${dsaTotalProblems} DSA problems solved">💻 DSA Practice</button>
-        <button onclick="showGoals()" title="Set a study target">🎯 Goals</button>
-      </div>
-
-      ${interactiveMode ? `
-      <!-- ─── Level progress bar ─── -->
-      <div class="welcome-level-card">
-        <div class="welcome-level-row">
-          <span class="welcome-level-num">Level ${level}</span>
-          <span class="welcome-level-xp">${levelXp} / 100 XP to Level ${level + 1}</span>
-        </div>
-        <div class="welcome-level-track"><div class="welcome-level-fill" style="width:${levelXp}%"></div></div>
-      </div>` : ''}
-
-      <!-- ─── Stat cards with icons ─── -->
-      <div class="welcome-stats-grid">
-        <div class="stat-card">
-          <div class="stat-icon">📖</div>
-          <div class="stat-number" id="statChapters">${readCount}<small>/${realCh.length}</small></div>
-          <div class="stat-label">Chapters &middot; ${chReadPct}%</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon">📝</div>
-          <div class="stat-number">${quizzesDone}</div>
-          <div class="stat-label">Quizzes taken</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon">💻</div>
-          <div class="stat-number">${dsaSolved}<small>/${dsaTotalProblems}</small></div>
-          <div class="stat-label">DSA &middot; ${dsaPct}%</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon">🔥</div>
-          <div class="stat-number">${getCurrentStreak()}</div>
-          <div class="stat-label">Day streak</div>
-        </div>
-        ${interactiveMode ? `
-        <div class="stat-card">
-          <div class="stat-icon">⚡</div>
-          <div class="stat-number">${data.xp}</div>
-          <div class="stat-label">Total XP</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon">⏱️</div>
-          <div class="stat-number">${studyHrs}<small>h</small></div>
-          <div class="stat-label">Study time</div>
-        </div>` : ''}
-      </div>
-
-      <!-- ─── DSA difficulty breakdown ─── -->
-      ${dsaTotalProblems > 0 ? `
-      <div class="welcome-dsa-breakdown">
-        <div class="welcome-dsa-head"><span>💻 DSA Progress</span><a href="javascript:showDSAPractice()">Open &rarr;</a></div>
-        ${['Easy','Medium','Hard'].map(d => {
-          const solved = dsaSolves[d];
-          const total = dsaTotals[d];
-          const pct = total > 0 ? (solved / total) * 100 : 0;
-          return `<div class="welcome-dsa-row">
-            <span class="welcome-dsa-label dsa-${d.toLowerCase()}">${d}</span>
-            <div class="welcome-dsa-track"><div class="welcome-dsa-fill dsa-${d.toLowerCase()}" style="width:${pct}%"></div></div>
-            <span class="welcome-dsa-count">${solved}<small>/${total}</small></span>
-          </div>`;
-        }).join('')}
-      </div>` : ''}
-
-      <div style="margin-top:20px;">
-        <div class="stat-card" style="text-align:left;padding:20px 24px;">
-          <strong style="font-size:14px;">Achievements (${unlockedCount}/${ACHIEVEMENTS.length} unlocked)</strong>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
-            ${achHtml}
+      <header class="welcome-hero">
+        <div class="welcome-intro">
+          <div class="welcome-eyebrow">AI engineer interview prep</div>
+          <h1>ML Study Notes</h1>
+          <p>Learn machine learning, build with LLMs and agents, and practice for technical interviews.</p>
+          <div class="welcome-curriculum">${curriculum.length} curriculum chapters &middot; ~${curriculumHours}h estimated</div>
+          <div class="welcome-links">
+            <a class="welcome-button" href="#README">Study roadmap</a>
+            <button type="button" class="welcome-button" onclick="openSidebarSearch()">Find a topic</button>
           </div>
         </div>
-      </div>
-      <p class="welcome-shortcuts">
-        <strong>Shortcuts:</strong>
-        <code>Ctrl+K</code> Search &nbsp; <code>&larr;</code><code>&rarr;</code> Navigate &nbsp;
-        <code>Ctrl+D</code> Theme &nbsp; <code>M</code> Mark read
-      </p>
-      <div class="welcome-footer">
-        Created by <strong>Harshit Mago</strong> &middot; <a href="mailto:hmago18@gmail.com">hmago18@gmail.com</a>
-      </div>
-    </div>`;
+        <div class="welcome-next">
+          <div class="welcome-eyebrow">${next ? nextLabel : 'Curriculum complete'}</div>
+          <h2>${next ? escapeHTML(next.title) : 'Put your knowledge to the test'}</h2>
+          <p>${next ? `Chapter ${next.id} &middot; ~${formatStudyMinutes(chapterEstMinutes(next.file))} study` : 'Review with mock tests or keep practicing your coding skills.'}</p>
+          <a class="welcome-button welcome-primary" href="${next ? '#' + next.file.replace(/\.md$/, '') : '#mock-test'}">
+            ${next ? nextAction : 'Open mock tests'} <span aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
+      </header>
 
-  // The DSA index (420KB) is lazy-loaded. The stat guards above render 0s
-  // safely until it arrives; once it does, re-render the welcome page so the
-  // DSA numbers fill in. The post-load guard prevents an infinite loop.
-  if (typeof ensureDsaIndex === 'function' && typeof DSA_PROBLEMS === 'undefined' &&
-      !(typeof window !== 'undefined' && window.__dsaIndexLoaded)) {
-    ensureDsaIndex().then(() => { if (currentPage === 'welcome') renderWelcome(); }).catch(() => {});
-  }
+      <aside class="welcome-quote" aria-label="Study motivation">
+        <div class="welcome-quote-text" id="welcomeQuoteText">&ldquo;${escapeHTML(welcomeQuote.q)}&rdquo;</div>
+        <div class="welcome-quote-author" id="welcomeQuoteAuthor">&mdash; ${escapeHTML(welcomeQuote.a)}</div>
+        <button type="button" class="welcome-quote-refresh" onclick="dashRefreshQuote()" title="New quote" aria-label="Show another quote">&#x21bb;</button>
+      </aside>
+
+      <section class="welcome-section" aria-labelledby="welcomeTopics">
+        <div class="welcome-section-head"><h2 id="welcomeTopics">Explore by topic</h2></div>
+        <div class="welcome-topic-grid">
+          ${topics.map(topic => `
+            <a class="welcome-topic" href="${topic.href}">
+              <span class="welcome-topic-top"><span class="welcome-topic-icon" aria-hidden="true">${topic.icon}</span><span class="welcome-topic-arrow" aria-hidden="true">&rarr;</span></span>
+              <strong>${topic.title}</strong>
+              <span class="welcome-topic-description">${topic.description}</span>
+            </a>`).join('')}
+        </div>
+      </section>
+
+      <section class="welcome-section" aria-labelledby="welcomeProgress">
+        <div class="welcome-section-head">
+          <h2 id="welcomeProgress">Your progress</h2>
+          <a href="#dashboard">Open dashboard <span aria-hidden="true">&rarr;</span></a>
+        </div>
+        <dl class="welcome-progress-grid">
+          <div><dt>Chapters read</dt><dd>${readCount} <small>of ${curriculum.length}</small></dd></div>
+          <div><dt>Study time logged</dt><dd>${formatStudyMinutes(studyMins)}</dd></div>
+          <div><dt>Quizzes taken</dt><dd>${quizzesDone}</dd></div>
+          <div><dt>Problems solved</dt><dd id="welcomeDsaSolved">&mdash;</dd></div>
+        </dl>
+        <div class="welcome-progress-footer">
+          <span>${streak}-day streak${interactiveMode ? ` &middot; Level ${getLevel(getXP().xp)}` : ''}</span>
+          <div class="welcome-links">
+            <a href="#goals">Study goals</a>
+            <a href="#mock-test">Mock tests</a>
+          </div>
+        </div>
+      </section>
+
+      <footer class="welcome-footer">
+        Created by <strong>Harshit Mago</strong> &middot; <a href="mailto:hmago18@gmail.com">hmago18@gmail.com</a>
+      </footer>
+    </div>`;
+  document.getElementById('contentWrapper').scrollTo({ top: 0, behavior: 'instant' });
+  const solvedStat = document.getElementById('welcomeDsaSolved');
+  const fillDsaStat = () => {
+    if (!solvedStat.isConnected) return;
+    const problems = getAllDSAProblems();
+    const progress = getDSAProgress();
+    const solved = problems.filter(p => progress[p.id]?.solved).length;
+    solvedStat.innerHTML = `${solved} <small>of ${problems.length}</small>`;
+  };
+  if (typeof DSA_PROBLEMS !== 'undefined') fillDsaStat();
+  else ensureDsaIndex().then(fillDsaStat).catch(() => {});
 }
 
 
@@ -248,24 +180,17 @@ function showDashboard() {
   renderSidebar();
   closeSidebar();
   document.getElementById('tocPanel').classList.remove('visible');
-  document.getElementById('breadcrumb').textContent = 'Dashboard';
-  document.getElementById('readBtn').style.display = 'none';
-
-  document.getElementById('findBtn').style.display = 'none'; closeFind(); document.getElementById('focusBtn').style.display = 'none'; document.getElementById('ttsBtn').style.display = 'none'; ttsStop();
-  const el = document.getElementById('readingTime'); if (el) el.remove();
+  setHeaderContext('Dashboard');
+  closeFind();
   const contentEl = document.getElementById('content');
-  contentEl.classList.remove('chapter-view', 'recap-view', 'case-study-view', 'modular');
+  contentEl.classList.remove('reading-chapter', 'chapter-view', 'recap-view', 'case-study-view', 'modular');
   // Every dashboard stat reads user data out of localStorage. A single corrupt
   // value used to throw part-way through building the template, leaving the page
   // blank with no way out — the export/reset controls live *on* this page. The
   // catch below swaps in a minimal recovery panel instead.
   try {
-  // Notebooks are excluded everywhere: 27b is chapter 27's content re-rendered
-  // as runnable cells, so counting it would double-bill both the hours and the
-  // chapter count. computePaceStats() and getReviewQueue() filter it the same
-  // way — keeping these three in sync is what stops the hero from reporting
-  // "100% complete" and "48 of 49" at the same time.
   const realCh = countableChapters();
+  const curriculum = new Set(realCh);
   const readCount = realCh.filter(c => readChapters[c.file]).length;
   const allRead = realCh.length > 0 && readCount === realCh.length;
   // Achievements only re-evaluate on an XP earn, so badges whose condition was
@@ -287,10 +212,16 @@ function showDashboard() {
   // and the underlying lookup re-parses localStorage JSON on every call.
   const estMinutesCache = {};
   const estMinutes = (file) => estMinutesCache[file] ?? (estMinutesCache[file] = chapterEstMinutes(file));
-  let totalMinutesAll = 0; let completedMinutes = 0; let remainingHours = 0;
-  realCh.forEach(c => { const m = estMinutes(c.file); totalMinutesAll += m; if (readChapters[c.file]) completedMinutes += m; else remainingHours += m; });
-  const totalH = (totalMinutesAll / 60).toFixed(1); const remainH = (remainingHours / 60).toFixed(1);
-  const doneH = (completedMinutes / 60).toFixed(1);
+  let totalMinutesAll = 0;
+  let completedMinutes = 0;
+  for (const c of realCh) {
+    const minutes = estMinutes(c.file);
+    totalMinutesAll += minutes;
+    if (readChapters[c.file]) completedMinutes += minutes;
+  }
+  const remainingMinutes = totalMinutesAll - completedMinutes;
+  const totalH = (totalMinutesAll / 60).toFixed(1);
+  const remainH = (remainingMinutes / 60).toFixed(1);
 
   // Two different progress measures, each paired with its own label:
   //  • pct        — weighted by estimated study time (drives the ring)
@@ -342,7 +273,7 @@ function showDashboard() {
 
   // ─── Personalized pace & ETA ───
   const pace = computePaceStats();
-  const fmtHM = (mins) => { const h = Math.floor(mins/60), m = Math.round(mins%60); return h > 0 ? (m ? h+'h '+m+'m' : h+'h') : m+'m'; };
+  const fmtHM = formatStudyMinutes;
   const speedLabel = pace.paceFactor
     ? (pace.paceFactor < 0.97 ? (1/pace.paceFactor).toFixed(1).replace(/\.0$/,'')+'× faster'
       : pace.paceFactor > 1.03 ? pace.paceFactor.toFixed(1).replace(/\.0$/,'')+'× slower'
@@ -596,7 +527,7 @@ function showDashboard() {
                 <text x="80" y="96" text-anchor="middle" fill="rgba(255,255,255,0.7)" font-size="10" text-transform="uppercase" letter-spacing="1.5">complete</text>
               </g>
             </svg>
-            <div class="db-hero-ring-sub" title="Estimated study time of the chapters you've marked read, out of the whole curriculum">${doneH}h of ${totalH}h covered</div>
+            <div class="db-hero-ring-sub" title="Estimated study time of the curriculum chapters you've marked read">${fmtHM(completedMinutes)} covered</div>
           </div>
           <div class="db-hero-main">
             <div class="db-hero-info-row">
@@ -644,7 +575,11 @@ function showDashboard() {
             <div class="db-hero-tile-num">${readCount}<small>/${realCh.length}</small></div>
             <div class="db-hero-tile-lbl">${ico.book} Chapters Read</div>
           </div>
-          <div class="db-hero-tile" title="Estimated study time of the chapters not yet read">
+          <div class="db-hero-tile" title="${fmtHM(totalMinutesAll)} across ${realCh.length} curriculum chapters">
+            <div class="db-hero-tile-num">${totalH}<small>h</small></div>
+            <div class="db-hero-tile-lbl">${ico.book} Est. Total</div>
+          </div>
+          <div class="db-hero-tile" title="${fmtHM(remainingMinutes)} across the curriculum chapters not yet read">
             <div class="db-hero-tile-num">${remainH}<small>h</small></div>
             <div class="db-hero-tile-lbl">${ico.clock} Est. Remaining</div>
           </div>
@@ -802,7 +737,7 @@ function showDashboard() {
             if (item.section) {
               cur = { name: item.section, total: 0, done: 0, estMin: 0, doneMin: 0, quizzes: 0, bestScore: -1 };
               sections.push(cur);
-            } else if (cur && !item.ref && !item.notebook) {
+            } else if (cur && curriculum.has(item)) {
               cur.total++;
               const mins = estMinutes(item.file);
               cur.estMin += mins;
@@ -815,7 +750,7 @@ function showDashboard() {
           // and would render as a meaningless "0% · 0/0 chapters" card.
           return sections.filter(s => s.total > 0).map(s => {
             const sPct = s.total > 0 ? Math.round(s.done / s.total * 100) : 0;
-            const estH = s.estMin >= 60 ? Math.floor(s.estMin/60) + 'h ' + s.estMin%60 + 'm' : s.estMin + 'm';
+            const estH = fmtHM(s.estMin);
             const barColor = sPct === 100 ? 'var(--success)' : 'var(--accent)';
             // Share of the headline ring this section accounts for. Both figures
             // use totalMinutesAll — the same denominator the hero ring uses — and
@@ -847,19 +782,17 @@ function showDashboard() {
           }).join('');
         })()}
         </div>
-        <p class="db-pace-note">Each card's last figure is its share of the ${pct}% ring, weighted by estimated
-        study time &mdash; earned out of what that section is worth. The available shares add up to 100%, and the
-        earned figures add up to ${pct}%.</p>
+        <p class="db-pace-note">Each section contributes to the ring based on its estimated study time at ~${READING_WPM} words/min.
+        Curriculum totals exclude the roadmap, references and recaps, the optional notebook, and DSA practice.</p>
       </div>
 
-      <!-- ─── Quick References (playbook + cheat sheet) ─── -->
+      <!-- ─── Optional reading ─── -->
       <div class="db-section">
-        <h3 class="db-section-title">${ico.zap} Quick References</h3>
+        <h3 class="db-section-title">${ico.zap} Roadmap &amp; References</h3>
         <div class="db-quickref-grid">
         ${chapters.filter(c => c.ref).map(c => {
           const idx = chapters.indexOf(c);
-          const mins = estMinutes(c.file);
-          const estH = mins >= 60 ? Math.floor(mins/60) + 'h ' + (mins%60 ? mins%60 + 'm' : '') : mins + 'm';
+          const estH = fmtHM(estMinutes(c.file));
           const isRead = !!readChapters[c.file];
           return '<button class="db-quickref-card" onclick="loadChapter(' + idx + ')">' +
             '<span class="db-quickref-icon">' + (c.id === '★' ? '⭐' : '📋') + '</span>' +
@@ -885,7 +818,7 @@ function showDashboard() {
             '<thead><tr>' +
               '<th class="ch-th-num">#</th>' +
               '<th class="ch-th-title">Chapter</th>' +
-              '<th class="ch-th-time">Time</th>' +
+              '<th class="ch-th-time">Est. Time</th>' +
               '<th class="ch-th-progress">Progress</th>' +
               '<th class="ch-th-date">Started</th>' +
               '<th class="ch-th-date">Completed</th>' +
@@ -906,7 +839,7 @@ function showDashboard() {
               let secTotal = 0, secDone = 0;
               for (let si = chapters.indexOf(item) + 1; si < chapters.length && !chapters[si].section; si++) {
                 const sc = chapters[si];
-                if (sc.ref || sc.notebook) continue;
+                if (!curriculum.has(sc)) continue;
                 secTotal++;
                 if (readChapters[sc.file]) secDone++;
               }
@@ -931,7 +864,7 @@ function showDashboard() {
             const qh = quizHist[c.file];
             const ct = chTrack[c.file] || {};
             const estMin = estMinutes(c.file);
-            const estStr = estMin >= 60 ? Math.floor(estMin/60)+'h '+estMin%60+'m' : estMin+'m';
+            const estStr = c.notebook ? 'Practice' : fmtHM(estMin);
             const spentSec = ct.seconds || 0;
             const spentMin = Math.floor(spentSec / 60);
             const spentStr = spentSec >= 3600 ? Math.floor(spentSec/3600)+'h '+Math.floor((spentSec%3600)/60)+'m' : (spentMin > 0 ? spentMin+'m' : '');
@@ -945,7 +878,7 @@ function showDashboard() {
             // Only offer a quiz where questions actually exist — otherwise the
             // button navigates away from the dashboard just to say "No quiz yet".
             const hasQuiz = (typeof chapterHasQuiz !== 'function') || chapterHasQuiz(c.file);
-            const showProgress = spentMin > 0 || isRead;
+            const showProgress = (!c.notebook && spentMin > 0) || isRead;
             const progPct = isRead ? 100 : timePct;
 
             html += '<tr class="ch-tr' + (isRead ? ' ch-tr-done' : '') + (isRef ? ' ch-tr-ref' : '') + '">' +
@@ -1420,7 +1353,7 @@ const ML4_STORAGE_KEYS = [
   'ml4-xp', 'ml4-study', 'ml4-goals', 'ml4-comments', 'ml4-highlights', 'ml4-strikes',
   'ml4-dsa', 'ml4-dsa-custom', 'ml4-dsa-view', 'ml4-dsa-collapsed',
   'ml4-mock-history', 'ml4-activity', 'ml4-chapter-words', 'ml4-search-recent',
-  'ml4-theme', 'ml4-fontsize', 'ml4-interactive', 'ml4-sidebar'
+  'ml4-theme', 'ml4-fontsize', 'ml4-interactive', 'ml4-sidebar', SIDEBAR_SECTIONS_KEY
 ];
 
 // Every `ml4-` key currently in localStorage, union the known list above.
@@ -1524,7 +1457,7 @@ function resetAppData() {
   // Preserve user preferences and user-authored content; wipe only progress/gamification data
   const preserve = new Set([
     'ml4-comments', 'ml4-highlights', 'ml4-strikes',
-    'ml4-sidebar', 'ml4-fontsize', 'ml4-theme', 'ml4-interactive',
+    'ml4-sidebar', SIDEBAR_SECTIONS_KEY, 'ml4-fontsize', 'ml4-theme', 'ml4-interactive',
     'ml4-dsa-view', 'ml4-dsa-collapsed', 'ml4-dsa-custom',
   ]);
   // One-time schema migrations must stay "done" — the preserved stores above
@@ -1724,11 +1657,8 @@ function showMotivation() {
   renderSidebar();
   closeSidebar();
   document.getElementById('tocPanel').classList.remove('visible');
-  document.getElementById('breadcrumb').textContent = '💪 Daily Motivation';
-  document.getElementById('readBtn').style.display = 'none';
-
-  document.getElementById('findBtn').style.display = 'none'; closeFind(); document.getElementById('focusBtn').style.display = 'none'; document.getElementById('ttsBtn').style.display = 'none'; ttsStop();
-  const el = document.getElementById('readingTime'); if (el) el.remove();
+  setHeaderContext('Daily Motivation');
+  closeFind();
   motiIndex = Math.floor(Math.random() * MOTIVATION_QUOTES.length);
   renderMotivation();
 }
@@ -1736,7 +1666,7 @@ function showMotivation() {
 function renderMotivation() {
   const quote = MOTIVATION_QUOTES[motiIndex];
   const contentEl = document.getElementById('content');
-  contentEl.classList.remove('chapter-view', 'recap-view', 'case-study-view', 'modular');
+  contentEl.classList.remove('reading-chapter', 'chapter-view', 'recap-view', 'case-study-view', 'modular');
   contentEl.innerHTML = `
     <div class="moti-container">
       <div class="moti-card">
@@ -1864,18 +1794,15 @@ function showGoals() {
   renderSidebar();
   closeSidebar();
   document.getElementById('tocPanel').classList.remove('visible');
-  document.getElementById('breadcrumb').textContent = '🎯 Goals & Timetable';
-  document.getElementById('readBtn').style.display = 'none';
-
-  document.getElementById('findBtn').style.display = 'none'; closeFind(); document.getElementById('focusBtn').style.display = 'none'; document.getElementById('ttsBtn').style.display = 'none'; ttsStop();
+  setHeaderContext('Goals & Timetable');
+  closeFind();
   pushHash('goals');
-  const el = document.getElementById('readingTime'); if (el) el.remove();
   renderGoalsPage();
 }
 
 function renderGoalsPage() {
   const contentEl = document.getElementById('content');
-  contentEl.classList.remove('chapter-view', 'recap-view', 'case-study-view', 'modular');
+  contentEl.classList.remove('reading-chapter', 'chapter-view', 'recap-view', 'case-study-view', 'modular');
   const data = getGoalsData();
   const now = new Date();
   const todayStr = now.toISOString().split('T')[0];

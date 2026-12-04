@@ -63,12 +63,12 @@ The price is rounding error: 8-bit is nearly free, 4-bit needs careful rounding 
 | GPTQ, AWQ (INT4 weight-only) | INT4 / BF16 | decode | Memory-bound, small batches. GPTQ corrects rounding with second-order (Hessian) information; AWQ protects the ~1% most salient channels |
 | FP8 (W8A8) | FP8 / FP8 | prefill and decode | The usual default on H100/H200: near-lossless, about 2× the BF16 matmul rate |
 | NVFP4 / MXFP4 | FP4 / FP4 | both, on Blackwell | B200/B300 only; gpt-oss ships its expert weights in MXFP4 |
-| GGUF (llama.cpp) | 2–8-bit blocks / varies by backend | local decode | Laptops, CPUs, Ollama ([Ch 20 §20.7](#content/20_2026_landscape)) |
+| GGUF (llama.cpp) | 2–8-bit blocks / varies by backend | local decode | Laptops, CPUs, Ollama ([Ch 20 §5.2](#content/20_2026_landscape)) |
 | NF4 (QLoRA) | 4-bit / BF16 | fine-tuning memory | A 65B model fine-tuned on one 48 GB GPU ([Q17 in Part 1](#content/33_llm_interview_questions)) |
 
 - **Quality:** FP8/INT8 is near-lossless; well-calibrated 4-bit usually costs about 1–3% on standard benchmarks, but long reasoning, maths and long context degrade first.
 - **Why groups:** one outlier sets the scale for everything that shares it, so 4-bit formats keep one scale per small group — 128 weights in GPTQ/AWQ, 16 in NVFP4.
-- **Why W8A8 is harder:** a few activation channels are far larger than the rest; SmoothQuant moves that range into the weights before rounding ([Ch 17c §3.1](#content/17c_llm_systems)).
+- **Why W8A8 is harder:** a few activation channels are far larger than the rest; SmoothQuant moves that range into the weights before rounding ([Ch 17c §4.1](#content/17c_llm_systems)).
 - **Concurrency:** INT4 70B on one H100 leaves about 39 GiB for KV cache — fifteen 8K-token requests; FP8 weights on the same GPU leave room for two.
 
 **Worked example:** eight weights rounded to INT8 and INT4 — the integers stored, the error, and why a scale per small group helps — then the 70B memory table.
@@ -125,11 +125,11 @@ With INT4 the outlier 2.54 sets a step of 0.363, so the small weights 0.05 and �
 
 - *Why doesn't INT4 weight-only speed up prefill?* — The 4-bit weights are expanded to BF16 for the multiply, so the matmul runs at BF16 speed; prefill is compute-bound, so only a low-precision matmul (FP8, W8A8, FP4) helps.
 - *How do you check that quantization didn't hurt?* — Run your task evals before and after, including the tail (long context, maths, non-English, strict formats); perplexity alone is too blunt.
-- *Can you quantize the KV cache too?* — Yes: an FP8 cache halves it (40 → 20 GiB for one 128K-token Llama-3-70B request); an INT4 cache is riskier for long-context recall ([Ch 17c §3.2](#content/17c_llm_systems)).
+- *Can you quantize the KV cache too?* — Yes: an FP8 cache halves it (40 → 20 GiB for one 128K-token Llama-3-70B request); an INT4 cache is riskier for long-context recall ([Ch 17c §4.2](#content/17c_llm_systems)).
 
 **Trap:** "Quantization makes everything faster" — weight-only INT4 speeds up decode but not prefill (the multiply still runs in BF16) and its gain shrinks at large batch sizes; and a 35 GB INT4 70B does not fit a 24–32 GB gaming GPU.
 
-**Go deeper:** [Ch 17c §3.1](#content/17c_llm_systems) · [Ch 17c §3.2](#content/17c_llm_systems) · [Ch 17c §1.1](#content/17c_llm_systems) · [Ch 20 §20.7](#content/20_2026_landscape) · [Ch 17b §9.4](#content/17b_llm_applications) (QLoRA)
+**Go deeper:** [Ch 17c §4.1](#content/17c_llm_systems) · [Ch 17c §4.2](#content/17c_llm_systems) · [Ch 17c §1.1](#content/17c_llm_systems) · [Ch 20 §5.2](#content/20_2026_landscape) · [Ch 17b §9.2](#content/17b_llm_applications) (QLoRA)
 
 ---
 
@@ -172,7 +172,7 @@ FlashAttention works like a cook with a tiny counter next to the stove (the fast
 
 **Say this first (30 sec):** FlashAttention computes exactly the same attention, but tile by tile in the GPU's small on-chip SRAM with an online softmax, so the n × n score matrix never goes out to HBM. Attention was memory-bound, so cutting HBM traffic is what makes it fast — 2–4× over optimised baselines, about 3× faster GPT-2 training in the first paper — and extra memory drops from O(n²) to O(n). The FLOPs do not change: compute is still quadratic.
 
-- **Why it is memory-bound:** for one 8,192-token layer with 32 heads, standard attention moves about 16 GiB through HBM against 256 MiB if fused — 11.6 ms of memory time for 3.5 ms of maths on an A100 ([Ch 17 §2.4](#content/17_llm)).
+- **Why it is memory-bound:** for one 8,192-token layer with 32 heads, standard attention moves about 16 GiB through HBM against 256 MiB if fused — 11.6 ms of memory time for 3.5 ms of maths on an A100 ([Ch 17 §7.4](#content/17_llm)).
 - **Where it helps:** training and prefill, where n queries meet n keys. Decode has one query, so its cost is reading the KV cache; *Flash-Decoding* splits that read across the sequence.
 - **What it does not change:** FLOPs (still O(n²·d)) and KV-cache size — GQA, MLA and FP8 caches shrink that.
 - **In practice you call it:** PyTorch `scaled_dot_product_attention` picks a flash kernel automatically; serving engines ship flash-style kernels; JAX has Pallas kernels for TPUs.
@@ -187,12 +187,12 @@ FlashAttention works like a cook with a tiny counter next to the stove (the fast
 **Likely follow-ups:**
 
 - *Is it approximate, like sparse or linear attention?* — No. It is the same function computed in a different order; only floating-point rounding differs. Sparse and linear attention change the maths.
-- *Does it make long context cheap?* — It removes the O(n²) memory, not the O(n²·d) compute: at d_model = 4,096, attention is 14% of a layer's FLOPs at 4K tokens but 84% at 128K ([Ch 17 §2.4](#content/17_llm)).
+- *Does it make long context cheap?* — It removes the O(n²) memory, not the O(n²·d) compute: at d_model = 4,096, attention is 14% of a layer's FLOPs at 4K tokens but 84% at 128K ([Ch 17 §7.5](#content/17_llm)).
 - *How is it related to the KV cache and PagedAttention?* — The KV cache is *what* is kept, PagedAttention is *where* it lives (blocks, [Q43](#content/33b_llm_interview_questions_part2)), FlashAttention is *how* attention reads it without an n × n matrix. They stack.
 
 **Trap:** "FlashAttention makes attention linear" or "it is an approximation" — memory becomes O(n) but compute stays O(n²·d), and the result is exact; the speed comes from moving fewer bytes, not doing fewer FLOPs.
 
-**Go deeper:** [Ch 17 §2.4](#content/17_llm) (FlashAttention, with a runnable online-softmax version) · [Ch 29 §24.5](#content/29_gpus_tpus_infrastructure) · [Q3 in Part 1](#content/33_llm_interview_questions) (attention cost) · [Q11 in Part 1](#content/33_llm_interview_questions) (context window)
+**Go deeper:** [Ch 17 §7.4](#content/17_llm) (FlashAttention and the online softmax) · [Ch 29 §24.5](#content/29_gpus_tpus_infrastructure) · [Q3 in Part 1](#content/33_llm_interview_questions) (attention cost) · [Q11 in Part 1](#content/33_llm_interview_questions) (context window)
 
 ---
 
@@ -288,7 +288,7 @@ alpha 0.8, k 4: 3.36 tokens per target pass -> 2.80x (cheap drafter), 1.87x (cos
 alpha 0.3, k 4, c = 0.2: 0.79x - slower than plain decoding
 ```
 
-With a well-matched drafter a long draft keeps paying; with a poor one the best k is 2–4 and the gain is small. The model ignores the cost of verifying extra positions and of scheduling, so measured optima are lower — tune k on your own traffic. The losslessness proof by simulation is in [Ch 17c §2.5](#content/17c_llm_systems).
+With a well-matched drafter a long draft keeps paying; with a poor one the best k is 2–4 and the gain is small. The model ignores the cost of verifying extra positions and of scheduling, so measured optima are lower — tune k on your own traffic. Why speculative decoding is lossless is explained in [Ch 17c §2.5](#content/17c_llm_systems).
 
 **Likely follow-ups:**
 
@@ -343,10 +343,10 @@ Continuous batching seats the next party the moment any table is free. The sched
 **Say this first (30 sec):** Continuous batching schedules at the token level: after every decode step, finished requests leave and queued requests take their slots, instead of the whole batch waiting for its longest member. Decode is memory-bound, so one weight read serves every sequence in the batch and keeping slots full is almost free throughput — Anyscale measured about 8× over static batching on its own and up to 23× together with vLLM's paged memory; Orca reported 36.9× over FasterTransformer.
 
 - **The loop, every step:** (1) evict finished sequences and free their KV blocks; (2) admit queued requests if enough KV blocks are free, not just a slot; (3) run one decode step for every running sequence.
-- **The gain depends on how much output lengths differ:** identical lengths gain nothing; long-tailed chat traffic gains most (table, from Ch 17c's simulation).
+- **The gain depends on how much output lengths differ:** identical lengths gain nothing; long-tailed chat traffic gains most (simulated step counts below).
 - **It needs paged KV memory:** constant admit and evict would fragment a contiguous cache, which is why vLLM pairs it with PagedAttention ([Q43](#content/33b_llm_interview_questions_part2)).
 - **New prompts are prefilled while others decode:** *chunked prefill* slices a long prompt across steps so it cannot freeze every stream ([Ch 17c §2.3](#content/17c_llm_systems)).
-- **2026 practice:** on by default in vLLM, SGLang and TensorRT-LLM; Hugging Face TGI also used it but was archived in March 2026 ([Ch 19 §19.11](#content/19_ai_frameworks)).
+- **2026 practice:** on by default in vLLM, SGLang and TensorRT-LLM; Hugging Face TGI also used it but was archived in March 2026 ([Ch 17c §5.1](#content/17c_llm_systems)).
 
 | Workload (64 requests unless noted) | Static steps | Continuous steps | Speed-up |
 |---|---|---|---|
@@ -363,7 +363,7 @@ Continuous batching seats the next party the moment any table is free. The sched
 
 **Trap:** "Continuous batching gives 100% GPU utilisation" — it keeps batch *slots* full, but decode stays memory-bandwidth-bound; and it was Orca (2022) that introduced iteration-level scheduling, while vLLM (2023) added paged KV memory.
 
-**Go deeper:** [Ch 17c §2.1](#content/17c_llm_systems) (with a runnable static-vs-continuous simulation) · [Ch 17c §1.1](#content/17c_llm_systems) · [Ch 17c §2.3](#content/17c_llm_systems) · [Ch 19 §19.11](#content/19_ai_frameworks) · [Q46](#content/33b_llm_interview_questions_part2) (TTFT vs throughput)
+**Go deeper:** [Ch 17c §2.1](#content/17c_llm_systems) · [Ch 17c §1.1](#content/17c_llm_systems) · [Ch 17c §2.3](#content/17c_llm_systems) · [Ch 17c §5.1](#content/17c_llm_systems) · [Q46](#content/33b_llm_interview_questions_part2) (TTFT vs throughput)
 
 ---
 
@@ -467,7 +467,7 @@ Paging fits about 7× more requests than max-length reservation here, yet the pa
 
 **Trap:** "PagedAttention makes attention faster" — it is memory management; the block-table lookup is, if anything, slightly slower. The throughput gain comes from fitting far more sequences in a batch; and continuous batching came from Orca, not vLLM.
 
-**Go deeper:** [Ch 17c §2.2](#content/17c_llm_systems) · [Ch 17c §2.4](#content/17c_llm_systems) · [Ch 19 §19.11](#content/19_ai_frameworks) · [Q7 in Part 1](#content/33_llm_interview_questions) (the KV cache) · [Q42](#content/33b_llm_interview_questions_part2) (continuous batching)
+**Go deeper:** [Ch 17c §2.2](#content/17c_llm_systems) · [Ch 17c §2.4](#content/17c_llm_systems) · [Ch 17c §5.1](#content/17c_llm_systems) · [Q7 in Part 1](#content/33_llm_interview_questions) (the KV cache) · [Q42](#content/33b_llm_interview_questions_part2) (continuous batching)
 
 ---
 
@@ -531,7 +531,7 @@ It is like a slow supermarket checkout: you can open more lanes, scan faster or 
 
 **Trap:** Answering "quantize it" or "buy more FLOPs" for every latency problem — weight-only INT4 speeds up decode but not prefill (it still multiplies in BF16), and extra FLOPs do nothing for bandwidth-bound decode; name the slow metric first, then the lever that hits it.
 
-**Go deeper:** [Ch 17c §1.1](#content/17c_llm_systems) · [Ch 17c §1.3](#content/17c_llm_systems) · [Ch 17c §2.3–2.5](#content/17c_llm_systems) · [Ch 17c §3.1](#content/17c_llm_systems) · [Ch 19 §19.14](#content/19_ai_frameworks) · [Q41–Q43](#content/33b_llm_interview_questions_part2)
+**Go deeper:** [Ch 17c §1.1](#content/17c_llm_systems) · [Ch 17c §1.3](#content/17c_llm_systems) · [Ch 17c §2.3–2.5](#content/17c_llm_systems) · [Ch 17c §4.1](#content/17c_llm_systems) · [Ch 17b §1.2](#content/17b_llm_applications) · [Q41–Q43](#content/33b_llm_interview_questions_part2)
 
 ---
 
@@ -596,7 +596,7 @@ It is like moving a piano that is too heavy for one person. Several people can e
 
 **Trap:** Saying "pipeline parallelism makes inference faster" — it lets a too-big model fit, but each token still passes through every stage in turn; per-token speed comes from tensor parallelism (bandwidth adds up) and throughput from replicas.
 
-**Go deeper:** [Ch 17 §3.6](#content/17_llm) · [Ch 29 §24.6](#content/29_gpus_tpus_infrastructure) · [Ch 29 §24.6b](#content/29_gpus_tpus_infrastructure) · [Ch 17c §2.6](#content/17c_llm_systems) · [Ch 17 §4.8](#content/17_llm)
+**Go deeper:** [Ch 17 §8.3](#content/17_llm) · [Ch 29 §24.6](#content/29_gpus_tpus_infrastructure) · [Ch 29 §24.6b](#content/29_gpus_tpus_infrastructure) · [Ch 17c §2.6](#content/17c_llm_systems) · [Ch 17 §7.6](#content/17_llm)
 
 ---
 
@@ -734,7 +734,7 @@ In between is a **caterer**: a cloud that runs open models for you and still bil
   5. Can we staff 24/7 ops, spares, upgrades?      no  -> managed open model
                                                    yes -> self-host (vLLM / SGLang)
 
-  Break-even for one 8 x H100 node (576 USD a day, Ch 17c §5.2 assumptions)
+  Break-even for one 8 x H100 node (576 USD a day, Ch 17c §7.2 assumptions)
     vs frontier API, blended 8.57 USD per 1M tokens  ->   67M tokens a day
     vs managed Llama 3.3 70B, 0.72 USD per 1M        ->  800M tokens a day
     one node serves about 1.3B tokens a day (sized for a 3x busy hour)
@@ -762,7 +762,7 @@ In between is a **caterer**: a cloud that runs open models for you and still bil
 - **Hybrid is normal:** send easy, high-volume or sensitive traffic to a small open model and hard cases to a frontier API; a cheap-first cascade saves 50–85% in Ch 19's example.
 - **Pull the cheap API levers first:** prompt caching (cached input 90–97.5% off), batch APIs (about 50% off) and smaller tiers often beat any migration.
 
-**Worked example:** break-even tokens per day for one 8 × H100 node against three per-token prices, with Ch 17c §5.2's assumptions (3 USD per GPU-hour, a 70B model in FP8 at 40% MFU, 500 input + 200 output tokens per request).
+**Worked example:** break-even tokens per day for one 8 × H100 node against three per-token prices, with Ch 17c §7.2's assumptions (3 USD per GPU-hour, a 70B model in FP8 at 40% MFU, 500 input + 200 output tokens per request).
 
 ```python
 # API or self-host? Break-even tokens per day for one 8 x H100 node (assumptions from Ch 17c sec 5.2)
@@ -812,7 +812,7 @@ Against frontier prices the node pays for itself at 5% of its capacity — 67M t
 
 **Trap:** Comparing a self-hosted 70B's GPU bill with a frontier API's token price and calling self-hosting "10× cheaper" — compare like with like (the same open model sold per token), then add staff, standby capacity and idle peak hours before deciding.
 
-**Go deeper:** [Ch 17c §5.2](#content/17c_llm_systems) · [Ch 19 §19.12a](#content/19_ai_frameworks) · [Ch 19 §19.14](#content/19_ai_frameworks) · [Ch 17b §13.3](#content/17b_llm_applications) · [Ch 20 §20.3](#content/20_2026_landscape)
+**Go deeper:** [Ch 17c §7.2](#content/17c_llm_systems) · [Ch 17b §1.3](#content/17b_llm_applications) · [Ch 17b §1.2](#content/17b_llm_applications) · [Ch 17b §1.2](#content/17b_llm_applications) · [Ch 20 §3.1](#content/20_2026_landscape)
 
 ---
 
@@ -875,11 +875,11 @@ task success decides the launch. Public benchmarks only shortlist models.
 | Code | pass@k on hidden unit tests | Run the code; never compare the text |
 | RAG | Recall@k and MRR, then faithfulness | Score retrieval and generation separately ([Q36 in Part 1](#content/33_llm_interview_questions)) |
 | Chat, summaries, writing | Pairwise judge win rate; ROUGE/BLEU only against a reference | Word overlap misses meaning ([Q50](#content/33b_llm_interview_questions_part2)) |
-| Agents | Task success, pass^k over repeated runs | One lucky run proves little ([Ch 18b §18.12](#content/18b_agents_in_production)) |
+| Agents | Task success, pass^k over repeated runs | One lucky run proves little ([Ch 18b §2](#content/18b_agents_in_production)) |
 
 - **Offline vs online:** offline (golden set, judge) is fast and repeatable but built on your guess of the traffic; online A/B tests measure real users. Offline wins often shrink online.
 - **Regression testing:** every incident becomes a golden case; run each case 3–5 times and track its pass rate, because the same prompt can pass, then fail.
-- **Size the test:** at a 90% pass rate, 200 cases give ± 4.2 points; detecting 60% → 62% task success online needs about 9,333 sessions per arm ([Ch 17c §4.4](#content/17c_llm_systems)).
+- **Size the test:** at a 90% pass rate, 200 cases give ± 4.2 points; detecting 60% → 62% task success online needs about 9,333 sessions per arm ([Ch 17b §10.5](#content/17b_llm_applications)).
 - **Benchmarks:** MMLU, GSM8K and HumanEval are saturated (90%+). Benchmarks also break: OpenAI retired SWE-bench Verified in Feb 2026 (saturated/contaminated); it then recommended SWE-bench Pro, but retracted that on 8 Jul 2026 after finding ~30% of Pro tasks broken ([Q53](#content/33b_llm_interview_questions_part2)).
 - **Beyond quality:** always track latency (TTFT, TPOT — [Q46](#content/33b_llm_interview_questions_part2)), cost per request and safety. Perplexity tracks pre-training and quantization, not product quality ([Q49](#content/33b_llm_interview_questions_part2)).
 
@@ -891,7 +891,7 @@ task success decides the launch. Public benchmarks only shortlist models.
 
 **Trap:** "Pick the model with the best leaderboard score and ship it." Leaderboards only shortlist; your own golden set and an online A/B test decide — and any single metric hides regressions elsewhere.
 
-**Go deeper:** [Ch 17c §4.1–4.4](#content/17c_llm_systems) · [Ch 19 §19.10](#content/19_ai_frameworks) · [Ch 18b §18.12](#content/18b_agents_in_production) · [Ch 20 §20.13](#content/20_2026_landscape)
+**Go deeper:** [Ch 17b §10.1–10.5](#content/17b_llm_applications) · [Ch 19 §7.1](#content/19_ai_frameworks) · [Ch 18b §2](#content/18b_agents_in_production) · [Ch 20 §6.3](#content/20_2026_landscape)
 
 ---
 
@@ -946,11 +946,11 @@ perplexity of 20 means the model is, on average, as unsure as picking among 20 e
 tokens. Lower is better only for the same tokenizer on the same text, and it measures prediction,
 not helpfulness or truth.
 
-- **Where it is useful:** pre-training loss curves, comparing checkpoints, checking a quantized model against full precision, and filtering training data (keep low-perplexity text — [Ch 17 §3.1b](#content/17_llm)).
+- **Where it is useful:** pre-training loss curves, comparing checkpoints, checking a quantized model against full precision, and filtering training data (keep low-perplexity text — [Ch 17 §8.1](#content/17_llm)).
 - **Tokenizer trap:** per-token perplexity depends on how the text is cut. Across tokenizers compare bits-per-byte or per-word perplexity — GPT-2 divided its total log-probability by each benchmark's own unit (word, character or byte) for exactly this reason.
 - **Data trap:** scores compare only on the same test text. Domain shift moves perplexity, and test text leaked into training drives it towards 1.
 - **Not quality:** chat models tuned with SFT and RLHF/DPO often score *higher* perplexity on generic text than their base model, yet are far more useful; GPT-4's report shows post-training reduced calibration.
-- **Averages hide errors:** in [Ch 17c §4.6](#content/17c_llm_systems)'s example a 4-bit model's perplexity rises only 3.3% while all 20 answer tokens go wrong — so judge quantization with task evals.
+- **Averages hide errors:** in [Ch 17c §6.2](#content/17c_llm_systems)'s example a 4-bit model's perplexity rises only 3.3% while all 20 answer tokens go wrong — so judge quantization with task evals.
 - **Needs log-probs:** most closed APIs do not return log-probs for text you supply, so perplexity is mainly a tool for open models and your own training runs.
 
 **Worked example:** perplexity from token probabilities, then one sentence under two tokenizers — per-token perplexity moves, per-word perplexity and bits-per-byte do not.
@@ -1004,7 +1004,7 @@ Reading it: both tokenizers give the sentence exactly the same probability (tota
 
 **Trap:** "Model A has lower perplexity than model B, so A is better." That holds only for the same tokenizer on the same uncontaminated text — and even then it ranks next-token prediction, not usefulness.
 
-**Go deeper:** [Ch 17c §4.6](#content/17c_llm_systems) · [Ch 17 §1.4](#content/17_llm) · [Q48](#content/33b_llm_interview_questions_part2)
+**Go deeper:** [Ch 17c §6.2](#content/17c_llm_systems) · [Ch 17 §5.2](#content/17_llm) · [Q48](#content/33b_llm_interview_questions_part2)
 
 ---
 
@@ -1067,7 +1067,7 @@ self-preference — so I judge both orders, control length, and calibrate agains
 - **Pairwise for decisions:** "is v2 better than v1?" is more reliable pairwise; pointwise 1–10 scores drift between runs and cluster mid-scale, but scale to many models.
 - **Calibrate before trusting:** hand-label 100–200 items and report agreement *and* Cohen's κ — a judge that always says "A" agrees 60% when humans prefer A 60% of the time, yet κ = 0.
 - **Prompt hygiene:** reasoning before the verdict, a fixed output schema, low temperature, and a pinned judge-model version so scores stay comparable over time.
-- **Cost:** about 0.4 US cents per judgment at illustrative mid-tier prices; judging 1% of 1M daily requests costs about 40 dollars a day for a ± 0.59-point margin ([Ch 19 §19.10](#content/19_ai_frameworks)).
+- **Cost:** about 0.4 US cents per judgment at illustrative mid-tier prices; judging 1% of 1M daily requests costs about 40 dollars a day for a ± 0.59-point margin ([Ch 19 §7.1](#content/19_ai_frameworks)).
 - **Humans stay in the loop:** they write the rubric, label the calibration set and audit judge–human disagreements; a judge alone never makes a high-stakes launch call.
 
 **Worked example:** a simulated judge that picks whichever answer it saw first 30% of the time — the swap test catches it, and Cohen's κ shows how much of its agreement with the experts is real.
@@ -1118,11 +1118,11 @@ Reading it: the do-nothing judge "agrees" with the experts 56% of the time — e
 
 - *What if the judge and your users disagree?* — The users win. Sample the disagreements, find the criterion the judge is blind to, then fix the rubric or add a deterministic assertion.
 - *Can the model under test be its own judge?* — Avoid it (self-preference): use another family or a panel. And never train against the judge you report with, or you optimise its quirks (Goodhart).
-- *How high must agreement be?* — Measure human–human agreement on the same items first; it is the ceiling. If raters agree only 70% of the time, no judge can be validated beyond that ([Ch 17c §4.7](#content/17c_llm_systems)).
+- *How high must agreement be?* — Measure human–human agreement on the same items first; it is the ceiling. If raters agree only 70% of the time, no judge can be validated beyond that ([Ch 17c §6.3](#content/17c_llm_systems)).
 
 **Trap:** "An LLM judge is objective, so its score is ground truth." It is an uncalibrated opinion until you measure its agreement and κ against human labels and control for position, length and self-preference.
 
-**Go deeper:** [Ch 17c §4.2](#content/17c_llm_systems) · [Ch 17c §4.7](#content/17c_llm_systems) · [Ch 19 §19.10](#content/19_ai_frameworks) · [Q36 in Part 1](#content/33_llm_interview_questions)
+**Go deeper:** [Ch 17b §10.3](#content/17b_llm_applications) · [Ch 17c §6.3](#content/17c_llm_systems) · [Ch 19 §7.1](#content/19_ai_frameworks) · [Q36 in Part 1](#content/33_llm_interview_questions)
 
 ---
 
@@ -1170,7 +1170,7 @@ Give a model a long prompt and it uses what sits at the beginning and the end we
 | Quote, then answer | Ask the model to copy the relevant quotes before answering | Turns a long search into a short-context task |
 | Measure at your length | Slide the gold passage across positions in your own golden set | The dip depends on the model and the length |
 
-- **Likely causes:** a learned positional attention bias — the first and last tokens get extra attention whatever their relevance ("Found in the Middle", 2024) — and attention sinks on the first tokens ([Ch 17 §2.7](#content/17_llm)).
+- **Likely causes:** a learned positional attention bias — the first and last tokens get extra attention whatever their relevance ("Found in the Middle", 2024) — and attention sinks on the first tokens ([Ch 17 §7.5](#content/17_llm)).
 - **A bigger window does not cure it:** the 16K and 100K versions of GPT-3.5-Turbo and Claude-1.3 scored almost exactly like the short ones, and the drop appeared with at most about 2,000 tokens of passages.
 - **In 2026:** frontier models accept about 1M tokens and pass needle-in-a-haystack, but harder tests still degrade early — RULER: only about half of 17 models claiming 32K+ stayed satisfactory at 32K; NoLiMa: at 32K, 11 of 13 models fell below half their short-context score.
 
@@ -1182,7 +1182,7 @@ Give a model a long prompt and it uses what sits at the beginning and the end we
 
 **Trap:** "The window holds 1M tokens, so stuff everything in." Being in the window is not being used: the original drop appeared with just 20 short passages, and the long-context variants did no better — rank, trim and order the evidence instead.
 
-**Go deeper:** [Ch 17 §2.7](#content/17_llm) · [Ch 20 §20.9](#content/20_2026_landscape) · [Ch 18 §18.9](#content/18_ai_agents) · [Q11 and Q35 in Part 1](#content/33_llm_interview_questions)
+**Go deeper:** [Ch 17 §7.5](#content/17_llm) · [Ch 20 §6.2](#content/20_2026_landscape) · [Ch 18 §9](#content/18_ai_agents) · [Q11 and Q35 in Part 1](#content/33_llm_interview_questions)
 
 ---
 
@@ -1228,10 +1228,10 @@ A student who saw the exam paper the night before scores 100% — but did they l
 | Min-K% Prob | Token log-probs | Seen text has few very surprising tokens: average only the lowest k% of log-probs | Noisy — such tests often barely beat chance |
 | Canary or completion probe | Black-box access | Can the model recite a benchmark's canary GUID, or finish a test question word for word? | Proves leakage when it fires; silence proves nothing |
 
-- **Prevent it at training time:** drop training text that shares a long n-gram with any benchmark you will report — GPT-3 used 13-grams ([Ch 17 §3.1b](#content/17_llm) runs this filter). GPT-4's report found parts of BIG-bench in its training data and excluded that benchmark.
+- **Prevent it at training time:** drop training text that shares a long n-gram with any benchmark you will report — GPT-3 used 13-grams ([Ch 17 §8.1](#content/17_llm) runs this filter). GPT-4's report found parts of BIG-bench in its training data and excluded that benchmark.
 - **Paraphrases beat n-gram filters:** Yang et al. (2023) trained a 13B model on rephrased MMLU, GSM8K and HumanEval test items — it passed the filters and matched GPT-4; an LLM-based check found 8–18% of HumanEval inside RedPajama-1T and StarCoder-Data.
 - **Evaluate on items the model cannot have seen:** private held-out sets; LiveBench (regularly refreshed questions, scored automatically against ground truth); LiveCodeBench, where DeepSeek's 33B coder dropped sharply on LeetCode problems released after Aug 2023.
-- **The 2026 lesson:** OpenAI retired SWE-bench Verified in Feb 2026 (saturated/contaminated); it then recommended SWE-bench Pro, but retracted that on 8 Jul 2026 after finding ~30% of Pro tasks broken. Frontier models could reproduce some of Verified's original fixes verbatim ([Ch 17c §4.5](#content/17c_llm_systems)).
+- **The 2026 lesson:** OpenAI retired SWE-bench Verified in Feb 2026 (saturated/contaminated); it then recommended SWE-bench Pro, but retracted that on 8 Jul 2026 after finding ~30% of Pro tasks broken. Frontier models could reproduce some of Verified's original fixes verbatim ([Ch 17c §6.1](#content/17c_llm_systems)).
 
 **Worked example:** Min-K% Prob on two toy questions — the plain average log-prob (perplexity) cannot tell them apart; the worst 20% of tokens can.
 ```python
@@ -1281,7 +1281,7 @@ Reading it: both questions have the same average log-prob (−1.00, perplexity 2
 
 **Trap:** "We ran 13-gram decontamination, so our scores are clean." Overlap filters miss paraphrases, translations and synthetic data generated from the test — confirm with a fresh or time-split set.
 
-**Go deeper:** [Ch 17c §4.5](#content/17c_llm_systems) · [Ch 17 §3.1b](#content/17_llm) · [Ch 20 §20.13](#content/20_2026_landscape) · [Q53](#content/33b_llm_interview_questions_part2)
+**Go deeper:** [Ch 17c §6.1](#content/17c_llm_systems) · [Ch 17 §8.1](#content/17_llm) · [Ch 20 §6.3](#content/20_2026_landscape) · [Q53](#content/33b_llm_interview_questions_part2)
 
 ---
 
@@ -1330,19 +1330,19 @@ A benchmark is like a driving test in an empty car park: a fair first filter, bu
 | Goodhart and selective reporting | Meta tested 27 private variants on Arena before Llama 4; the chat-tuned "experimental" Maverick ranked #2, the released model far lower | Distrust one-number wins; prefer independent runs |
 
 - **Narrow format:** most items are short, single-turn and auto-graded (multiple choice, exact match, unit tests), and mostly in English — they miss long-form quality, multi-turn help, calibration, safety, cost and latency.
-- **Arena measures preference, not correctness:** votes reward length and formatting, so Arena (formerly Chatbot Arena / LMArena) also publishes a style-controlled ranking; a 19-point gap is only a 53% win rate ([Ch 17c §4.8](#content/17c_llm_systems)).
-- **What labs quote now (Nov 2026):** Terminal-Bench 4.1 (since 9 Nov 2026), OSWorld 2.0, Humanity's Last Exam, ARC-AGI-3 and Arena ([Ch 20 §20.13](#content/20_2026_landscape)). OpenAI retired SWE-bench Verified in Feb 2026 (saturated/contaminated); it then recommended SWE-bench Pro, but retracted that on 8 Jul 2026 after finding ~30% of Pro tasks broken.
-- **For a product decision:** a versioned golden set of 50–200 real cases, an LLM judge calibrated on human labels, then an online A/B test ([Ch 17c §4.1–4.4](#content/17c_llm_systems)).
+- **Arena measures preference, not correctness:** votes reward length and formatting, so Arena (formerly Chatbot Arena / LMArena) also publishes a style-controlled ranking; a 19-point gap is only a 53% win rate ([Ch 17c §6.4](#content/17c_llm_systems)).
+- **What labs quote now (Nov 2026):** Terminal-Bench 4.1 (since 9 Nov 2026), OSWorld 2.0, Humanity's Last Exam, ARC-AGI-3 and Arena ([Ch 20 §6.3](#content/20_2026_landscape)). OpenAI retired SWE-bench Verified in Feb 2026 (saturated/contaminated); it then recommended SWE-bench Pro, but retracted that on 8 Jul 2026 after finding ~30% of Pro tasks broken.
+- **For a product decision:** a versioned golden set of 50–200 real cases, an LLM judge calibrated on human labels, then an online A/B test ([Ch 17b §10.1–10.5](#content/17b_llm_applications)).
 
 **Likely follow-ups:**
 
 - *Two agents score 64.8% and 58.2% on Terminal-Bench 4.0 — which is better?* — You cannot tell: with 66 tasks the 95% intervals are about ±11.5 and ±11.9 points, so they overlap. Ask for repeated runs on the same tasks.
-- *How many questions would separate two models 2 points apart?* — About 4,700 per model at 85% vs 87% (95% confidence, 80% power — the [Ch 17c §4.4](#content/17c_llm_systems) formula); scoring both on the same questions (a paired test) needs fewer.
+- *How many questions would separate two models 2 points apart?* — About 4,700 per model at 85% vs 87% (95% confidence, 80% power — the [Ch 17b §10.5](#content/17b_llm_applications) formula); scoring both on the same questions (a paired test) needs fewer.
 - *Why did agentic benchmarks take over?* — Q&A saturated and the value moved to multi-step work; checking the end state of a real task is harder to game — but scores now depend on the harness, and agent benchmarks break too (SWE-bench).
 
 **Trap:** "Model A beats model B by 2 points on benchmark X, so A is better." On a few hundred items that is inside the error bars, and the test may be saturated, leaked or run with a different harness — check version, harness, source and date, then run your own eval.
 
-**Go deeper:** [Ch 17c §4.5 and §4.8](#content/17c_llm_systems) · [Ch 20 §20.13](#content/20_2026_landscape) · [Ch 18b §18.12](#content/18b_agents_in_production) · [Q48 and Q52](#content/33b_llm_interview_questions_part2)
+**Go deeper:** [Ch 17c §6.1 and §6.4](#content/17c_llm_systems) · [Ch 20 §6.3](#content/20_2026_landscape) · [Ch 18b §2](#content/18b_agents_in_production) · [Q48 and Q52](#content/33b_llm_interview_questions_part2)
 
 ---
 
@@ -1413,9 +1413,9 @@ evaluate and monitor.
 |---|---|---|
 | RLHF / DPO | Learn from human comparisons of answers ([Q14 in Part 1](#content/33_llm_interview_questions)) | Inherits rater taste for length, confidence and agreement |
 | Constitutional AI / RLAIF | AI-written labels guided by written principles ([Q55](#content/33b_llm_interview_questions_part2)) | Only as good as the principles and the AI judge |
-| Deliberative alignment (OpenAI, Dec 2024) | A reasoning model learns to recall the written safety spec and reason over it before answering | Assumes the visible reasoning is faithful ([Ch 17 §15.1b](#content/17_llm)) |
+| Deliberative alignment (OpenAI, Dec 2024) | A reasoning model learns to recall the written safety spec and reason over it before answering | Assumes the visible reasoning is faithful ([Ch 17 §9.6](#content/17_llm)) |
 | Scalable oversight | AI helps humans judge what they cannot check alone: critiques, debate, weak-to-strong training | Research stage: a GPT-2-level supervisor lifted GPT-4 only to between GPT-3 and GPT-3.5 level (OpenAI, 2023) |
-| Interpretability | Read the internals (sparse-autoencoder features, circuit tracing) to see what the model really computes | Explains only a fraction of prompts ([Ch 17 §15.4](#content/17_llm)) |
+| Interpretability | Read the internals (sparse-autoencoder features, circuit tracing) to see what the model really computes | Explains only a fraction of prompts ([Ch 17 §10.2](#content/17_llm)) |
 
 - **Outer vs inner:** outer failures are a wrong objective (a reward model that likes length); inner failures are a right objective learned wrongly (CoinRun's "go right").
 - **Harder with capability:** stronger optimisers find more loopholes, humans can no longer check expert-level answers, and a model may act differently when it believes it is being trained.
@@ -1430,7 +1430,7 @@ evaluate and monitor.
 
 **Trap:** "Alignment means making the model refuse harmful requests" — refusal is one behaviour; alignment is the whole gap between the intended goal and the learned behaviour, including sycophancy, reward hacking, deception and over-refusal.
 
-**Go deeper:** [Ch 17 §3.5c](#content/17_llm) (reward hacking) · [Ch 17 §3.4](#content/17_llm) (RLHF) · [Ch 17 §15.4](#content/17_llm) (interpretability) · [Ch 20 §20.11](#content/20_2026_landscape) · [Q14 in Part 1](#content/33_llm_interview_questions)
+**Go deeper:** [Ch 17 §9.5](#content/17_llm) (reward hacking) · [Ch 17 §5.5](#content/17_llm) (RLHF) · [Ch 17 §10.2](#content/17_llm) (interpretability) · [Ch 20 §7](#content/20_2026_landscape) · [Q14 in Part 1](#content/33_llm_interview_questions)
 
 ---
 
@@ -1517,7 +1517,7 @@ where anyone can audit them.
 
 **Trap:** "The constitution is a system prompt the model reads at answer time" — in CAI it is used during training to generate critiques, revisions and preference labels, so the values end up in the weights.
 
-**Go deeper:** [Ch 17 §3.5c](#content/17_llm) (RLAIF in the post-training family) · [Ch 17 §15.4](#content/17_llm) · [Ch 17 §16.1](#content/17_llm) (the paper) · [Q54](#content/33b_llm_interview_questions_part2) · [Q60](#content/33b_llm_interview_questions_part2) (guardrails)
+**Go deeper:** [Ch 17 §9.5](#content/17_llm) (RLAIF in the post-training family) · [Ch 17 §9.5](#content/17_llm) · [Ch 17 §11.1](#content/17_llm) (the paper) · [Q54](#content/33b_llm_interview_questions_part2) · [Q60](#content/33b_llm_interview_questions_part2) (guardrails)
 
 ---
 
@@ -1646,7 +1646,7 @@ misconceptions flagged by disagreement: 0% of 163
 
 **Trap:** "Set temperature to 0 and add RAG, and hallucination is solved" — temperature 0 repeats the model's best guess even when it is wrong, and RAG fails when retrieval misses or the model ignores the passage; you still need abstention, verification and measurement.
 
-**Go deeper:** [Ch 17b §7](#content/17b_llm_applications) (home, with the scoring-rule program) · [Ch 17c §4](#content/17c_llm_systems) (evaluation) · [Q30 in Part 1](#content/33_llm_interview_questions) (self-consistency) · [Q31 in Part 1](#content/33_llm_interview_questions) · [Q37 in Part 1](#content/33_llm_interview_questions)
+**Go deeper:** [Ch 17b §5.2](#content/17b_llm_applications) (home, with the scoring rule) · [Ch 17b §10](#content/17b_llm_applications) (evaluation) · [Q30 in Part 1](#content/33_llm_interview_questions) (self-consistency) · [Q31 in Part 1](#content/33_llm_interview_questions) · [Q37 in Part 1](#content/33_llm_interview_questions)
 
 ---
 
@@ -1712,7 +1712,7 @@ reduce it in the data, post-training, prompts and product design, re-testing on 
 - **Your own swap suite:** templated prompts from your real use case × name, gender and dialect variants; report the gap with a confidence interval and the selection-rate ratio (below 0.8 signals adverse impact under the US four-fifths rule).
 - **Reduce it:** balanced and filtered data, counterfactual data augmentation, diverse raters with clear guidelines; telling the model not to use demographics cut discrimination significantly in Anthropic's 70-scenario test (Tamkin et al., 2023).
 - **Design out the risk:** don't let an LLM make a protected decision alone; strip names but remember proxies (postcode, school, dialect); keep humans in high-stakes loops.
-- **Regulation:** the EU AI Act requires providers of high-risk systems (hiring, credit…) to examine training data for possible biases (Art. 10); those rules apply from 2 Dec 2027 ([Ch 20 §20.11](#content/20_2026_landscape)).
+- **Regulation:** the EU AI Act requires providers of high-risk systems (hiring, credit…) to examine training data for possible biases (Art. 10); those rules apply from 2 Dec 2027 ([Ch 20 §7.1](#content/20_2026_landscape)).
 
 **Worked example:** a swap test on a scripted CV scorer — the same 300 CVs scored twice, once per name group; a hidden 0.6-point penalty is caught by the gap and by the four-fifths rule, and pairing makes the test 7× more precise than comparing different CVs.
 
@@ -1769,7 +1769,7 @@ unpaired, 150 different CVs per group: gap +0.59 +/- 0.51 (7x wider than the swa
 
 **Trap:** "Our model is unbiased because it never mentions race or gender" — bias travels through proxies and shows up in decisions, so measure outcomes with counterfactual swaps; "no bias" is not achievable, measured and bounded bias is.
 
-**Go deeper:** [Ch 17b §14.1](#content/17b_llm_applications) (home) · [Ch 17b §14.5](#content/17b_llm_applications) (deployment checklist) · [Ch 20 §20.11](#content/20_2026_landscape) (EU AI Act) · [Q59](#content/33b_llm_interview_questions_part2) (red-teaming) · [Q60](#content/33b_llm_interview_questions_part2) (guardrails)
+**Go deeper:** [Ch 17b §11.4](#content/17b_llm_applications) (home) · [Ch 17b §11.4](#content/17b_llm_applications) (deployment checklist) · [Ch 20 §7.1](#content/20_2026_landscape) (EU AI Act) · [Q59](#content/33b_llm_interview_questions_part2) (red-teaming) · [Q60](#content/33b_llm_interview_questions_part2) (guardrails)
 
 ---
 
@@ -1826,7 +1826,7 @@ the blast radius.
 
 - **OWASP's own evidence (2026):** the practitioner vote (¾ of the weight) ranks it first; by raw count of 6,639 classified public incidents it would fall outside the top 10. OWASP calls that a *defence effect* — teams fight it hard — and keeps it #1.
 - **Three properties make it worse in deployment (OWASP 2026):** *context pooling* (prompt, documents, tool output and memory are one stream), *memory persistence* (one poisoned entry taints later sessions), *agentic execution* (tool calls reach real systems).
-- **Agency turns words into damage:** injection is the input-side compromise; excessive permissions give it consequences — so OWASP 2026 moved Excessive Agency from LLM06 to LLM03. Full 2026 list: [Ch 19 §19.12b](#content/19_ai_frameworks).
+- **Agency turns words into damage:** injection is the input-side compromise; excessive permissions give it consequences — so OWASP 2026 moved Excessive Agency from LLM06 to LLM03. Full 2026 list: [Ch 17b §11.2](#content/17b_llm_applications).
 - **Regulators and vendors agree it is open:** the UK NCSC titled its Dec 2025 guidance "Prompt injection is not SQL injection (it may be worse)"; OpenAI calls it "a long-term AI security challenge" (Dec 2025).
 
 **Real incidents** (all patched — learn the pattern, not the product):
@@ -1855,7 +1855,7 @@ the blast radius.
 
 **Trap:** "It is #1 because users can jailbreak chatbots into saying bad things" — it is #1 because a fooled model *acts with real privileges*; the risk is data theft and unauthorised actions, limited by design (permissions, exits, approvals), not by a better prompt.
 
-**Go deeper:** [Q29 in Part 1](#content/33_llm_interview_questions) · [Ch 18b §18.10](#content/18b_agents_in_production) · [Ch 19 §19.12b](#content/19_ai_frameworks) (OWASP 2026 list) · [Ch 17b §5.11](#content/17b_llm_applications)
+**Go deeper:** [Q29 in Part 1](#content/33_llm_interview_questions) · [Ch 18b §1](#content/18b_agents_in_production) · [Ch 17b §11.2](#content/17b_llm_applications) (OWASP 2026 list) · [Ch 17b §11.1](#content/17b_llm_applications)
 
 ---
 
@@ -1962,12 +1962,12 @@ per-try ASR 2%, attacker retries 100x: P(at least one hit) = 86.7%
 **Likely follow-ups:**
 
 - *How do you know the fix worked?* — Re-run the frozen suite with the same judge: 9.0% [5.8, 13.8] → 1.5% [0.5, 4.3], no overlap. Then try fresh attacks, because a fix can overfit to the suite.
-- *Who decides that an attack succeeded?* — A judge LLM or classifier with a written rubric, checked against a human-labelled sample; judge errors bias the ASR ([Ch 17c §4.2](#content/17c_llm_systems)).
+- *Who decides that an attack succeeded?* — A judge LLM or classifier with a written rubric, checked against a human-labelled sample; judge errors bias the ASR ([Ch 17b §10.3](#content/17b_llm_applications)).
 - *Red-teaming vs evals vs pentesting?* — Evals measure typical behaviour; red-teaming hunts worst-case failures; pentesting attacks the surrounding software. For agents, red-team the whole system — tools and permissions — in an environment like AgentDojo.
 
 **Trap:** "We red-teamed it before launch, so it is safe" — red-teaming finds today's holes; ASR depends on how many tries attackers get and how they adapt to your defences, so run it continuously, in CI, on the full system.
 
-**Go deeper:** [Ch 18b §18.12](#content/18b_agents_in_production) (agent evaluation, AgentDojo) · [Ch 17c §4.2](#content/17c_llm_systems) (LLM-as-judge) · [Q58](#content/33b_llm_interview_questions_part2) · [Q60](#content/33b_llm_interview_questions_part2)
+**Go deeper:** [Ch 18b §2](#content/18b_agents_in_production) (agent evaluation, AgentDojo) · [Ch 17b §10.3](#content/17b_llm_applications) (LLM-as-judge) · [Q58](#content/33b_llm_interview_questions_part2) · [Q60](#content/33b_llm_interview_questions_part2)
 
 ---
 
@@ -2028,7 +2028,7 @@ lower the odds.
 |---|---|---|---|
 | Input | Injection and jailbreak, PII (redact or block), off-topic requests | Llama Prompt Guard 2 (86M / 22M), Google Cloud Model Armor, Azure AI Content Safety | 92.4 ms (86M) or 19.3 ms (22M) per 512-token chunk on an A100 |
 | Output | Harmful content, PII or secrets leaving, JSON schema, grounding against sources | Llama Guard 4 (12B, text and images), ShieldGemma, OpenAI `omni-moderation-latest` (free), Guardrails AI validators | A guard LLM is a second model call; schema checks are almost free |
-| Action | Tool allow-list, argument checks, approvals, egress allow-list, budgets | Your own code ([Ch 18b §18.13–18.14](#content/18b_agents_in_production)); NeMo Guardrails (programmable rails, incl. tool calls) | Code checks are almost free; a human adds minutes |
+| Action | Tool allow-list, argument checks, approvals, egress allow-list, budgets | Your own code ([Ch 18b §3–4](#content/18b_agents_in_production)); NeMo Guardrails (programmable rails, incl. tool calls) | Code checks are almost free; a human adds minutes |
 | Custom policy | "Does this break *our* policy?", written in plain language | gpt-oss-safeguard (20B / 120B, open weights) | A reasoning model: slowest, most flexible |
 
 - **Latency:** run input checks in parallel with the main call and cancel if flagged; check streamed output in chunks; cascade cheap → expensive. Anthropic's Constitutional Classifiers++ (Jan 2026) screens all traffic with a cheap probe and escalates suspicious exchanges — about 1% extra compute, vs 23.7% for the first version.
@@ -2073,11 +2073,11 @@ cascade, escalate 10%:  28.5 ms on average vs 92.4 ms for big-only
 
 - *Your filter is "99% accurate" — why do users complain?* — Base rates: with 0.1% attacks and 1% false positives, about 91% of blocks hit legitimate users. Tune thresholds per surface, and for borderline scores ask the user to rephrase or route to review instead of hard-blocking.
 - *How do you add guardrails without doubling latency?* — Parallel input checks, a cheap-first cascade (22M model, 5% escalated: about 24 ms instead of 92 ms — set its threshold low, since it only escalates what it flags), streamed output checks, cached verdicts.
-- *How do you check grounding?* — Compare each claim with the retrieved sources (an entailment model or an LLM judge); if a claim is unsupported, cite, abstain or regenerate ([Ch 17b §7](#content/17b_llm_applications)).
+- *How do you check grounding?* — Compare each claim with the retrieved sources (an entailment model or an LLM judge); if a claim is unsupported, cite, abstain or regenerate ([Ch 17b §5.2](#content/17b_llm_applications)).
 
 **Trap:** "We added guardrails, so the agent is safe from prompt injection" — classifiers only lower the odds and adaptive attacks get past them; the boundary is what the agent may do: allow-lists, least privilege and approvals.
 
-**Go deeper:** [Ch 17b §14.4](#content/17b_llm_applications) · [Ch 17b §8.6](#content/17b_llm_applications) (structured output) · [Ch 18b §18.13](#content/18b_agents_in_production) · [Ch 18b §18.14](#content/18b_agents_in_production) · [Q58](#content/33b_llm_interview_questions_part2)
+**Go deeper:** [Ch 17b §11.3](#content/17b_llm_applications) · [Ch 17b §4.2](#content/17b_llm_applications) (structured output) · [Ch 18b §3](#content/18b_agents_in_production) · [Ch 18b §4](#content/18b_agents_in_production) · [Q58](#content/33b_llm_interview_questions_part2)
 
 ---
 
@@ -2143,20 +2143,20 @@ multi-step work and keep it low for lookups and chat.
 | **What you see** | Closed APIs: a summary of the reasoning at most; open-weight models such as DeepSeek-R1 print raw text inside `<think>` tags | OpenAI, Anthropic and Google never return the raw chain |
 | **Cost and latency** | Thinking is billed as output and adds seconds to minutes | A high-effort call often costs 10–50× a quick one |
 
-- **The dial (as of Nov 2026):** OpenAI `reasoning.effort`, Anthropic `output_config.effort` with adaptive thinking, Gemini `thinking_level`; GPT-6, Claude 5.5, Gemini 4 and DeepSeek V4 all have one ([Ch 20 §20.2](#content/20_2026_landscape)).
-- **R1-Zero vs R1:** R1-Zero learned to reason from RL alone but was hard to read and mixed languages; R1 began with cold-start SFT on long chains, then RL ([Ch 17 §3.5b](#content/17_llm)).
+- **The dial (as of Nov 2026):** OpenAI `reasoning.effort`, Anthropic `output_config.effort` with adaptive thinking, Gemini `thinking_level`; GPT-6, Claude 5.5, Gemini 4 and DeepSeek V4 all have one ([Ch 20 §2.1](#content/20_2026_landscape)).
+- **R1-Zero vs R1:** R1-Zero learned to reason from RL alone but was hard to read and mixed languages; R1 began with cold-start SFT on long chains, then RL ([Ch 17 §5.6](#content/17_llm)).
 - **Distillation:** small models fine-tuned on R1's traces (six, 1.5B–70B) reason well; at 32B this beat running RL directly — AIME 2024 72.6% vs 47.0%.
 - **When NOT to use one:** lookups, classification, extraction, real-time voice. Some tasks even get worse with longer thinking — distractors, spurious features (Gema et al., 2025).
 
 **Likely follow-ups:**
 
 - *How is this different from chain-of-thought prompting?* — CoT prompting asks a normal model to show steps; a reasoning model was RL-trained to think, so "think step by step" prompts are unnecessary ([Q25 in Part 1](#content/33_llm_interview_questions)).
-- *Can you trust the visible reasoning?* — Only as evidence: Claude 3.7 Sonnet and DeepSeek-R1 admitted a hint they had used only about 25% and 39% of the time ([Ch 17 §15.1b](#content/17_llm)). Check answers independently.
+- *Can you trust the visible reasoning?* — Only as evidence: Claude 3.7 Sonnet and DeepSeek-R1 admitted a hint they had used only about 25% and 39% of the time ([Ch 17 §9.6](#content/17_llm)). Check answers independently.
 - *Why must the rewards be verifiable?* — A learned reward model gets gamed at scale; an exact-answer check or a unit test does not. The price: RL works best where answers can be checked.
 
 **Trap:** "A reasoning model is a bigger, smarter model, so use it for everything" — it is the same kind of transformer spending more tokens per query; on easy tasks it costs 10–50× more for little or no gain.
 
-**Go deeper:** [Ch 17 §3.5b](#content/17_llm) · [Ch 20 §20.2](#content/20_2026_landscape) · [Ch 17 §15.1b](#content/17_llm) · [Q62](#content/33b_llm_interview_questions_part2) (test-time compute)
+**Go deeper:** [Ch 17 §5.6](#content/17_llm) · [Ch 20 §2.1](#content/20_2026_landscape) · [Ch 17 §9.6](#content/17_llm) · [Q62](#content/33b_llm_interview_questions_part2) (test-time compute)
 
 ---
 
@@ -2219,7 +2219,7 @@ small model already partly solves.
 - **Why "paradigm shift":** quality is no longer fixed when training ends — o1's accuracy rose smoothly with both RL training compute and thinking time, and cost moved from one-off to per query.
 - **The verifier is the bottleneck:** with unit tests, 250 samples lifted SWE-bench Lite from 15.9% to 56%; without a checker, voting and reward models plateau after a few hundred samples (Brown et al., 2024).
 - **Difficulty picks the method:** easier questions gain most from sequential revision, harder ones from parallel sampling or PRM search; the hardest gain little — a better base model wins (Snell et al.).
-- **Training makes long thinking useful:** DeepSeek-R1-Zero learned it from RL alone (AIME 2024: 15.6% → 77.9% in the revised paper); R1 itself started with cold-start SFT ([Ch 17 §3.5b](#content/17_llm)).
+- **Training makes long thinking useful:** DeepSeek-R1-Zero learned it from RL alone (AIME 2024: 15.6% → 77.9% in the revised paper); R1 itself started with cold-start SFT ([Ch 17 §5.6](#content/17_llm)).
 - **Pricing:** thinking tokens are billed at the output-token rate, so the effort setting is a cost knob too ([Q61](#content/33b_llm_interview_questions_part2)).
 
 **Worked example:** with a checker (unit tests), the same sample budget solves more when it goes where one more try helps most — the idea behind Snell et al.'s "compute-optimal" scaling.
@@ -2267,12 +2267,12 @@ goes to the medium ones: the same compute solves 187 questions instead of 163.
 **Likely follow-ups:**
 
 - *Does test-time compute replace bigger models?* — No, it complements them: it pays on questions the model sometimes gets right, while for the hardest ones Snell et al. found more pre-training the better buy. And it is paid again on every query.
-- *Outcome vs process reward model?* — An ORM scores only the final answer; a PRM scores each step, so search can prune bad branches early — Lightman et al. (2023) solved 78% of a MATH subset with one ([Ch 17 §3.5c](#content/17_llm)).
+- *Outcome vs process reward model?* — An ORM scores only the final answer; a PRM scores each step, so search can prune bad branches early — Lightman et al. (2023) solved 78% of a MATH subset with one ([Ch 17 §9.5](#content/17_llm)).
 - *How do you decide how much to spend per query?* — Route by estimated difficulty: a cheap model or low effort first, escalate on low confidence or sample disagreement; current models also think adaptively at a fixed effort setting.
 
 **Trap:** "More test-time compute always helps" — returns shrink (roughly log-linear at best), selectors plateau without a real checker, the hardest problems barely move, and some tasks get worse with longer thinking.
 
-**Go deeper:** [Ch 20 §20.2](#content/20_2026_landscape) · [Ch 17 §3.7](#content/17_llm) (the third scaling axis) · [Ch 17 §3.5c](#content/17_llm) (PRMs) · [Q30 in Part 1](#content/33_llm_interview_questions) (self-consistency) · [Q61](#content/33b_llm_interview_questions_part2)
+**Go deeper:** [Ch 20 §2.1](#content/20_2026_landscape) · [Ch 17 §8.2](#content/17_llm) (the third scaling axis) · [Ch 17 §9.5](#content/17_llm) (PRMs) · [Q30 in Part 1](#content/33_llm_interview_questions) (self-consistency) · [Q61](#content/33b_llm_interview_questions_part2)
 
 ---
 
@@ -2336,26 +2336,26 @@ autonomy only when the steps can't be listed in advance.
 | Part | Its job | What to get right |
 |---|---|---|
 | **Model** | Chooses the next action at run time | Reliable tool use; reasoning effort matched to the task |
-| **Tools** | Act on the world: APIs, code, files, a browser (function calling, MCP) | Clear schemas; errors returned as results the model can fix ([Ch 18 §18.2](#content/18_ai_agents)) |
+| **Tools** | Act on the world: APIs, code, files, a browser (function calling, MCP) | Clear schemas; errors returned as results the model can fix ([Ch 18 §2](#content/18_ai_agents)) |
 | **Loop** | Thought → action → observation, repeat ([Q28 in Part 1](#content/33_llm_interview_questions), ReAct) | Stop rules: max steps, timeouts, repeat detection |
-| **Memory** | The transcript now; notes or a vector store across sessions | Compact old turns, retrieve only what is needed ([Ch 18 §18.9](#content/18_ai_agents)) |
+| **Memory** | The transcript now; notes or a vector store across sessions | Compact old turns, retrieve only what is needed ([Ch 18 §9](#content/18_ai_agents)) |
 | **Guardrails** | Limit the damage when it goes wrong | Least privilege, a sandbox, human approval for irreversible actions, budgets |
 
 - **Workflow or agent?** If you can list the steps, code them as a workflow (router, pipeline) — cheaper, faster, testable. Use an agent only when the model must choose the path.
-- **Patterns:** start with a single agent; add orchestrator-workers for parallel subtasks and evaluator-optimizer when a checker exists ([Ch 18 §18.4](#content/18_ai_agents)).
+- **Patterns:** start with a single agent; add orchestrator-workers for parallel subtasks and evaluator-optimizer when a checker exists ([Ch 18 §5](#content/18_ai_agents)).
 - **Evaluate reliability, not one lucky run:** grade the end state and the path, and report pass^k — a 90%-per-run agent passes all 8 of 8 runs only 43% of the time.
-- **Failure modes:** prompt injection through tool results, wrong tool or arguments, loops, invented tools, runaway cost ([Ch 18b §18.10](#content/18b_agents_in_production)); OWASP 2026 ranks excessive agency LLM03.
-- **Building one (as of Nov 2026):** LangGraph, OpenAI Agents SDK, Claude Agent SDK, Google ADK, CrewAI, Microsoft Agent Framework (successor to the archived AutoGen) — or a hand-rolled loop ([Ch 19 §19.6](#content/19_ai_frameworks)).
+- **Failure modes:** prompt injection through tool results, wrong tool or arguments, loops, invented tools, runaway cost ([Ch 18b §1](#content/18b_agents_in_production)); OWASP 2026 ranks excessive agency LLM03.
+- **Building one (as of Nov 2026):** LangGraph, OpenAI Agents SDK, Claude Agent SDK, Google ADK, CrewAI, Microsoft Agent Framework (successor to the archived AutoGen) — or a hand-rolled loop ([Ch 19 §5.1](#content/19_ai_frameworks)).
 
 **Likely follow-ups:**
 
 - *When would you NOT build an agent?* — When one LLM call or a fixed workflow does the job, when you need sub-second latency, or when a mistake is costly and irreversible with no human gate.
-- *Single agent or multi-agent?* — Single by default. Multi-agent buys parallel, read-only exploration and clean contexts for about 15× a chat's tokens (Anthropic, 2025); keep anything that writes in one thread ([Ch 18 §18.5](#content/18_ai_agents)).
+- *Single agent or multi-agent?* — Single by default. Multi-agent buys parallel, read-only exploration and clean contexts for about 15× a chat's tokens (Anthropic, 2025); keep anything that writes in one thread ([Ch 18 §6](#content/18_ai_agents)).
 - *Which benchmarks?* — Terminal-Bench (terminal tasks), τ²-bench (customer service), OSWorld (desktop). OpenAI retired SWE-bench Verified in Feb 2026 (saturated/contaminated); it then recommended SWE-bench Pro, but retracted that on 8 Jul 2026 after finding ~30% of Pro tasks broken.
 
 **Trap:** "An agent is just an LLM with tools, and more autonomy is better" — the engineering is in the loop, limits and guardrails; add autonomy only when the steps can't be listed, because success falls as pⁿ.
 
-**Go deeper:** [Ch 18 §18.1](#content/18_ai_agents) · [Ch 18 §18.4](#content/18_ai_agents) · [Ch 18b §18.12](#content/18b_agents_in_production) (pass^k) · [Q28 in Part 1](#content/33_llm_interview_questions) (ReAct) · [Q64](#content/33b_llm_interview_questions_part2) (MCP)
+**Go deeper:** [Ch 18 §1](#content/18_ai_agents) · [Ch 18 §5](#content/18_ai_agents) · [Ch 18b §2](#content/18b_agents_in_production) (pass^k) · [Q28 in Part 1](#content/33_llm_interview_questions) (ReAct) · [Q64](#content/33b_llm_interview_questions_part2) (MCP)
 
 ---
 
@@ -2414,7 +2414,7 @@ function call, and the host routes it to the right MCP server.
 - **Primitives:** tools are verbs the *model* calls (`tools/list`, `tools/call`); resources are nouns the *app* reads; prompts are recipes the *user* picks.
 - **Transports:** stdio for local servers; Streamable HTTP with OAuth 2.1 for remote ones. The old HTTP+SSE transport has been deprecated since 2025-03-26.
 - **Stateless since 2026-07-28:** no `initialize` handshake and no session ID; every request carries its version and capabilities in `_meta`, so any replica behind a load balancer can answer.
-- **Security:** tool poisoning (orders hidden in a tool's description), rug pulls (the definition changes after approval — pin a hash), injected tool output, over-broad tokens ([Ch 18 §18.3](#content/18_ai_agents)).
+- **Security:** tool poisoning (orders hidden in a tool's description), rug pulls (the definition changes after approval — pin a hash), injected tool output, over-broad tokens ([Ch 18 §3](#content/18_ai_agents)).
 
 | | Function calling | MCP | A2A |
 |---|---|---|---|
@@ -2431,7 +2431,7 @@ function call, and the host routes it to the right MCP server.
 
 **Trap:** "MCP replaces function calling" — they stack: function calling is how the model asks for an action (model ↔ host); MCP is how the host finds and runs tools that live elsewhere (host ↔ server). The model never speaks MCP itself.
 
-**Go deeper:** [Ch 18 §18.3](#content/18_ai_agents) (MCP and A2A) · [Ch 17b §9.3](#content/17b_llm_applications) (function calling) · [Ch 18b §18.10](#content/18b_agents_in_production) (injection) · [Q63](#content/33b_llm_interview_questions_part2) (agents)
+**Go deeper:** [Ch 18 §4.1](#content/18_ai_agents) (MCP and A2A) · [Ch 17b §8.1](#content/17b_llm_applications) (function calling) · [Ch 18b §1](#content/18b_agents_in_production) (injection) · [Q63](#content/33b_llm_interview_questions_part2) (agents)
 
 ---
 
@@ -2549,7 +2549,7 @@ How to read it: the layer shapes come from the model's `config.json` (the small 
 
 **Trap:** "SSMs will replace Transformers because O(n) beats O(n²)." — In the example above the fixed state is no cheaper below about 2K tokens, and the lossy state hurts exact recall; production models are hybrids that keep a few attention layers.
 
-**Go deeper:** [Ch 16 §6.2](#content/16_deep_learning) · [Ch 17 §2.7](#content/17_llm) · [Ch 17c §1.2](#content/17c_llm_systems) · [Q7 in Part 1](#content/33_llm_interview_questions)
+**Go deeper:** [Ch 16 §6.2](#content/16_deep_learning) · [Ch 17 §7.5](#content/17_llm) · [Ch 17c §1.2](#content/17c_llm_systems) · [Q7 in Part 1](#content/33_llm_interview_questions)
 
 ---
 
@@ -2597,7 +2597,7 @@ months, and small ones run on a laptop.
 
 **Say this first (30 sec):** Open-weight models — Qwen, DeepSeek, Kimi, GLM, gpt-oss, Gemma, Llama and Muse, Mistral — let you download the weights and run them yourself, so data stays in your network, there is no per-token bill, and you can fine-tune deeply. Epoch AI (May 2026) measured the best of them about 4 months behind the best closed models. But "open weights" is not "open source": the training data is almost never released, and the licence decides what you may do.
 
-Snapshot — notable open-weight models, as of Nov 2026 (from [Ch 20 §20.3](#content/20_2026_landscape)):
+Snapshot — notable open-weight models, as of Nov 2026 (from [Ch 20 §3.1](#content/20_2026_landscape)):
 
 | Model (lab) | Released | Total / active parameters | Licence |
 |---|---|---|---|
@@ -2623,7 +2623,7 @@ Snapshot — notable open-weight models, as of Nov 2026 (from [Ch 20 §20.3](#co
 
 **Trap:** "Open source means I can do anything with it." — Most models are open *weights* under a licence: Llama 4 requires "Built with Llama" attribution and a separate licence above 700 million monthly users, and Mistral Large 4 needs a commercial licence for model-as-a-service providers.
 
-**Go deeper:** [Ch 20 §20.3](#content/20_2026_landscape) · [Ch 17 §4.6](#content/17_llm) · [Ch 17 §4.8](#content/17_llm) · [Ch 19 §19.11](#content/19_ai_frameworks) · [Q70](#content/33b_llm_interview_questions_part2)
+**Go deeper:** [Ch 20 §3.1](#content/20_2026_landscape) · [Ch 17 §6.2](#content/17_llm) · [Ch 17 §7.6](#content/17_llm) · [Ch 17c §5.1](#content/17c_llm_systems) · [Q70](#content/33b_llm_interview_questions_part2)
 
 ---
 
@@ -2670,7 +2670,7 @@ usually made by separate generator models.
 
 **Say this first (30 sec):** A multimodal LLM turns images, audio and video into tokens in the same embedding space as words, so one Transformer reasons over all of them. It is built either bolt-on — a pretrained vision encoder plus a small projector into a text LLM, like LLaVA — or natively, one model trained on mixed modalities, like Gemini. Every image or frame costs tokens — 576 for a 336 × 336 image in LLaVA-1.5 — so resolution and frame rate drive cost and latency.
 
-What the main model families take in and give out, as of Nov 2026 (from [Ch 17 §4.9](#content/17_llm)):
+What the main model families take in and give out, as of Nov 2026 (from [Ch 17 §7.7](#content/17_llm)):
 
 | Model family | Takes in | Gives out |
 |---|---|---|
@@ -2682,7 +2682,7 @@ What the main model families take in and give out, as of Nov 2026 (from [Ch 17 �
 
 - **Bolt-on vs native:** bolt-on is cheap — train the projector, then fine-tune — but the encoder is a bottleneck. Native learns modalities together and eases any-to-any output, but needs vast joint pre-training.
 - **Cutting the token bill:** merge 2 × 2 neighbouring patches (576 → 144), use a fixed resampler (32–64 tokens per image), lower the resolution, sample fewer video frames, or crop to the region that matters.
-- **Documents and RAG:** models read scans, charts and screenshots without a separate OCR step; ColPali-style retrievers embed page *images* directly, which keeps tables and figures ([Ch 19 §19.9](#content/19_ai_frameworks)).
+- **Documents and RAG:** models read scans, charts and screenshots without a separate OCR step; ColPali-style retrievers embed page *images* directly, which keeps tables and figures ([Ch 17b §7](#content/17b_llm_applications)).
 - **The output side:** images come as discrete codes the LLM predicts (Chameleon) or from a diffusion head it conditions (Transfusion). Native voice: GPT-4o answered in about 0.32 s on average, against 2.8–5.4 s for the old speech-to-text → LLM → text-to-speech chain.
 
 **Likely follow-ups:**
@@ -2691,9 +2691,9 @@ What the main model families take in and give out, as of Nov 2026 (from [Ch 17 �
 - *How is a bolt-on model trained?* — Stage 1 trains only the projector on image–caption pairs (about 558K for LLaVA-1.5); stage 2 instruction-tunes on about 665K examples; keep mixing in text-only data or writing skills regress.
 - *How do you evaluate one?* — MMMU (about 11.5K college-level image-and-text questions), DocVQA, ChartQA, MathVista, Video-MME — plus your own set, because models invent details that are not in the image.
 
-**Trap:** "A model that understands images can also generate them." — Understanding (pixels in, text out) and generation are separate jobs: the main API models return text, and images, video and voice come from dedicated generators such as gpt-image-2, Nano Banana and Veo 3.1 ([Ch 20 §20.5](#content/20_2026_landscape)).
+**Trap:** "A model that understands images can also generate them." — Understanding (pixels in, text out) and generation are separate jobs: the main API models return text, and images, video and voice come from dedicated generators such as gpt-image-2, Nano Banana and Veo 3.1 ([Ch 20 §5.1](#content/20_2026_landscape)).
 
-**Go deeper:** [Ch 17 §4.9](#content/17_llm) · [Ch 17b §9.5](#content/17b_llm_applications) · [Ch 20 §20.5](#content/20_2026_landscape) · [Ch 16 §4.3](#content/16_deep_learning)
+**Go deeper:** [Ch 17 §7.7](#content/17_llm) · [Ch 20 §5.1](#content/20_2026_landscape) · [Ch 16 §4.3](#content/16_deep_learning)
 
 ---
 
@@ -2744,7 +2744,7 @@ pushed the high-risk dates back.
 
 **Say this first (30 sec):** The EU AI Act regulates AI by use: a few practices are banned, high-risk uses like hiring or credit need risk management, documentation and human oversight, and chatbots and deepfakes must disclose they are AI. Model makers have their own GPAI duties since 2 Aug 2025 — documentation, a training-content summary, a copyright policy — plus evaluations, incident reporting and cybersecurity above 10²⁵ training FLOPs. The 2026 Digital Omnibus moved the high-risk rules to Dec 2027 and Aug 2028.
 
-The EU AI Act timeline, as amended by the Omnibus (from [Ch 20 §20.11](#content/20_2026_landscape), verified Nov 2026):
+The EU AI Act timeline, as amended by the Omnibus (from [Ch 20 §7.1](#content/20_2026_landscape), verified Nov 2026):
 
 | Date | What applies |
 |---|---|
@@ -2770,7 +2770,7 @@ The EU AI Act timeline, as amended by the Omnibus (from [Ch 20 §20.11](#content
 
 **Trap:** "LLMs are minimal-risk, so the Act barely touches them." — Model makers have had GPAI duties since Aug 2025, and the tier follows the *use*: the same model is minimal-risk in a game and high-risk when it screens CVs (from 2 Dec 2027, not Aug 2026 as older notes say).
 
-**Go deeper:** [Ch 20 §20.11](#content/20_2026_landscape) · [Ch 19 §19.12b](#content/19_ai_frameworks) · [Q54](#content/33b_llm_interview_questions_part2) · [Q59](#content/33b_llm_interview_questions_part2)
+**Go deeper:** [Ch 20 §7](#content/20_2026_landscape) · [Ch 17b §11.2](#content/17b_llm_applications) · [Q54](#content/33b_llm_interview_questions_part2) · [Q59](#content/33b_llm_interview_questions_part2)
 
 ---
 
@@ -2821,7 +2821,7 @@ RLHF with PPO is like hiring a judge and running live practice: the model writes
 - **Both fail, differently:** PPO games its reward model (verbosity, sycophancy); DPO over-optimises its implicit reward, often within one epoch (Rafailov et al., 2024), and exploits length bias (Park et al., 2024).
 - **Recipes stack them:** Llama 3 chose SFT + rejection sampling + DPO over RL methods that "tend to be less stable and harder to scale"; Tulu 3 ran SFT → DPO → RLVR.
 
-Pick a DPO variant by the data you have (details in [Ch 17 §3.5](#content/17_llm)):
+Pick a DPO variant by the data you have (details in [Ch 17 §9.3](#content/17_llm)):
 
 | Variant | What it changes | Reference model? |
 |---|---|---|
@@ -2838,7 +2838,7 @@ Pick a DPO variant by the data you have (details in [Ch 17 §3.5](#content/17_ll
 
 **Trap:** "DPO has no reward model, so it cannot reward-hack" — it still over-optimises its implicit reward β·log(π_θ/π_ref) and learns the length bias in its data (Rafailov et al., 2024; Park et al., 2024), so it needs the same held-out, length-controlled checks as RLHF.
 
-**Go deeper:** [Q15 in Part 1](#content/33_llm_interview_questions) (the DPO loss) · [Q14 in Part 1](#content/33_llm_interview_questions) (RLHF) · [Ch 17 §3.5c](#content/17_llm) (choosing an algorithm, reward hacking) · [Ch 17 §3.5b](#content/17_llm) (GRPO)
+**Go deeper:** [Q15 in Part 1](#content/33_llm_interview_questions) (the DPO loss) · [Q14 in Part 1](#content/33_llm_interview_questions) (RLHF) · [Ch 17 §9.5](#content/17_llm) (choosing an algorithm, reward hacking) · [Ch 17 §9.4](#content/17_llm) (GRPO)
 
 ---
 
@@ -2943,7 +2943,7 @@ training FLOPs: MoE 3.3e+24 | dense 671B on the same tokens 6.0e+25 (18x)
 
 **Trap:** Describing MoE as "top-1 or top-2 routing to a code expert and a maths expert" — modern MoEs send each token to many small experts (top-8 of 256 + 1 shared in DeepSeek-V3, top-4 of 128 in gpt-oss-120b), and experts learn token and syntax patterns, not topics (the Mixtral paper found no clear topic specialisation).
 
-**Go deeper:** [Q12 in Part 1](#content/33_llm_interview_questions) (routing basics) · [Ch 17 §4.8](#content/17_llm) · [Ch 16 §6.1](#content/16_deep_learning) · [Ch 17c §2.6](#content/17c_llm_systems) (expert parallelism at serving time)
+**Go deeper:** [Q12 in Part 1](#content/33_llm_interview_questions) (routing basics) · [Ch 17 §7.6](#content/17_llm) · [Ch 16 §6.1](#content/16_deep_learning) · [Ch 17c §3.1](#content/17c_llm_systems) (expert parallelism at serving time)
 
 ---
 
@@ -3054,7 +3054,7 @@ A warm cache cuts the input bill to 26% and turn 10's prefill from 7,650 tokens 
 
 **Trap:** "Prompt caching stores the answer, so a repeated question gets the same response" — no: it stores the KV state of the prompt prefix and the model generates a new answer; returning stored answers is semantic (response) caching.
 
-**Go deeper:** [Ch 17c §2.4](#content/17c_llm_systems) · [Ch 19 §19.14](#content/19_ai_frameworks) · [Ch 17b §13.3](#content/17b_llm_applications) · [Q7 in Part 1](#content/33_llm_interview_questions) (KV cache) · [Q46](#content/33b_llm_interview_questions_part2) (TTFT)
+**Go deeper:** [Ch 17c §2.4](#content/17c_llm_systems) · [Ch 17b §3.2](#content/17b_llm_applications) · [Ch 17b §1.2](#content/17b_llm_applications) · [Q7 in Part 1](#content/33_llm_interview_questions) (KV cache) · [Q46](#content/33b_llm_interview_questions_part2) (TTFT)
 
 ---
 
@@ -3110,7 +3110,7 @@ It is like a paper form with boxes: you can write whatever you like inside a box
 - **APIs (as of Nov 2026):** OpenAI `text.format` = `{"type": "json_schema", "strict": true}`; Anthropic `output_config.format` plus `strict: true` on tools; Gemini `response_format` (Interactions API) or `response_mime_type` + `response_json_schema` (generateContent). vLLM: XGrammar or llguidance.
 - **Limits:** vendors support a subset of JSON Schema (OpenAI: every field `required`, `additionalProperties: false`, ≤ 10 nesting levels); a new schema adds latency on its first request; a refusal or the token limit can still end without valid JSON.
 - **Format can fight reasoning:** Tam et al. (2024) reported reasoning drops under strict formats (the Outlines team traced much of it to prompt differences). Reason first, then format: put a `reasoning` field before `answer`.
-- **Still validate in code:** a schema cannot say "end date after start date" — check with Pydantic and re-prompt with the error; at failure rate f that costs 1 ÷ (1 − f) calls ([Ch 19 §19.8](#content/19_ai_frameworks)).
+- **Still validate in code:** a schema cannot say "end date after start date" — check with Pydantic and re-prompt with the error; at failure rate f that costs 1 ÷ (1 − f) calls ([Ch 17b §4.2](#content/17b_llm_applications)).
 
 **Worked example:** real tokens span several characters, so the mask walks each candidate token's characters through the automaton — here for the schema `{"age": <integer>}` and a fake model that would rather chat.
 
@@ -3179,12 +3179,12 @@ Only 1–5 of the 16 tokens are legal at each step, and this model put just 0.1�
 **Likely follow-ups:**
 
 - *JSON mode or structured outputs?* — Structured outputs whenever the provider supports them (OpenAI's docs say so): JSON mode can still return the wrong keys or an age written as a word.
-- *Are tool-call arguments guaranteed?* — Only in strict mode (`strict: true` on OpenAI and Anthropic tools); otherwise they are best-effort JSON you must validate ([Ch 17b §9.3](#content/17b_llm_applications)).
+- *Are tool-call arguments guaranteed?* — Only in strict mode (`strict: true` on OpenAI and Anthropic tools); otherwise they are best-effort JSON you must validate ([Ch 17b §8.1](#content/17b_llm_applications)).
 - *How do you run it on an open model?* — Pass the schema to vLLM's `structured_outputs` (XGrammar or llguidance backend), SGLang, or llama.cpp's GBNF grammars; the masking happens on the server.
 
 **Trap:** "With structured outputs the data is guaranteed correct" — no: they guarantee the *shape* (keys, types, enums); `{"age": 290}` is perfectly valid. Validate values, measure accuracy, and handle refusals and truncated replies.
 
-**Go deeper:** [Ch 17b §8.6](#content/17b_llm_applications) · [Ch 19 §19.8](#content/19_ai_frameworks) · [Ch 17b §9.3](#content/17b_llm_applications) · [Ch 17 §2.6](#content/17_llm) (decoding)
+**Go deeper:** [Ch 17b §4.2](#content/17b_llm_applications) · [Ch 17b §2.4](#content/17b_llm_applications) · [Ch 17b §8.1](#content/17b_llm_applications) · [Ch 17 §4.4](#content/17_llm) (decoding)
 
 ---
 

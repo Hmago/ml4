@@ -108,7 +108,7 @@ questions and write code, one token at a time.
 
 **Trap:** "The LLM looks answers up in the text it was trained on." — It keeps no searchable copy; it generates likely tokens from patterns stored in its weights, which is why it can hallucinate fluently — ground facts with retrieval (RAG, Q31).
 
-**Go deeper:** [Ch 17 §1.1](#content/17_llm) · [Ch 17 §3.9](#content/17_llm) · [Ch 17 §3.5b](#content/17_llm) · [Ch 20 §20.1–20.2](#content/20_2026_landscape) · [Q61 in Part 2](#content/33b_llm_interview_questions_part2)
+**Go deeper:** [Ch 17 §1.1](#content/17_llm) · [Ch 17 §5.8](#content/17_llm) · [Ch 17 §5.6](#content/17_llm) · [Ch 20 §1.1–2.1](#content/20_2026_landscape) · [Q61 in Part 2](#content/33b_llm_interview_questions_part2)
 
 ---
 
@@ -167,7 +167,7 @@ So it remembers long-range links better and trains far faster on GPUs.
 
 **Trap:** "Transformers are faster because attention is cheap." — Per layer attention costs `O(n²·d)` against an RNN's `O(n·d²)`, so it is cheaper only while n < d; Transformers won because the work is parallel and every token is one hop from every other.
 
-**Go deeper:** [Ch 17 §1.3](#content/17_llm) · [Ch 17 §2.4](#content/17_llm) · [Ch 16 §3.1–3.2](#content/16_deep_learning) · [Ch 16 §6.2](#content/16_deep_learning)
+**Go deeper:** [Ch 17 §1.4](#content/17_llm) · [Ch 17 §3](#content/17_llm) · [Ch 16 §3.1–3.2](#content/16_deep_learning) · [Ch 16 §6.2](#content/16_deep_learning)
 
 ---
 
@@ -277,7 +277,7 @@ d_k  score std  top weight unscaled  top weight scaled
 
 **Trap:** "The √d_k is there to stop overflow." — Overflow is handled by subtracting the row max inside softmax; √d_k keeps the softmax out of its flat, saturated region so gradients keep flowing.
 
-**Go deeper:** [Ch 16 §3.3](#content/16_deep_learning) · [Ch 17 §2.4](#content/17_llm)
+**Go deeper:** [Ch 16 §3.3](#content/16_deep_learning) · [Ch 17 §3](#content/17_llm)
 
 ---
 
@@ -340,7 +340,7 @@ single letters would make every text several times longer.
 
 **Trap:** "One token is one word." — In English a token is about 0.75 words; code, numbers and other languages need more, and every model has its own tokenizer, so always count with that model's tokenizer.
 
-**Go deeper:** [Ch 17 §2.2](#content/17_llm) (BPE in code, special tokens, gotchas, multilingual table) · [Ch 17 §2.3](#content/17_llm)
+**Go deeper:** [Ch 17 §2.2](#content/17_llm) (BPE, special tokens, gotchas, multilingual table) · [Ch 17 §2.3](#content/17_llm)
 
 ---
 
@@ -403,7 +403,7 @@ output while glancing back at its notes.
 
 **Trap:** "A decoder-only model can only continue text, not understand it." — Each position's state depends on everything before it, so the last position summarises the prompt; what a decoder cannot do is look *ahead*, which is why decoder-based embedders add pooling or switch to a bidirectional mask.
 
-**Go deeper:** [Ch 16 §3.5](#content/16_deep_learning) · [Ch 17 §4.7](#content/17_llm)
+**Go deeper:** [Ch 16 §3.5](#content/16_deep_learning) · [Ch 17 §6.1](#content/17_llm)
 
 ---
 
@@ -509,7 +509,7 @@ additive query at 1005, key at 1002 (offset 3): score +1.313
 
 **Trap:** "RoPE extrapolates to any length for free." — Past the training length the slow pairs meet angles they never saw and quality collapses; you need rescaling (PI, NTK, YaRN) plus long-context training. ALiBi is the method designed to extrapolate.
 
-**Go deeper:** [Ch 16 §3.4](#content/16_deep_learning) · [Ch 17 §2.7](#content/17_llm) · Q11 (context window)
+**Go deeper:** [Ch 16 §3.4](#content/16_deep_learning) · [Ch 17 §7.5](#content/17_llm) · Q11 (context window)
 
 ---
 
@@ -619,7 +619,7 @@ Thirty-two users at 4K tokens need as much cache as one user at 128K. The cache 
 
 **Trap:** Saying "the KV cache makes generation O(n) instead of O(n²)" — it removes recomputation of the prefix, but each step's attention still reads all t cached keys; and size the cache with KV heads (8), not query heads (64), or you are off by 8×.
 
-**Go deeper:** [Ch 17c §1.2](#content/17c_llm_systems) · [Ch 17c §2.2](#content/17c_llm_systems) · [Ch 17c §3.2](#content/17c_llm_systems) · [Ch 17 §2.4](#content/17_llm) · [Q43 in Part 2](#content/33b_llm_interview_questions_part2)
+**Go deeper:** [Ch 17c §1.2](#content/17c_llm_systems) · [Ch 17c §2.2](#content/17c_llm_systems) · [Ch 17c §4.2](#content/17c_llm_systems) · [Ch 17 §4.3](#content/17_llm) · [Q43 in Part 2](#content/33b_llm_interview_questions_part2)
 
 ---
 
@@ -674,7 +674,7 @@ Multi-head attention gives the model several pairs of eyes. Each token's vector 
 
 **Trap:** "32 heads means 32× the compute" — heads are slices of d_model, not copies; the cost equals one full-width head. And forgetting W_O: it mixes the heads and restores width d_model for the residual add.
 
-**Go deeper:** [Ch 17 §2.4](#content/17_llm) ("Multiple Attention Heads" and "Multi-Query and Grouped-Query Attention") · [Ch 16 §3.3](#content/16_deep_learning)
+**Go deeper:** [Ch 17 §3.3 and §7.2](#content/17_llm) ("Multiple heads" and "Sharing keys and values") · [Ch 16 §3.3](#content/16_deep_learning)
 
 ---
 
@@ -775,7 +775,7 @@ old rows unchanged after adding a token: True
 
 **Trap:** "The mask only matters at inference" — at inference future tokens do not exist anyway. The mask matters most in training, where the whole sequence is visible and the model could otherwise just copy the next token.
 
-**Go deeper:** [Ch 17 §2.4](#content/17_llm) ("Causal (Masked) Attention vs. Bidirectional Attention") · [Ch 16 §3.5](#content/16_deep_learning) · [Ch 17 §4.7](#content/17_llm)
+**Go deeper:** [Ch 17 §3.5](#content/17_llm) ("The causal mask") · [Ch 16 §3.5](#content/16_deep_learning) · [Ch 17 §6.1](#content/17_llm)
 
 ---
 
@@ -835,7 +835,7 @@ The FFN also holds most of the parameters, and research suggests that much of th
 
 **Trap:** "The FFN mixes information across tokens" — it is position-wise; only attention moves information between tokens. And "2/3 of the parameters" is per block in the classic design: Llama 3 is about 80%, and the whole-model share is lower once the embedding table is counted (Llama 2 7B: 64%).
 
-**Go deeper:** [Ch 17 §2.4](#content/17_llm) ("The Full Transformer Block", "What else changed since 2017") · [Ch 17 §4.8](#content/17_llm)
+**Go deeper:** [Ch 17 §3.6 and §7.1](#content/17_llm) ("The full block", "What changed since 2017") · [Ch 17 §7.6](#content/17_llm)
 
 ---
 
@@ -896,7 +896,7 @@ Why not infinite? Every token is compared with every other token (double the len
 
 **Trap:** "A 1M-token window means the model uses 1M tokens well" — advertised is not effective: RULER found many models degrade well before their limit, so measure on your own task.
 
-**Go deeper:** [Ch 17 §2.7](#content/17_llm) · [Ch 20 §20.9](#content/20_2026_landscape) · [Ch 17c §1.2](#content/17c_llm_systems) · [Q40 and Q51 in Part 2](#content/33b_llm_interview_questions_part2)
+**Go deeper:** [Ch 17 §7.5](#content/17_llm) · [Ch 20 §6.2](#content/20_2026_landscape) · [Ch 17c §1.2](#content/17c_llm_systems) · [Q40 and Q51 in Part 2](#content/33b_llm_interview_questions_part2)
 
 ---
 
@@ -998,7 +998,7 @@ FLOPs follow ACTIVE parameters, memory follows TOTAL (FP8 = 1 byte each):
 
 **Trap:** "MoE makes a model cheap to host because only 37B parameters are used" — MoE cuts compute per token, not memory: all 671B parameters must be loaded, and the KV cache does not shrink either.
 
-**Go deeper:** [Ch 17 §4.8](#content/17_llm) · [Ch 16 §6.1](#content/16_deep_learning) · [Q70 in Part 2](#content/33b_llm_interview_questions_part2)
+**Go deeper:** [Ch 17 §7.6](#content/17_llm) · [Ch 16 §6.1](#content/16_deep_learning) · [Q70 in Part 2](#content/33b_llm_interview_questions_part2)
 
 ---
 
@@ -1058,7 +1058,7 @@ Training an LLM is like training a new employee. **School** (pre-training): read
 
 **Trap:** Saying post-training is where the model "learns things" — knowledge comes from pre-training; SFT, RLHF/DPO and RLVR shape how the model uses it (format, preferences, reliable reasoning).
 
-**Go deeper:** [Ch 17 §3.1](#content/17_llm) · [Ch 17 §3.3](#content/17_llm) · [Ch 17 §3.5b](#content/17_llm) · [Ch 17 §3.5c](#content/17_llm)
+**Go deeper:** [Ch 17 §5.2](#content/17_llm) · [Ch 17 §5.4](#content/17_llm) · [Ch 17 §5.6](#content/17_llm) · [Ch 17 §9.5](#content/17_llm)
 
 ---
 
@@ -1118,7 +1118,7 @@ People find it hard to *write* the perfect answer, but easy to say which of two 
 
 **Trap:** Saying "PPO trains on the human labels" — humans only train the reward model; PPO optimises the frozen reward model's score (minus the KL leash), which is exactly why it can be reward-hacked.
 
-**Go deeper:** [Ch 17 §3.4](#content/17_llm) · [Ch 17 §3.5c](#content/17_llm) (reward hacking) · [Q55 in Part 2](#content/33b_llm_interview_questions_part2)
+**Go deeper:** [Ch 17 §5.5](#content/17_llm) · [Ch 17 §9.5](#content/17_llm) (reward hacking) · [Q55 in Part 2](#content/33b_llm_interview_questions_part2)
 
 ---
 
@@ -1218,7 +1218,7 @@ beta = 0.5: shift +2 -> margin +2.00, loss 0.1269
 
 **Trap:** Saying "DPO needs no reference model" or "GRPO is a newer DPO" — DPO keeps a frozen reference (only SimPO and ORPO drop it), and GRPO is an online RL method, not a preference loss.
 
-**Go deeper:** [Ch 17 §3.5](#content/17_llm) · [Ch 17 §3.5c](#content/17_llm) · [Q69 in Part 2](#content/33b_llm_interview_questions_part2)
+**Go deeper:** [Ch 17 §5.5](#content/17_llm) · [Ch 17 §9.5](#content/17_llm) · [Q69 in Part 2](#content/33b_llm_interview_questions_part2)
 
 ---
 
@@ -1270,7 +1270,7 @@ Think of a brilliant new hire. **Prompting** is handing them written instruction
 
 **Trap:** "We'll fine-tune the model on our documents so it knows our policies" — that is a knowledge problem, so use RAG; fine-tune for behaviour (format, tone, skill).
 
-**Go deeper:** [Ch 17b §9.4](#content/17b_llm_applications) · [Ch 17b §5](#content/17b_llm_applications) (prompting) · [Ch 17b §9.1](#content/17b_llm_applications) (RAG) · Q17 (LoRA), Q18 (forgetting), Q37 (RAG vs fine-tuning)
+**Go deeper:** [Ch 17b §9.1](#content/17b_llm_applications) · [Ch 17b §2](#content/17b_llm_applications) (prompting) · [Ch 17b §7.1](#content/17b_llm_applications) (RAG) · Q17 (LoRA), Q18 (forgetting), Q37 (RAG vs fine-tuning)
 
 ---
 
@@ -1365,7 +1365,7 @@ one 4096x4096 matrix: full 16,777,216 | LoRA r=16 131,072 = 0.78% (128x fewer)
 
 **Trap:** Saying "LoRA makes the model smaller or cheaper to serve" — it cuts *training* memory (no gradients or optimizer state for frozen weights); the full base model is still loaded, and a merged model is exactly the original size.
 
-**Go deeper:** [Ch 17b §9.4](#content/17b_llm_applications) · [Ch 17c §3.3](#content/17c_llm_systems) (multi-LoRA serving) · [Q39 in Part 2](#content/33b_llm_interview_questions_part2) (quantization)
+**Go deeper:** [Ch 17b §9.2](#content/17b_llm_applications) · [Ch 17c §4.3](#content/17c_llm_systems) (multi-LoRA serving) · [Q39 in Part 2](#content/33b_llm_interview_questions_part2) (quantization)
 
 ---
 
@@ -1432,7 +1432,7 @@ maths, code or safety behaviour.
 
 **Trap:** "LoRA can't forget because the base weights are frozen" — the model runs on W + BA, so its behaviour still drifts; LoRA reduces forgetting, it does not remove it.
 
-**Go deeper:** [Ch 17 §3.8](#content/17_llm) · [Ch 17b §9.4](#content/17b_llm_applications)
+**Go deeper:** [Ch 17 §5.7](#content/17_llm) · [Ch 17b §9.1](#content/17b_llm_applications)
 
 ---
 
@@ -1503,7 +1503,7 @@ to *behave* — answer questions, follow instructions, prefer the better answer.
 
 **Trap:** "Fine-tune on our documents so the model learns our facts" — SFT mainly teaches behaviour and format; new facts are learned slowly and raise hallucination, so put them in retrieval (RAG).
 
-**Go deeper:** [Ch 17 §3.1b](#content/17_llm) · [Ch 17 §3.3](#content/17_llm) · [Ch 17 §3.5c](#content/17_llm)
+**Go deeper:** [Ch 17 §8.1](#content/17_llm) · [Ch 17 §5.4](#content/17_llm) · [Ch 17 §9.5](#content/17_llm)
 
 ---
 
@@ -1616,7 +1616,7 @@ training 6ND = 7.2e+23 FLOPs; serving costs 2N per token, so it passes training 
 
 **Trap:** "Chinchilla proved 20 tokens per parameter is optimal, so over-trained models are wasteful" — 20 is optimal only for minimising *training* compute under one fitted law; once inference is counted, smaller models trained on far more tokens are cheaper overall.
 
-**Go deeper:** [Ch 17 §3.7](#content/17_llm) · [Ch 17 §3.9](#content/17_llm) · [Ch 20 §20.2](#content/20_2026_landscape)
+**Go deeper:** [Ch 17 §8.2](#content/17_llm) · [Ch 17 §5.8](#content/17_llm) · [Ch 20 §2.1](#content/20_2026_landscape)
 
 ---
 
@@ -1731,7 +1731,7 @@ loss = 0.5 x CE 0.546 + 0.5 x T^2*KL 1.026 = 0.786
 
 **Trap:** "Distillation copies the teacher's weights into a smaller model" — no: the student has its own architecture and learns only from the teacher's outputs (probabilities or generated text); trimming weights is pruning.
 
-**Go deeper:** [Ch 17c §3.4](#content/17c_llm_systems) · [Ch 17 §3.5b](#content/17_llm) · [Ch 29 §24.9](#content/29_gpus_tpus_infrastructure)
+**Go deeper:** [Ch 17c §4.4](#content/17c_llm_systems) · [Ch 17 §5.6](#content/17_llm) · [Ch 29 §24.9](#content/29_gpus_tpus_infrastructure)
 
 ---
 
@@ -1887,18 +1887,18 @@ would give a brilliant new colleague who knows nothing about your project.
 - **Decompose** a big job into a chain of small prompts (extract → analyse → write); each step is easier to test and fix.
 - **Enforce the format with the API**, not only with words: structured outputs make the model follow a JSON schema ([Q72 in Part 2](#content/33b_llm_interview_questions_part2)).
 - **2026 practice:** pin the model snapshot and re-run your evals when it changes (OpenAI's guide). Reasoning models need less hand-holding — state the goal and success criteria (Q25).
-- **Context engineering** — choosing everything that fills the window (retrieved docs, tool results, memory, history) — is the bigger job for agents ([Ch 18 §18.9](#content/18_ai_agents)).
+- **Context engineering** — choosing everything that fills the window (retrieved docs, tool results, memory, history) — is the bigger job for agents ([Ch 18 §9](#content/18_ai_agents)).
 
 **Likely follow-ups:**
 
 - *Prompting or fine-tuning first?* — Prompting: zero-shot → few-shot → retrieval for facts → fine-tune (often LoRA) only when volume, latency or consistency justify it ([Q16](#content/33_llm_interview_questions)).
 - *How do you know a prompt change helped?* — Run the golden set before and after, 3–5 runs per case because outputs vary, and compare pass rates — never two hand-picked examples.
-- *Can prompts be optimised automatically?* — Yes, if you have an eval set: DSPy's optimisers search instructions and examples to maximise your metric ([Ch 19 §19.4](#content/19_ai_frameworks)).
+- *Can prompts be optimised automatically?* — Yes, if you have an eval set: DSPy's optimisers search instructions and examples to maximise your metric ([Ch 19 §3.2](#content/19_ai_frameworks)).
 - *Is the system prompt a security boundary?* — No. Injected text in user input or documents can override it; defend in layers ([Q29](#content/33_llm_interview_questions)).
 
 **Trap:** "Prompt engineering is magic phrases like 'You are a world-class expert'" — a persona changes tone, not knowledge (personas gave no accuracy gain on 2,410 factual questions, Zheng et al., 2024); clarity, context, examples and evals move quality.
 
-**Go deeper:** [Ch 17b §5.1](#content/17b_llm_applications) · [Ch 17b §5.7](#content/17b_llm_applications) · [Ch 17c §4.3](#content/17c_llm_systems) · [Ch 18 §18.9](#content/18_ai_agents)
+**Go deeper:** [Ch 17b §2.1](#content/17b_llm_applications) · [Ch 17b §2.4](#content/17b_llm_applications) · [Ch 17b §10.2](#content/17b_llm_applications) · [Ch 18 §9](#content/18_ai_agents)
 
 ---
 
@@ -2035,7 +2035,7 @@ Pure similarity picks two negatives and no neutral — a prompt that leans towar
 
 **Trap:** "More examples are always better" — gains flatten after a handful, unbalanced or instruction-contradicting examples hurt, and every example is paid for on every call.
 
-**Go deeper:** [Ch 17b §5.3](#content/17b_llm_applications) · [Ch 17 §3.9](#content/17_llm)
+**Go deeper:** [Ch 17b §2.1](#content/17b_llm_applications) · [Ch 17 §5.8](#content/17_llm)
 
 ---
 
@@ -2096,7 +2096,7 @@ it can read and build on for the next step — scratch paper for the model.
 - **Scale:** in Wei et al.'s tests CoT helped only at about 100B parameters; smaller models wrote fluent but wrong chains. Small models trained on reasoning data now do it well.
 - **Zero-shot CoT** is one added sentence: text-davinci-002 on GSM8K rose from 10.4% to 40.7% (Kojima et al., 2022).
 - **Variants:** self-consistency — sample several chains and majority-vote, +17.9 points on GSM8K ([Q30](#content/33_llm_interview_questions)); ReAct — reasoning interleaved with tool calls ([Q28](#content/33_llm_interview_questions)).
-- **Faithfulness:** the written chain may not be the real cause — Claude 3.7 Sonnet and DeepSeek-R1 admitted a hint they had used only about 25% and 39% of the time ([Ch 17 §15.1b](#content/17_llm)).
+- **Faithfulness:** the written chain may not be the real cause — Claude 3.7 Sonnet and DeepSeek-R1 admitted a hint they had used only about 25% and 39% of the time ([Ch 17 §9.6](#content/17_llm)).
 
 **Likely follow-ups:**
 
@@ -2106,7 +2106,7 @@ it can read and build on for the next step — scratch paper for the model.
 
 **Trap:** "Adding 'Let's think step by step' always helps" — it helps mainly large non-reasoning models on multi-step problems; reasoning models already think, and on easy tasks it only adds tokens.
 
-**Go deeper:** [Ch 17b §5.4](#content/17b_llm_applications) · [Ch 17 §3.9](#content/17_llm) · [Ch 17 §15.1b](#content/17_llm) · [Ch 20 §20.2](#content/20_2026_landscape) · [Q61 in Part 2](#content/33b_llm_interview_questions_part2)
+**Go deeper:** [Ch 17b §2.3](#content/17b_llm_applications) · [Ch 17 §5.8](#content/17_llm) · [Ch 17 §9.6](#content/17_llm) · [Ch 20 §2.1](#content/20_2026_landscape) · [Q61 in Part 2](#content/33b_llm_interview_questions_part2)
 
 ---
 
@@ -2163,7 +2163,7 @@ Remove the cheat sheet, and they're back to normal.
 
 ```python
 # What in-context examples cost at scale: extra input tokens and USD per day, with and without prompt caching
-PRICE_IN = 2.00            # USD per 1M input tokens (a workhorse model's list price, Nov 2026 - Ch 20 §20.1)
+PRICE_IN = 2.00            # USD per 1M input tokens (a workhorse model's list price, Nov 2026 - Ch 20 §1.1)
 CACHED_SHARE = 0.10        # prompt caching bills cached input at about 10% (90% off)
 CALLS_PER_DAY = 1_000_000
 TOKENS_PER_SHOT = 100
@@ -2209,7 +2209,7 @@ At volume, 20 examples cost 4,000 USD a day — caching cuts that tenfold, which
 
 **Trap:** "ICL is free because there is no training" — the examples are input tokens on every call and lengthen prefill; at 1M calls a day, 20 shots cost 2B tokens a day.
 
-**Go deeper:** [Ch 17 §3.9](#content/17_llm) · [Ch 17b §9.4](#content/17b_llm_applications) · [Q16](#content/33_llm_interview_questions) · [Q37](#content/33_llm_interview_questions)
+**Go deeper:** [Ch 17 §5.8](#content/17_llm) · [Ch 17b §9.1](#content/17b_llm_applications) · [Q16](#content/33_llm_interview_questions) · [Q37](#content/33_llm_interview_questions)
 
 ---
 
@@ -2278,17 +2278,17 @@ prompt-cache discount; and it is guidance, not a security boundary.
 - **Write it like a spec:** say what to do *and* what to do instead ("for pricing, link the pricing page"); separate parts with tags; enforce formats with structured outputs.
 - **Assume it leaks:** "repeat everything above" often works — OWASP 2026 calls this LLM08 *Hidden Context Exposure*. No secrets or keys in it; enforce permissions in code.
 - **Keep it cacheable:** stable text first, variable data (date, user name, retrieved documents) last — one changed token invalidates the cached prefix from that point on.
-- **Treat it as code:** version it and re-run a regression test set on every change ([Ch 17c §4](#content/17c_llm_systems)).
+- **Treat it as code:** version it and re-run a regression test set on every change ([Ch 17b §10](#content/17b_llm_applications)).
 
 **Likely follow-ups:**
 
 - *System prompt or fine-tuning?* — Prompt first: it changes instantly and is easy to test. Fine-tune when the prompt grows huge, the format must hold at high volume, or the style is hard to describe (see Q16).
-- *Does "You are a world-class doctor" make answers more accurate?* — No. A persona changes tone and focus, not knowledge (Zheng et al., 2024; [Ch 17b §5.6](#content/17b_llm_applications)).
+- *Does "You are a world-class doctor" make answers more accurate?* — No. A persona changes tone and focus, not knowledge (Zheng et al., 2024; [Ch 17b §2.2](#content/17b_llm_applications)).
 - *How long should it be?* — As short as does the job: it is billed on every call and competes for attention. Move reference material into retrieval (RAG, Q31) and cache the rest.
 
 **Trap:** "The system prompt is hidden and outranks the user, so it keeps data safe" — wrong: it raises the odds the model behaves, but it can leak or be overridden; access control belongs in your code.
 
-**Go deeper:** [Ch 17b §5.5](#content/17b_llm_applications) · [Ch 17c §2.4](#content/17c_llm_systems) · [Q71 in Part 2](#content/33b_llm_interview_questions_part2) (prompt caching) · Q29 below (prompt injection)
+**Go deeper:** [Ch 17b §2.2](#content/17b_llm_applications) · [Ch 17c §2.4](#content/17c_llm_systems) · [Q71 in Part 2](#content/33b_llm_interview_questions_part2) (prompt caching) · Q29 below (prompt injection)
 
 ---
 
@@ -2352,8 +2352,8 @@ loop inside every modern agent; today it runs on native tool calling, not parsed
 - **Why it works:** in the paper's HotpotQA error analysis, hallucination caused 56% of chain-of-thought failures but 0% of ReAct failures.
 - **How it fails:** 47% of ReAct failures were reasoning errors, including repeating the same step, and 23% were unhelpful search results — hence step limits and loop detection.
 - **Mix memory and lookups:** ReAct that falls back to self-consistency when stuck scored 35.1 exact match on HotpotQA, vs 33.4 for CoT-SC and 27.4 for ReAct alone.
-- **2026 practice:** APIs return structured tool calls (schema-checked arguments, parallel calls) and reasoning models think between calls; regex-parsing "Action:" is legacy ([Ch 17b §9.3](#content/17b_llm_applications)).
-- **Cost:** one model call per step, each re-reading a growing transcript — prompt caching and context trimming keep it affordable ([Ch 18 §18.9](#content/18_ai_agents)).
+- **2026 practice:** APIs return structured tool calls (schema-checked arguments, parallel calls) and reasoning models think between calls; regex-parsing "Action:" is legacy ([Ch 17b §8.1](#content/17b_llm_applications)).
+- **Cost:** one model call per step, each re-reading a growing transcript — prompt caching and context trimming keep it affordable ([Ch 18 §9](#content/18_ai_agents)).
 
 **Worked example:** a scripted "LLM" writes Thought/Action text as in the paper; the loop parses it, runs real Python tools, feeds back each Observation, and cuts off a looping model at `max_steps`.
 
@@ -2419,12 +2419,12 @@ assert react(["Thought: Try again. Action: search[Statue of Liberty height]"], m
 **Likely follow-ups:**
 
 - *ReAct vs chain-of-thought?* — CoT reasons only from what the model remembers; ReAct can fetch facts mid-reasoning. For maths that needs no lookups, CoT or a reasoning model is enough.
-- *ReAct vs Plan-and-Execute?* — ReAct picks each step from the latest result; Plan-and-Execute writes the whole plan first and re-plans on failure, which helps long tasks that drift ([Ch 18 §18.4](#content/18_ai_agents)).
+- *ReAct vs Plan-and-Execute?* — ReAct picks each step from the latest result; Plan-and-Execute writes the whole plan first and re-plans on failure, which helps long tasks that drift ([Ch 18 §5](#content/18_ai_agents)).
 - *What if a tool returns malicious text?* — Every observation is untrusted data and can carry a prompt injection (Q29): use least-privilege tools and approval for risky actions.
 
 **Trap:** "In ReAct the model runs the tools" — no: it only emits a request; your code decides whether and how to run it, and that is where validation, permissions and limits live.
 
-**Go deeper:** [Ch 17b §5.8](#content/17b_llm_applications) · [Ch 18 §18.4](#content/18_ai_agents) · [Ch 17b §9.3](#content/17b_llm_applications) · [Q63 in Part 2](#content/33b_llm_interview_questions_part2) (agents)
+**Go deeper:** [Ch 17b §8.2](#content/17b_llm_applications) · [Ch 18 §5](#content/18_ai_agents) · [Ch 17b §8.1](#content/17b_llm_applications) · [Q63 in Part 2](#content/33b_llm_interview_questions_part2) (agents)
 
 ---
 
@@ -2506,7 +2506,7 @@ untrusted content kept separate, and checks on what goes out.
 
 **Trap:** "A stronger system prompt or an input filter fixes prompt injection" — both only lower the odds; the real boundary is what the model is *allowed* to do (permissions, approvals, isolation).
 
-**Go deeper:** [Ch 17b §5.11](#content/17b_llm_applications) · [Ch 18b §18.10](#content/18b_agents_in_production) · [Ch 19 §19.12b](#content/19_ai_frameworks) (OWASP list) · [Q58 in Part 2](#content/33b_llm_interview_questions_part2)
+**Go deeper:** [Ch 17b §11.1](#content/17b_llm_applications) · [Ch 18b §1](#content/18b_agents_in_production) · [Ch 17b §11.2](#content/17b_llm_applications) (OWASP list) · [Q58 in Part 2](#content/33b_llm_interview_questions_part2)
 
 ---
 
@@ -2622,7 +2622,7 @@ p=0.4 shared mistake      40.0%  35.2%  31.7%  24.7%   9.7%
 
 **Trap:** "More samples always help" — only when the right answer is the most common one; if the model shares a mistake, voting makes it more confident in the wrong answer (p = 0.4: one sample 40%, majority of 5 only 31.7%).
 
-**Go deeper:** [Ch 17b §5.9](#content/17b_llm_applications) (ToT program) · [Ch 17b §5.10](#content/17b_llm_applications) (self-consistency) · [Ch 17 §3.5b](#content/17_llm) (reasoning models) · [Q62 in Part 2](#content/33b_llm_interview_questions_part2) (test-time compute)
+**Go deeper:** [Ch 17b §2.3](#content/17b_llm_applications) (Tree of Thoughts) · [Ch 17b §2.3](#content/17b_llm_applications) (self-consistency) · [Ch 17 §5.6](#content/17_llm) (reasoning models) · [Q62 in Part 2](#content/33b_llm_interview_questions_part2) (test-time compute)
 
 ---
 
@@ -2685,7 +2685,7 @@ offline, then per question retrieve ~20 candidates with hybrid search, rerank to
 - **Hybrid retrieval is the default:** BM25 catches exact IDs ("SKU-4417"), vectors catch paraphrases; fuse the two
   lists with reciprocal rank fusion (k = 60), then rerank (Q35).
 - **Long context vs RAG:** a small, static corpus (under ~200K tokens — Anthropic's rule of thumb) fits in the prompt
-  with caching; re-sending a 667K-token manual per question costs ~240× more than 4K retrieved tokens ([Ch 17b §13.3](#content/17b_llm_applications)).
+  with caching; re-sending a 667K-token manual per question costs ~240× more than 4K retrieved tokens ([Ch 17b §1.2](#content/17b_llm_applications)).
 - **Modern variants:** *agentic RAG* (the model decides when and what to retrieve, as a tool call); *GraphRAG* (an
   entity graph plus community summaries for global and multi-hop questions); *contextual retrieval* (Q34).
 - **Evaluate both halves:** retrieval (recall@k, MRR) and generation (faithfulness, answer relevance) — Q36.
@@ -2702,14 +2702,14 @@ offline, then per question retrieve ~20 candidates with hybrid search, rerank to
 - *Retrieval finds the right chunk but the answer is still wrong — why?* — Check its position (lost in the middle),
   conflicting chunks, and whether the prompt demands grounding; measure faithfulness separately from recall.
 - *How do you stop users seeing documents they shouldn't?* — Store access rights as chunk metadata and filter *inside*
-  the search; post-filtering a global top-k can leave a user with zero results ([Ch 19 §19.9](#content/19_ai_frameworks)).
+  the search; post-filtering a global top-k can leave a user with zero results ([Ch 17b §7](#content/17b_llm_applications)).
 - *When is RAG the wrong tool?* — When the model needs a new skill, format or tone (fine-tune), or when the whole corpus
   fits in the window and rarely changes (long context plus prompt caching).
 
 **Trap:** "RAG eliminates hallucinations" — it only reduces them: the model can still ignore or misread the retrieved
 text, and when retrieval misses it may answer confidently anyway, so measure faithfulness and let it say "I don't know".
 
-**Go deeper:** [Ch 17b §9.1](#content/17b_llm_applications) · [Ch 17b §10.5](#content/17b_llm_applications) · [Ch 28 §28.11](#content/28_semantic_search) · [Ch 19 §19.9](#content/19_ai_frameworks)
+**Go deeper:** [Ch 17b §7.1](#content/17b_llm_applications) · [Ch 17b §7.2](#content/17b_llm_applications) · [Ch 28 §28.11](#content/28_semantic_search) · [Ch 17b §7](#content/17b_llm_applications)
 
 ---
 
@@ -2771,7 +2771,7 @@ model-specific, so changing the model means re-embedding everything.
 - **How meaning gets in:** an encoder pools its token vectors (mean, `[CLS]` or last token) into one vector; contrastive
   training on (question, passage) pairs plus mined "hard" negatives shapes the space.
 - **Not a generative model:** one forward pass gives one vector, not text; ~20M–8B parameters, most under 1B. OpenAI's
-  cost 0.02 and 0.13 USD per 1M tokens ([Ch 17b §10.2](#content/17b_llm_applications)).
+  cost 0.02 and 0.13 USD per 1M tokens ([Ch 17b §6.1](#content/17b_llm_applications)).
 - **Shrinking vectors:** storage = N × dims × 4 bytes (10M × 3,072 = 123 GB). Matryoshka-trained models let you keep the
   first 768 numbers (31 GB); Google reports MTEB 67.99 at 768 dims vs 68.17 at 1,536.
 - **Contextual, not static:** word2vec gave "bank" one vector everywhere; a transformer reads the sentence, so "river
@@ -2789,14 +2789,14 @@ model-specific, so changing the model means re-embedding everything.
   antonyms appear in the same contexts. Negation ("not refundable") often barely moves a sentence vector either, so let
   a reranker or the LLM read the actual text.
 - *How do you choose an embedding model?* — Shortlist on MTEB's Retrieval task (not the overall average), check max
-  input length, dimensions and cost, then test the top 2–3 on ~50 labelled queries from your own corpus ([Ch 19 §19.9](#content/19_ai_frameworks)).
+  input length, dimensions and cost, then test the top 2–3 on ~50 labelled queries from your own corpus ([Ch 17b §7](#content/17b_llm_applications)).
 - *Cosine, dot product or Euclidean?* — On unit-length vectors they give the same ranking; cosine is the default (Q38).
 
 **Trap:** Mixing vectors from two embedding models — or two versions, such as gemini-embedding-001 and -2 — in one index,
 or embedding queries with a different model than the documents: each model has its own space, so the similarities are
 meaningless. Store the raw text and the model version, and re-embed the whole corpus when you switch.
 
-**Go deeper:** [Ch 17b §10.1–10.2](#content/17b_llm_applications) · [Ch 17 §2.3](#content/17_llm) · [Ch 28 §28.2](#content/28_semantic_search) · [Ch 16 §4.1](#content/16_deep_learning)
+**Go deeper:** [Ch 17b §6.1–6.1](#content/17b_llm_applications) · [Ch 17 §2.3](#content/17_llm) · [Ch 28 §28.2](#content/28_semantic_search) · [Ch 16 §4.1](#content/16_deep_learning)
 
 ---
 
@@ -2861,7 +2861,7 @@ up a little recall — teams typically target recall@10 above 0.95 — for order
 - **The knob — recall vs latency vs memory:** tune HNSW `ef_search` or IVF `nprobe`; measure recall@10 against brute
   force beside p99 latency (Ch 28's targets: above 0.95, under 50 ms).
 - **Filter inside the search, not after:** post-filtering a global top-20 for a user allowed 3% of the index keeps 0.6
-  results on average ([Ch 19 §19.9](#content/19_ai_frameworks)).
+  results on average ([Ch 17b §7](#content/17b_llm_applications)).
 - **Hybrid search:** vectors plus BM25 or sparse vectors, fused with RRF — built into Weaviate, Qdrant, Milvus, Pinecone
   and Vector Search; with pgvector, add Postgres full-text search.
 - **Updates are the hard part:** deletes are often tombstones cleaned up later, IVF centroids need retraining as data
@@ -2933,7 +2933,7 @@ nprobe 50: recall@10 = 1.00, vectors scanned = 100.0%
 **Trap:** "A vector database returns *the* nearest neighbours" — by default it returns *approximate* ones and silently
 misses some of the true top-k, so measure recall@k against brute force instead of assuming it.
 
-**Go deeper:** [Ch 17b §10.4](#content/17b_llm_applications) · [Ch 28 §28.6](#content/28_semantic_search) · [Ch 19 §19.9](#content/19_ai_frameworks)
+**Go deeper:** [Ch 17b §6.2](#content/17b_llm_applications) · [Ch 28 §28.6](#content/28_semantic_search) · [Ch 17b §7](#content/17b_llm_applications)
 
 ---
 
@@ -3076,7 +3076,7 @@ size 28, overlap 0: 2 chunks, 53 words stored for 53 (+0%), fact intact: False
 averages many topics and matches nothing well, every hit burns prompt tokens, and many embedders silently cut off text
 past their max input.
 
-**Go deeper:** [Ch 28 §28.3](#content/28_semantic_search) · [Ch 17b §10.5](#content/17b_llm_applications) · [Ch 19 §19.9](#content/19_ai_frameworks)
+**Go deeper:** [Ch 28 §28.3](#content/28_semantic_search) · [Ch 17b §7.2](#content/17b_llm_applications) · [Ch 17b §7](#content/17b_llm_applications)
 
 ---
 
@@ -3146,7 +3146,7 @@ contextual hybrid retrieval cut top-20 retrieval failures from 2.9% to 1.9% (5.7
 
 **Trap:** "Add a reranker and retrieval misses go away." It only reorders the N candidates it is given: it can raise recall at the final K, but never above stage 1's recall@N — so measure recall@N first.
 
-**Go deeper:** [Ch 28 §28.8](#content/28_semantic_search) · [Ch 19 §19.9](#content/19_ai_frameworks) · [Ch 17b §10.3](#content/17b_llm_applications)
+**Go deeper:** [Ch 28 §28.8](#content/28_semantic_search) · [Ch 17b §7](#content/17b_llm_applications) · [Ch 17b §6.2](#content/17b_llm_applications)
 
 ---
 
@@ -3210,10 +3210,10 @@ golden set misses.
 | Usefulness | Answer relevancy, correctness | A judge; a reference answer for correctness | Prompt, model, retrieval coverage |
 | Online | Thumbs, citation clicks, "I don't know" rate, cost, latency | Production logs | Turn each failure into a golden case |
 
-- **Golden set:** 50–200 real questions with reference answers and source ids, versioned in git, run on every prompt, model or index change ([Ch 17c §4.3](#content/17c_llm_systems)).
-- **Judges are biased** (position, verbosity, self-preference): calibrate on 100–200 human labels and judge with another model family ([Ch 17c §4.2](#content/17c_llm_systems), [Q50 in Part 2](#content/33b_llm_interview_questions_part2)).
+- **Golden set:** 50–200 real questions with reference answers and source ids, versioned in git, run on every prompt, model or index change ([Ch 17b §10.2](#content/17b_llm_applications)).
+- **Judges are biased** (position, verbosity, self-preference): calibrate on 100–200 human labels and judge with another model family ([Ch 17b §10.3](#content/17b_llm_applications), [Q50 in Part 2](#content/33b_llm_interview_questions_part2)).
 - **Tool names:** Ragas 0.4 ships context precision, context recall, faithfulness and response (answer) relevancy; TruLens calls the same idea the "RAG triad" — context relevance, groundedness, answer relevance.
-- **Online:** judge a random ~1% of live traffic; at 1M requests a day that pins a 90% pass rate to about ±0.6 points ([Ch 19 §19.10](#content/19_ai_frameworks)).
+- **Online:** judge a random ~1% of live traffic; at 1M requests a day that pins a 90% pass rate to about ±0.6 points ([Ch 19 §7.1](#content/19_ai_frameworks)).
 
 **Worked example:** recall@k, precision@3 and MRR for three toy queries, before and after a reranker fixes one ranking.
 ```python
@@ -3274,7 +3274,7 @@ Reading it: MRR = (1 + 1/2 + 1/5) ÷ 3 = 0.567. The reranker lifts MRR to 0.833 
 
 **Trap:** "Just score the final answers." An end-to-end score says something broke, not where — score retrieval and generation separately so you know whether to fix the index or the prompt.
 
-**Go deeper:** [Ch 28 §28.9](#content/28_semantic_search) · [Ch 17c §4.1–4.3](#content/17c_llm_systems) · [Ch 19 §19.10](#content/19_ai_frameworks)
+**Go deeper:** [Ch 28 §28.9](#content/28_semantic_search) · [Ch 17b §10.1–10.2](#content/17b_llm_applications) · [Ch 19 §7.1](#content/19_ai_frameworks)
 
 ---
 
@@ -3335,11 +3335,11 @@ evals show prompting has hit its limit.
 | Cost | Retrieval + a few K tokens per query | Training up front; shorter prompts after | Whole corpus per query (caching helps) |
 | Main risk | Bad retrieval → confident wrong answer | Stale facts, forgetting, more hallucination | Lost in the middle, slow first token |
 
-- **Order of attempts:** prompt → add RAG for facts → fine-tune when volume or consistency justifies it ([Ch 17b §9.2.11](#content/17b_llm_applications)).
+- **Order of attempts:** prompt → add RAG for facts → fine-tune when volume or consistency justifies it ([Ch 17b §8.2.11](#content/17b_llm_applications)).
 - **Evidence:** RAG beat unsupervised fine-tuning at injecting knowledge (Ovadia et al., 2023); new facts taught by fine-tuning are learned slowly and raise hallucination as they are learned (Gekhman et al., Google Research, 2024).
 - **Long context:** 1M-token windows (as of Nov 2026) hold ~1,500 pages; caching cuts cached input 90–97.5%, but each question still re-reads everything and middle facts are recalled worst.
 - **Both at once:** RAFT (UC Berkeley, 2024) fine-tunes on questions plus retrieved documents, including distractors, so the model gets better at using your retrieval.
-- **2026 practice:** fine-tuning mostly means LoRA on open-weight models; OpenAI closed self-serve fine-tuning to new organisations on 7 May 2026 ([Ch 17b §9.4](#content/17b_llm_applications)).
+- **2026 practice:** fine-tuning mostly means LoRA on open-weight models; OpenAI closed self-serve fine-tuning to new organisations on 7 May 2026 ([Ch 17b §9.1](#content/17b_llm_applications)).
 
 **Likely follow-ups:**
 
@@ -3349,7 +3349,7 @@ evals show prompting has hit its limit.
 
 **Trap:** "Fine-tune the model on our documents so it knows them." Fine-tuning shapes behaviour; knowledge belongs in RAG, where it stays fresh, citable and filterable per user.
 
-**Go deeper:** [Ch 17b §9.1](#content/17b_llm_applications) · [Ch 17b §9.4](#content/17b_llm_applications) · [Ch 17b §13.4](#content/17b_llm_applications) · [Q71 in Part 2](#content/33b_llm_interview_questions_part2)
+**Go deeper:** [Ch 17b §7.1](#content/17b_llm_applications) · [Ch 17b §9.1](#content/17b_llm_applications) · [Ch 17b §3.1](#content/17b_llm_applications) · [Q71 in Part 2](#content/33b_llm_interview_questions_part2)
 
 ---
 
@@ -3466,7 +3466,7 @@ Doc B is three times longer, so the raw dot product (3 × 0.5 = 1.5) ranks it ab
 
 **Trap:** "Opposites get a low or negative cosine." Real embeddings put antonyms close (happy vs sad 0.37, well above happy vs table 0.13) because they share contexts; −1 means opposite *direction*, not opposite meaning.
 
-**Go deeper:** [Ch 17b §10.3](#content/17b_llm_applications) · [Ch 17b §10.1](#content/17b_llm_applications) · [Ch 28 §28.2](#content/28_semantic_search)
+**Go deeper:** [Ch 17b §6.2](#content/17b_llm_applications) · [Ch 17b §6.1](#content/17b_llm_applications) · [Ch 28 §28.2](#content/28_semantic_search)
 
 ---
 

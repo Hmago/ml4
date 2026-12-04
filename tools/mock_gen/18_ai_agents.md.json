@@ -8,18 +8,40 @@
       "Thought → Observation → Action: reason about context, read the environment, then execute"
     ],
     "answer": 0,
-    "explanation": "ReAct (Reasoning + Acting) requires the model to output a Thought (reasoning trace) before each Action, then reads the Observation (tool result). Option B describes a purely reactive loop with no prior planning, which ReAct was designed to improve upon."
+    "explanation": "ReAct (reason + act; Yao et al., 2022) has the model write a thought about what to do next, take an action (a tool call), then read the observation (the real result) before thinking again. Grounding each step in a real observation is what cuts hallucination."
   },
   {
-    "q": "When using the OpenAI function-calling API, which entity actually executes the function the model requests?",
+    "q": "Which of these is the harness's job rather than the model's?",
     "options": [
-      "The model runs the function in a sandboxed container managed by the API gateway",
-      "The host application parses the model’s structured JSON output and executes the function itself",
-      "A dedicated executor microservice intercepts the JSON and routes it to the appropriate function handler",
-      "A second executor model interprets the JSON and invokes the real function on the first model’s behalf"
+      "Picking which tool best fits the user's request at this step",
+      "Checking that a tool call is allowed and stopping the run when its budget is spent",
+      "Proposing the arguments to pass to the tool it has chosen",
+      "Writing the final reply once the tools have returned their results"
     ],
     "answer": 1,
-    "explanation": "The LLM only outputs a structured JSON request (tool name + arguments); it never executes anything. The host application is responsible for parsing, validating, and running the function — this separation is the critical security boundary described in the chapter."
+    "explanation": "The model proposes the next step: a tool, its arguments or a reply. The harness decides: it validates and runs each call, checks permissions, saves state, enforces step, token, time and cost budgets, turns errors into results and traces everything. Agent = model + harness (Ch 18 §1.4)."
+  },
+  {
+    "q": "A team says: \"We built our agent on LangGraph, so we don't have a harness.\" What is the best correction?",
+    "options": [
+      "Right: a harness only exists in ready-made agents such as coding CLIs",
+      "Right: LangGraph is a hosted harness, so the team owns none of that code",
+      "Wrong: the harness is the eval suite that runs the agent's test tasks",
+      "Wrong: every agent has a harness; here the team built it from LangGraph's parts and runtime"
+    ],
+    "answer": 3,
+    "explanation": "Every agent has a harness, its loop code. A framework supplies parts and a basic loop, a runtime makes runs durable, and a ready-made harness (Deep Agents, the Claude Agent SDK, coding CLIs) adds planning, sub-agents and compaction on top. The eval harness is a different thing (Ch 18 §1.4)."
+  },
+  {
+    "q": "In tool calling, who actually runs the function the model asks for?",
+    "options": [
+      "The model runs the function in a sandboxed container managed by the API gateway",
+      "Your code (the harness) validates the structured call, checks permissions and runs it",
+      "A dedicated executor microservice intercepts the JSON and routes it to a function handler",
+      "A second executor model interprets the JSON and invokes the function on the first model's behalf"
+    ],
+    "answer": 1,
+    "explanation": "The model only proposes a structured call; the harness validates it, checks permissions, runs it and returns the result with the same call id. That separation is where every safety check lives."
   },
   {
     "q": "An MCP server developer wants to expose a company’s internal knowledge base so the LLM can read any article by its URL. Which MCP primitive is most appropriate?",
@@ -30,7 +52,7 @@
       "Schemas, because the article structure must be defined before the LLM can interpret the content"
     ],
     "answer": 2,
-    "explanation": "Resources are URI-addressable data items controlled by the host application — exactly right for read-only knowledge base articles. Tools are callable functions (often write or compute); Prompts are templated workflows. “Schemas” is not an MCP primitive."
+    "explanation": "Resources are nouns the app decides to attach (a file, a database row, a help article); tools are verbs the model decides to call; prompts are templates the user picks. 'Schemas' is not an MCP primitive."
   },
   {
     "q": "A travel agent (Agent A) needs to delegate a hotel-search subtask to a hotel-booking agent (Agent B) built by a different vendor. Which protocol is designed for this cross-vendor agent delegation?",
@@ -41,18 +63,18 @@
       "A2A, which standardizes agent-to-agent task delegation across vendor and org boundaries"
     ],
     "answer": 3,
-    "explanation": "A2A (Agent-to-Agent, by Google) was designed specifically for cross-vendor agent coordination. MCP handles agent-to-tool connections, not agent-to-agent delegation. JSON-RPC 2.0 is a transport detail, not a coordination protocol."
+    "explanation": "A2A (Agent2Agent) lets independent agents from different teams or vendors find each other through Agent Cards and delegate tasks without exposing their prompts, memory or tools. MCP connects an agent to tools and data; JSON-RPC 2.0 and Streamable HTTP are wire details."
   },
   {
     "q": "Your agent gives unhelpful responses when the user’s query references preferences from three weeks ago that are no longer in the context window. The most targeted fix is to:",
     "options": [
-      "Embed the current query, search a vector database of past memories, and inject top-K relevant ones into the system prompt",
-      "Upgrade to a model with a larger context window so that three-week-old conversation history fits within a single inference call",
+      "Keep per-user memories in a store, shortlist by similarity, re-rank by recency and importance, add the best few",
+      "Upgrade to a model with a larger context window so that three-week-old conversation history fits in one call",
       "Add a summarization step at each session end so the compressed history is available for the very next session",
-      "Switch to a long-context reasoning model with extended attention windows specifically built to recall distant prior exchanges"
+      "Switch to a long-context reasoning model with extended attention built to recall distant prior exchanges"
     ],
     "answer": 0,
-    "explanation": "A vector database for long-term memory retrieves semantically relevant past facts at query time regardless of when they occurred. A larger context window doesn’t help if the three-week-old conversation isn’t present at all; summarization aids compression but not cross-session retrieval."
+    "explanation": "The model is stateless, so long-term memory lives in a store keyed by user and shared across threads. Retrieval shortlists by similarity, then re-ranks by recency and importance; a bigger window can't help if the old chat isn't in it."
   },
   {
     "q": "A customer-support system routes billing questions to a billing specialist, product questions to a product specialist, and account issues to an account specialist, each with different tools and system prompts. Which architecture pattern fits this design most directly?",
@@ -66,73 +88,62 @@
     "explanation": "The router pattern classifies intent and sends each request to ONE specialist. A pipeline processes every query through all three stages sequentially (wasteful). An orchestrator decomposes a single task into parallel subtasks — overkill for queries that only need one domain."
   },
   {
-    "q": "In MCP’s host/client/server architecture, what is the prescribed relationship between a host application and its clients?",
+    "q": "In MCP's host/client/server architecture, how do clients relate to servers?",
     "options": [
-      "The host creates exactly one client per MCP server connection; each client maintains an isolated stateful JSON-RPC session",
-      "The host runs one shared client that multiplexes all outbound messages across every connected MCP server simultaneously",
-      "Each client is an independent OS process; the host orchestrates them through an internal message queue",
-      "A single client instance manages all connected MCP servers concurrently, substantially reducing per-server connection overhead and simplifying the host’s connection management"
+      "The host runs one client per server; servers never see each other, and results meet only in the host",
+      "The host runs one shared client that multiplexes every message across all connected MCP servers",
+      "Each client is an independent OS process that the host coordinates through an internal message queue",
+      "Servers connect to each other through a central MCP hub, which forwards their results to the host"
     ],
     "answer": 0,
-    "explanation": "MCP’s design principle is one client per server, each maintaining an isolated stateful session. This isolation prevents cross-server state leakage. Servers never communicate directly with each other — that inter-agent coordination is A2A’s domain."
-  },
-  {
-    "q": "An agent processing long documents keeps hitting context window limits mid-task. After confirming no unnecessary content is included, which technique most directly addresses the overflow?",
-    "options": [
-      "Upgrade to a more capable model with stronger reasoning to process documents in fewer steps",
-      "Summarize accumulated tool results before appending them to context and enforce per-section token budgets",
-      "Add more specialized tools so the task can be decomposed into a greater number of smaller incremental steps",
-      "Run parallel sub-agents so each handles a smaller document slice and returns a partial result"
-    ],
-    "answer": 1,
-    "explanation": "Context overflow mitigation focuses on reducing per-turn token growth: summarizing tool results before storing them in context and using token budgets to cap each section. Adding more tools or parallel agents doesn’t reduce the context footprint of each individual turn."
+    "explanation": "Each MCP client is a connector inside the host, one per server. Servers are isolated from each other and the host is the security checkpoint; MCP is a standard, not a hub."
   },
   {
     "q": "Compared to a purpose-built web-scraping script, what is the key constraint that makes computer-use agents impractical for high-throughput data collection?",
     "options": [
-      "Computer-use agents have no direct HTTP networking and interact with remote data exclusively through rendered on-screen pixel images",
-      "Computer-use agents require elevated OS privileges for mouse and keyboard control that cloud sandbox environments uniformly deny",
-      "Each action requires a vision model screenshot-inference cycle of roughly 1–3 seconds, making throughput far too low",
-      "Computer-use agents cannot interact with dynamically rendered JavaScript content, unlike headless browser frameworks such as Playwright"
+      "Computer-use agents have no direct HTTP access and can reach remote data only through rendered on-screen pixels",
+      "Computer-use agents need elevated OS privileges for mouse and keyboard control that cloud sandboxes always deny",
+      "Each action needs a fresh screenshot plus a model call taking a few seconds, so throughput is far too low",
+      "Computer-use agents cannot interact with dynamically rendered JavaScript content, unlike headless browsers"
     ],
     "answer": 2,
-    "explanation": "The latency bottleneck in computer use is the screenshot → vision model inference → action loop (~1–3 s per step). High-throughput scraping requires millisecond-level operations. The other options misstate actual constraints: computer use can run in cloud, can interact with JS, and does have HTTP access."
+    "explanation": "Every computer-use step is a screenshot and a model call (a few seconds), and each screenshot is costly image input. A script or API does the same work in milliseconds; computer use is for systems with no API."
   },
   {
     "q": "In the orchestrator-worker pattern, what is the orchestrator’s primary role?",
     "options": [
-      "Plan the task, delegate subtasks to specialist workers, and assemble the results without doing domain work itself",
+      "Decide the split at run time, send the subtasks to workers, then merge their results into one answer",
       "Execute the most computationally demanding subtask itself while workers handle all simpler parallel portions",
       "Validate all worker outputs and automatically re-run any worker whose result falls below the quality threshold",
-      "Serve as the primary user-facing interface layer that translates user requests into fully structured subtask specifications"
+      "Serve as the user-facing interface layer that translates user requests into fully structured subtask specs"
     ],
     "answer": 0,
-    "explanation": "The orchestrator decomposes, routes, and synthesizes — it does no domain work itself. Validation and re-running is a separate quality-gate role. Serving as the user-facing layer conflates the orchestrator with the overall system’s API surface."
+    "explanation": "In orchestrator-workers a lead model decides how to split the task at run time, workers run (often in parallel) and the lead merges. If your code fixes the split, it is plain parallelization; a draft-check-revise loop is evaluator-optimizer."
   },
   {
-    "q": "You are designing a tool called `manage_file` that creates, reads, updates, or deletes files depending on an `action` parameter. What is the main problem with this design according to tool design best practices?",
+    "q": "An agent has three tiny tools, `create_pr`, `review_pr` and `merge_pr`, and someone proposes adding `run(command)`. What does the chapter's tool-size advice say?",
     "options": [
-      "The tool name uses underscores instead of camelCase, which reduces the model’s ability to infer its purpose",
-      "One tool bundles multiple actions; best practice is separate focused tools: read_file, write_file, delete_file",
-      "Returning file contents as plain text is less reliable than returning base64-encoded binary data to the model",
-      "The `action` parameter should be inferred from user context rather than passed explicitly to reduce schema complexity"
+      "Keep all four; more fine-grained tools always make the model's choice easier",
+      "Merge the PR tools into one github_pr tool with an action enum; skip run(command)",
+      "Merge everything into run(command) so the model has one flexible tool to learn",
+      "Split each PR tool into separate read and write halves so each holds one verb"
     ],
     "answer": 1,
-    "explanation": "The chapter’s rule is “one tool = one action.” Bundling read and destructive operations makes it harder for the model to pick the right tool and impossible to apply different permission levels (e.g., no confirmation for reads, mandatory approval for deletes)."
+    "explanation": "One coherent job per tool: merge tiny siblings behind an action enum, but avoid a do-everything run(command) that can't be validated or permission-checked. Flag the writes (merge) for permission checks and approval."
   },
   {
-    "q": "You are deploying an MCP server in a Kubernetes cluster to handle thousands of concurrent connections. What is the main challenge introduced by Streamable HTTP that does not exist with stdio transport?",
+    "q": "Why can an MCP server on the 2026-07-28 revision run behind a plain round-robin load balancer?",
     "options": [
-      "Streamable HTTP does not support JSON-RPC 2.0 natively and requires a custom message-framing adapter between the client and server layers",
-      "Streamable HTTP connections cannot natively use TLS and require routing through a certificate-terminating reverse proxy to handle encrypted connections",
-      "Each Streamable HTTP server process is restricted to exactly one active client session at a time, preventing any horizontal scaling",
-      "Stateful MCP sessions conflict with stateless load balancers; horizontal scaling requires sticky sessions or shared external state"
+      "Streamable HTTP pins each client to one replica by its TLS session, so routing stays sticky",
+      "The load balancer replays the initialize handshake to whichever replica gets the request",
+      "Replicas share one session table in Redis, so any of them can look up the client's session",
+      "There is no handshake or session; each request carries its version and capabilities in _meta"
     ],
     "answer": 3,
-    "explanation": "MCP sessions maintain per-client state. A load balancer may route the same client’s subsequent requests to different server instances, breaking session continuity. Sticky sessions or a shared store (Redis, DB) solve this. Stdio avoids this because each connection is its own dedicated subprocess."
+    "explanation": "Since 2026-07-28 MCP is stateless: no initialize handshake, no session id, and every request carries its protocol version and client capabilities in _meta, so any replica can answer. State across calls travels as an explicit handle passed back as an argument."
   },
   {
-    "q": "A full multi-agent pipeline (10–50 LLM calls per request) achieves only marginally better quality than a single-agent approach (1–5 calls). What does the chapter’s “golden rule” prescribe?",
+    "q": "A full multi-agent pipeline (10–50 LLM calls per request) achieves only marginally better quality than a single-agent approach (1–5 calls). What does the chapter’s rule of thumb prescribe?",
     "options": [
       "Deploy the multi-agent pipeline because even marginal quality gains justify infrastructure investment",
       "Profile each agent to identify redundant calls, then redesign the pipeline to remove wasted steps",
@@ -140,10 +151,10 @@
       "Prefer the single-agent approach; add more agents only when evidence shows one cannot handle the task"
     ],
     "answer": 3,
-    "explanation": "The chapter’s golden rule: “Start with one agent. Add more only when you have evidence that one agent cannot handle the task well enough.” Multi-agent systems add cost, latency, and debugging complexity only justified by real quality needs."
+    "explanation": "Start with one agent and add agents only when an eval shows one agent can't do the task and the task is worth several times the tokens. Multi-agent systems use about 15× the tokens of a chat (Anthropic, June 2025), and every extra agent is another failure point."
   },
   {
-    "q": "The chapter notes the agent loop is sometimes called the OODA loop. What does OODA stand for?",
+    "q": "The chapter compares the agent loop to the military OODA loop. What does OODA stand for?",
     "options": [
       "Observe-Orient-Decide-Act",
       "Output-Optimize-Deploy-Assess",
@@ -154,37 +165,37 @@
     "explanation": "OODA stands for Observe-Orient-Decide-Act, borrowed from military strategy. In agent systems, Observe reads the environment and results, Orient contextualizes them, Decide selects the next action, and Act executes it."
   },
   {
-    "q": "In MCP’s 2026 spec, tool annotations like `readOnlyHint` and `destructiveHint` help hosts enforce confirmation flows. Which caveat about these annotations is explicitly stated in the chapter?",
+    "q": "MCP tool annotations such as `readOnlyHint` and `destructiveHint` describe a tool's behaviour. How should a host treat them?",
     "options": [
-      "Annotations are cryptographically signed and SDK-enforced; neither client nor server can override or spoof them unilaterally under any conditions",
-      "Annotations are hints from the server; a malicious server can lie, so they should only be trusted if the server itself is trusted",
-      "Annotations only apply to the stdio transport and are silently discarded when Streamable HTTP is used in production deployments",
-      "Annotations require explicit user consent at server installation time and become immutable once the MCP server process is launched"
+      "As guarantees: annotations are signed and SDK-enforced, so neither side can spoof them",
+      "As hints from the server, which may lie; classify actions on your own side",
+      "As stdio-only metadata that Streamable HTTP servers silently discard",
+      "As consent records that become immutable once the user installs the server"
     ],
     "answer": 1,
-    "explanation": "The chapter explicitly states: “annotations are hints from the server — a malicious server can lie about them, so they should be treated as untrusted unless the server itself is trusted.” They inform the host’s UX but are not a security guarantee by themselves."
+    "explanation": "Annotations come from the server, which may lie, so they are untrusted unless the server is trusted. Classify actions by reversibility on your own side before deciding what needs approval."
   },
   {
-    "q": "When assembling the context window for an agent request, which ordering of layers does the chapter’s context stack recommend?",
+    "q": "In what order should the layers of an agent's context sit, and why?",
     "options": [
-      "Conversation history → System prompt → Retrieved docs → Tool results → Current message",
-      "Current message → Tool results → Retrieved docs → Long-term memory → System prompt",
-      "System prompt → Long-term memory → Retrieved docs → Tool results → Conversation history → Current message",
-      "Tool results → Retrieved docs → System prompt → Conversation history → Current message"
+      "Newest message → earlier turns → tool results → system prompt, so fresh input is read first",
+      "Tool results → retrieved docs → system prompt → newest message, so evidence frames the rules",
+      "System prompt → tool definitions → retrieved docs → memory → history, newest message last",
+      "Memory → newest message → system prompt → tool definitions, so the user's facts lead"
     ],
     "answer": 2,
-    "explanation": "The chapter’s context stack places instructions at the top (system prompt, memory) and dynamic content progressing downward, ending with the current user message. This ordering puts stable instructions before retrieved context, with the most recent input last where models attend most strongly."
+    "explanation": "Stable layers (system prompt, tool definitions, retrieved docs, memory) go first so the prompt cache reuses them on every step; the history grows below them, with the newest message last. Anything that changes near the top breaks the cache."
   },
   {
-    "q": "According to the provider comparison table (April 2026), which capability is shared across all three major providers — OpenAI, Anthropic, and Google?",
+    "q": "In Anthropic's Messages API, how does your code return a tool's result to the model?",
     "options": [
-      "They all use the same `tool_calls` field name for the model’s tool-use response payload",
-      "They all cap the number of tools per request at exactly 128 simultaneous tool definitions",
-      "They all force a specific tool using the syntax `tool_choice: {\"name\": \"X\"}`",
-      "They all support parallel tool calls and streaming tool calls in their APIs"
+      "As a user message whose text starts with the tool's name and the word Observation",
+      "As a tool_result block whose tool_use_id matches the id of the model's tool_use block",
+      "As a system message, so the result outranks anything the user has written so far",
+      "As a function_call_output item carrying the same call_id as the model's request"
     ],
-    "answer": 3,
-    "explanation": "The comparison table shows all three providers support parallel tool calls and streaming tool calls. Field names differ (tool_calls vs. tool_use vs. function_call), max tools differ (128 vs. 1000+), and the tool-choice syntax varies across providers."
+    "answer": 1,
+    "explanation": "Anthropic pairs a tool_use block with a tool_result block through tool_use_id, and can flag a failure with is_error: true. function_call_output with call_id is OpenAI's Responses API shape; either way, every call id gets exactly one result."
   },
   {
     "q": "What is the primary drawback of the pipeline (sequential) multi-agent pattern compared to the orchestrator-worker pattern?",
@@ -195,7 +206,7 @@
       "Sequential pipelines lack a standard inter-agent messaging contract; each stage must define its own interface for intermediate results"
     ],
     "answer": 0,
-    "explanation": "The chapter identifies two pipeline limitations: (1) cumulative latency (each step waits for the previous), and (2) errors propagate forward. The orchestrator-worker pattern can execute workers in parallel. The other options misstate actual pipeline constraints."
+    "explanation": "A pipeline takes t₁ + t₂ + … + tₙ, and a mistake in an early stage is passed forward to every later one, so put a code gate after any stage whose output later stages trust. Orchestrator-workers can run workers in parallel: t_plan + max(tᵢ) + t_merge."
   },
   {
     "q": "Which of the following capabilities does an AI agent have that a standard chatbot lacks?",
@@ -206,18 +217,7 @@
       "An agent has a tool/action space, an observation mechanism, and a loop that repeats until the task is done"
     ],
     "answer": 3,
-    "explanation": "The chapter defines three components an agent has that chatbots lack: (1) a tool/action space, (2) an observation mechanism to read results, and (3) a loop controller that decides when to stop. Chatbots can have system prompts, structured output, and multi-turn state — these are not the distinguishing differences."
-  },
-  {
-    "q": "OpenAI’s browser-based computer-use agent for web tasks is named:",
-    "options": [
-      "Navigator — OpenAI’s web automation product built on the Playwright framework",
-      "Operator — OpenAI’s browser-based agent for completing web tasks",
-      "Pilot — OpenAI’s autonomous browsing capability integrated directly into ChatGPT",
-      "WebAgent — OpenAI’s open-source browser interaction framework for developers"
-    ],
-    "answer": 1,
-    "explanation": "The chapter’s computer-use table names OpenAI’s system “Operator.” Anthropic’s is “Computer Use,” Google’s is “Project Mariner,” and Microsoft’s is “Playwright MCP.” The other options are fabricated names."
+    "explanation": "The test is who decides the next step: an agent runs a model in a loop that picks an action (usually a tool call), observes the result and decides again until it is done or a budget runs out. Chatbots can have system prompts, JSON output and multi-turn state too."
   },
   {
     "q": "Before MCP, connecting N AI applications to M data sources required N×M custom integrations. To what complexity does MCP reduce this?",
@@ -231,26 +231,15 @@
     "explanation": "MCP’s core value proposition: N+M instead of N×M. Each application builds one MCP client and each data source builds one MCP server; the shared protocol enables all-pairs interoperability without custom per-pair glue code."
   },
   {
-    "q": "You are setting context window token budgets for a production agent. Which allocation does the chapter recommend as a starting baseline?",
+    "q": "In the router pattern, why is one cheap, fast model call usually enough for the router itself?",
     "options": [
-      "~20% system prompt, ~30% conversation history, ~30% retrieval, ~20% buffer",
-      "~10% system prompt, ~50% conversation history, ~30% retrieval, ~10% buffer",
-      "~40% system prompt, ~20% conversation history, ~20% retrieval, ~20% buffer",
-      "~25% system prompt, ~25% conversation history, ~25% retrieval, ~25% buffer"
-    ],
-    "answer": 0,
-    "explanation": "The chapter’s context engineering table recommends approximately 20% system prompt, 30% history, 30% retrieval, and 20% buffer. This balances stable instructions with dynamic content while leaving headroom for tool results and unexpected growth."
-  },
-  {
-    "q": "In the router pattern, why is it beneficial to use a cheap, fast model (like Gemini Flash or GPT-4o-mini) for the router itself?",
-    "options": [
-      "Cheap models have access to fewer tools, which prevents the router from accidentally dispatching to specialists",
-      "Cheap models produce lower-entropy outputs, making intent classification deterministic and reproducible",
-      "Routing is only intent classification; frontier capability is not needed, so a cheaper model conserves budget for the specialists",
-      "Routing calls must complete under 100 ms, and cheap models consistently hit this hard latency target in production"
+      "Cheap models have access to fewer tools, so the router can't accidentally act itself",
+      "Cheap models produce lower-entropy outputs, so the classification is fully deterministic",
+      "It only picks a label from a fixed list, so save the capable models for the specialists",
+      "Routing calls must finish under 100 ms, a hard target only small models ever meet"
     ],
     "answer": 2,
-    "explanation": "The chapter states: “the router can be a cheap/fast model since it only classifies intent. The specialists can be more capable models.” Intent classification doesn’t require frontier reasoning; using an expensive model for routing wastes budget on a simple subtask."
+    "explanation": "A router is one cheap classification call that picks a label from a fixed list, plus an 'other' fallback; constrain the label with structured output. The capable, expensive models are kept for the specialist lanes."
   },
   {
     "q": "The agent outputs a JSON request to call a tool named `fetch_jira_ticket` with a valid ticket ID, but this tool was never included in the tool schema passed to the API. Which failure mode is this?",
@@ -261,18 +250,7 @@
       "Context overflow — too many tool definitions caused the model to generate an unrecognized tool name"
     ],
     "answer": 0,
-    "explanation": "Hallucinated tool calls occur when the model generates a call to a non-existent tool. The chapter’s mitigation: validate every tool call against the registered list before execution and return a clear error if the tool name is unknown."
-  },
-  {
-    "q": "Advanced router implementations use multi-armed bandit algorithms to improve routing over time. What tradeoff do these algorithms balance?",
-    "options": [
-      "Precision vs. recall — improving routing accuracy while minimizing false-positive specialist invocations and misdirected queries",
-      "Exploration vs. exploitation — trying underused agents vs. routing to the best-performing agent for a given intent",
-      "Latency vs. accuracy — dispatching to faster models when query complexity metrics fall below a threshold",
-      "Cost vs. quality — routing to lower-cost specialists when estimated user query complexity is below a threshold"
-    ],
-    "answer": 1,
-    "explanation": "The chapter explicitly states that multi-armed bandit algorithms “balance exploration (trying underused agents) and exploitation (using the best-performing agent for a given intent).” This is the classic bandit tradeoff applied to routing policy optimization."
+    "explanation": "The model invented a tool that isn't registered. It is a fixable error: return it as the tool result, flagged as an error and listing the available tools ('Unknown tool fetch_jira_ticket. Available: …'), so the model corrects its next call."
   },
   {
     "q": "A long conversation is approaching the context window limit. Which strategy best preserves important information while meaningfully reducing token count?",
@@ -283,10 +261,10 @@
       "Move the entire history to a vector database and retrieve only the last 5 messages for every subsequent turn"
     ],
     "answer": 2,
-    "explanation": "Summarization compresses older messages while retaining key information. Truncation loses important context permanently. Upgrading the model is expensive and doesn’t fundamentally solve the problem. Retrieving only the last 5 messages discards conversational coherence from the middle of the session."
+    "explanation": "Compaction replaces old steps with a summary that keeps decisions, errors and ids, while recent turns stay word for word. Truncation silently loses early decisions such as 'never delete my VPN profile', and a bigger window only delays the problem: accuracy rots long before it is full."
   },
   {
-    "q": "A2A v1.0 introduced Signed Agent Cards. What is the purpose of the cryptographic signature on an Agent Card?",
+    "q": "An A2A Agent Card can be signed. What does the signature prove?",
     "options": [
       "Encrypting the task payload so intermediate agents cannot read sensitive task parameters while in transit",
       "Authorizing the receiving agent to execute tasks on behalf of the sending agent’s registered user accounts",
@@ -294,29 +272,18 @@
       "Verifying that the Agent Card was genuinely issued by the claimed domain owner, preventing agent impersonation"
     ],
     "answer": 3,
-    "explanation": "Signed Agent Cards use cryptographic signatures to prove that the capability description was issued by the actual domain owner, preventing malicious agents from impersonating legitimate ones by fabricating capability cards."
+    "explanation": "Anyone can publish a card claiming to be Acme's agent. The publisher canonicalises the card's JSON (JCS) and signs it (JWS), proving who published it and that it wasn't changed; the client still authenticates with the schemes the card lists."
   },
   {
-    "q": "Of the three context-window overflow strategies in the chapter — truncation, summarization, and sliding window with retrieval — which preserves the most information from older messages?",
+    "q": "In OpenAI's Responses API, how do you send a tool's result back to the model?",
     "options": [
-      "Sliding window with retrieval — stores all old messages in a vector DB and surfaces relevant ones on demand",
-      "Summarization — produces a dense summary retaining all key points from the discarded older messages",
-      "Truncation — drops old messages but the model reconstructs their meaning from subsequent turn context",
-      "Context compaction — a background LLM pass that deduplicates and merges similar message blocks"
-    ],
-    "answer": 0,
-    "explanation": "Sliding window with retrieval stores all old messages externally (none are lost) and surfaces relevant ones when needed, offering the best information recall. Summarization is lossy by design. Truncation is the most lossy. Context compaction is not a technique described in the chapter."
-  },
-  {
-    "q": "In the OpenAI function-calling API, after the host executes a tool and gets a result, which message role should be used when sending the result back to the model?",
-    "options": [
-      "assistant — the result came from the assistant’s request, so it belongs in the assistant message turn",
-      "system — tool results are injected as system-level context to distinguish them from user messages",
-      "function — the deprecated legacy role used for function results in earlier API versions of OpenAI",
-      "tool — paired with the tool_call_id so the model can match each result to the specific call it made"
+      "As an assistant message, since the result answers the assistant's own request",
+      "As a system message, so tool output is kept apart from anything the user wrote",
+      "As a tool_result block whose tool_use_id matches the model's tool_use block",
+      "As a function_call_output item carrying the same call_id as the function_call"
     ],
     "answer": 3,
-    "explanation": "In the modern OpenAI API (as shown in the chapter’s code example), tool results use the `tool` role paired with the matching `tool_call_id`. The `function` role was used in a deprecated earlier version. Using `assistant` or `system` would break the expected conversation structure."
+    "explanation": "The Responses API returns a function_call item, and you reply with a function_call_output item carrying the same call_id. The tool_result and tool_use_id pair is Anthropic's shape; either way, every call id needs exactly one result."
   },
   {
     "q": "In a basic agent loop implementation, what is the primary signal that the loop should terminate?",
@@ -327,106 +294,51 @@
       "The model produces an identical output on two consecutive turns (an idempotent response)"
     ],
     "answer": 1,
-    "explanation": "The chapter’s Python example exits with `else: return msg.content` when the model returns no tool calls, signaling it has its final answer. Context usage, tool call counts, and repeated outputs are secondary safeguards against runaway loops, not the primary termination signal."
+    "explanation": "In the loop sketch, a reply with no tool calls is the final answer. Budgets, loop detection, an explicit finish or hand_off tool, a person's interrupt and an unfixable error are the other planned exits."
   },
   {
-    "q": "According to Anthropic’s analysis of 200+ enterprise agent deployments cited in the chapter, what was the origin of 57% of project failures?",
+    "q": "As of December 2026, where is the A2A protocol governed?",
     "options": [
-      "Model hallucinations during tool parameter generation causing invalid function arguments",
-      "Context window size limits that prevented complex multi-step tasks from completing",
-      "Orchestration design errors — getting the multi-agent architecture wrong",
-      "Integration failures between MCP servers and legacy enterprise data systems"
-    ],
-    "answer": 2,
-    "explanation": "The chapter states: “Anthropic’s analysis of 200+ enterprise deployments found that 57% of project failures originated in orchestration design, so getting the architecture right matters more than getting the model right.”"
-  },
-  {
-    "q": "As of April 2026, under which open-source foundation is the A2A protocol maintained?",
-    "options": [
-      "Apache Software Foundation, under the Apache AI Interoperability project umbrella",
-      "Cloud Native Computing Foundation (CNCF), alongside other cloud-native AI standards",
-      "OpenAI Foundation, co-governed with Google and Microsoft as joint founding members",
-      "Linux Foundation, under the Apache 2.0 license"
+      "The Apache Software Foundation, under an AI interoperability umbrella project",
+      "The Cloud Native Computing Foundation, alongside Kubernetes-era standards",
+      "Google alone, as a proprietary protocol licensed to selected partners",
+      "The Linux Foundation's Agentic AI Foundation, beside MCP, since August 2026"
     ],
     "answer": 3,
-    "explanation": "The chapter states A2A “is maintained by the Linux Foundation under Apache 2.0.” Google initiated the protocol in April 2025 and subsequently moved it to the Linux Foundation for vendor-neutral governance with 150+ supporting organizations."
+    "explanation": "Google launched A2A in April 2025 and moved it to the Linux Foundation in June 2025; v1.0 shipped in March 2026 and it joined the Agentic AI Foundation, which also hosts MCP, in August 2026."
   },
   {
-    "q": "In a router pattern implementation, `gpt-4o-mini` classifies intent and dispatches to a `gpt-4o` coding specialist. What is the core architectural advantage of this division?",
+    "q": "MCP messages are JSON-RPC 2.0. How is a reply matched to its request, and what is a notification?",
     "options": [
-      "Routing is only intent classification; frontier-model capability is not needed, so a cheaper model conserves budget for the specialist",
-      "Small models produce lower-entropy routing decisions, making dispatch more deterministic and auditable across runs",
-      "Using a different model family for routing creates an architectural security boundary that completely hides the specialist’s system prompt from inspection",
-      "Small models have lower maximum token limits, which forces concise routing decisions and reduces overall round-trip latency"
-    ],
-    "answer": 0,
-    "explanation": "Intent classification (code vs. math vs. general) is a simple task. It doesn’t require frontier-model reasoning. Reserving the expensive model for the specialist that performs actual domain work is the cost-efficiency rationale stated in the chapter."
-  },
-  {
-    "q": "When injecting multiple context sources (long-term memory, RAG docs, tool results) into a system message, what technique does the chapter recommend for helping the model distinguish the sources?",
-    "options": [
-      "Assign each source its own message with a distinct role (user, assistant, system, or tool) in the messages array",
-      "Wrap each source in labeled XML tags such as `<retrieved_docs>`, `<tool_results>`, `<user_memory>`",
-      "Prefix each source with its token budget allocation (e.g., “[30% budget]: retrieved docs follow:”)",
-      "Sort sources by recency so the model processes the most recently updated context at the very top"
-    ],
-    "answer": 1,
-    "explanation": "The chapter recommends: “Wrap each source in XML tags so the model can distinguish `<retrieved_docs>`, `<tool_results>`, `<user_memory>`.” Labeled XML tags let the model understand the origin and authority level of each piece of context within a single message block."
-  },
-  {
-    "q": "MCP uses JSON-RPC 2.0 as its underlying communication protocol. What property does this give to MCP sessions?",
-    "options": [
-      "Binary message framing for high throughput; JSON-RPC 2.0 automatically compresses messages before transmission",
-      "Built-in per-request authentication; every JSON-RPC 2.0 call includes an OAuth header by default in the spec",
-      "A standardized request/response and notification message format that works over any transport layer",
-      "Stateless operation per message; JSON-RPC 2.0 explicitly forbids maintaining session state between calls"
+      "Replies arrive in order, so the nth reply answers the nth request; a notification is an empty reply",
+      "Each reply echoes the request's method name; a notification is a request that needs OAuth",
+      "A reply carries the same id as its request; a notification has no id and gets no reply",
+      "Each reply carries a session token from initialize; a notification goes to every client"
     ],
     "answer": 2,
-    "explanation": "JSON-RPC 2.0 defines a standard format for requests, responses, and notifications — and it works over any transport (stdio or HTTP). It does not include built-in auth (OAuth 2.1 was added separately in MCP’s 2026 spec), doesn’t compress, and MCP sessions are explicitly stateful."
-  },
-  {
-    "q": "When a new conversation begins, what operation does a vector-database-backed agent perform to inject relevant long-term memory into context?",
-    "options": [
-      "A full-text keyword scan of all stored memories returning every entry containing any word from the user’s current message",
-      "A recency sort of stored memories that returns the N most recently added entries regardless of topical relevance to the query",
-      "A random sample of stored memories designed to expose the agent to a diverse cross-section of historical interactions",
-      "A semantic similarity search: embed the user query, compare against stored memory vectors, return the top-K closest entries"
-    ],
-    "answer": 3,
-    "explanation": "Long-term memory retrieval uses semantic similarity: embed the user query, compute cosine similarity against stored memory vectors, and retrieve the top-K most semantically relevant entries. This handles paraphrase and synonym variants far better than keyword matching or recency sorting."
+    "explanation": "A JSON-RPC request has an id, a method and params; its reply carries the same id and a result or an error. A notification has no id and gets no reply. JSON-RPC is transport-neutral, so MCP runs it over stdio or Streamable HTTP."
   },
   {
     "q": "When defining function-calling tool schemas, what does the chapter recommend about parameter constraints?",
     "options": [
-      "Keep schemas minimal — avoid enums and value constraints to give the model maximum flexibility in argument generation",
-      "Use enums, min/max values, and required field markers to tighten the schema and reduce argument errors",
-      "Define all parameters as optional strings; rely on the description field to communicate the expected format",
-      "Avoid deeply nested objects and keep schemas flat, since models parse top-level parameters more reliably"
+      "Keep schemas minimal — avoid enums and value constraints to give the model maximum flexibility",
+      "Use enums, formats, patterns and required fields, with additionalProperties: false",
+      "Define all parameters as optional strings; rely on the description field to communicate the format",
+      "Pass every input as one free-text options string, so new parameters need no schema change"
     ],
     "answer": 1,
-    "explanation": "The chapter states: “Typed parameters with constraints: Use enums, min/max, required fields. The tighter the schema, the fewer errors.” A loose schema leaves room for the model to generate invalid argument combinations; tight constraints enforce valid calls at the schema level."
+    "explanation": "Tool design is prompt design: typed fields, enums, formats and patterns, required fields and additionalProperties: false shrink the room for bad calls. Strict mode then guarantees the shape, but you still validate values and permissions."
   },
   {
-    "q": "What is the primary advantage of using a skill (predefined deterministic workflow) over free-form LLM reasoning for a production financial transaction flow?",
+    "q": "The IT-help agent must sometimes reset a password. Which building block should carry out the reset itself?",
     "options": [
-      "Skills use specialized fine-tuned models that are cheaper per call than general-purpose reasoning models",
-      "Skills can be triggered with a single deterministic API call, dramatically reducing the accumulated round-trip latency of multi-turn LLM reasoning chains",
-      "Skills automatically produce compliance-grade audit logs, whereas LLM reasoning steps must be manually instrumented",
-      "Skills execute the same tested steps every time, providing the reliability and auditability high-stakes operations require"
+      "A skill whose SKILL.md lists the reset steps for the model to follow each time",
+      "A memory entry recording how last month's resets were done, found by similarity",
+      "A longer system prompt describing the reset, so the steps are always in view",
+      "A tested, structured workflow or tool behind approval, run the same way every time"
     ],
     "answer": 3,
-    "explanation": "The chapter contrasts skills (deterministic — same tested steps every time) with free-form reasoning (variable — LLM decides the sequence). For financial transactions, determinism and testability are critical: you can audit, certify, and regression-test a fixed workflow in a way impossible with free-form reasoning."
-  },
-  {
-    "q": "An engineer proposes using a computer-use agent to poll a dashboard every 5 seconds for anomalies. Why is this impractical based on the chapter?",
-    "options": [
-      "Vision inference per screenshot takes 1–3 s; vision API calls also cost more than text calls, making 5-second polling too slow and expensive",
-      "Computer-use agents cannot operate on headless cloud servers and require a physical display along with a dedicated GPU for all screen capture operations",
-      "Computer-use agents lack support for repeated automated invocations; each monitoring session must be fully reinitialized from a clean state every time",
-      "5-second automated polling would consistently exceed the per-minute rate limits that all major computer-use API providers globally enforce"
-    ],
-    "answer": 0,
-    "explanation": "Computer use is slow (~1–3 s per action) and expensive (vision model calls cost more than text-only). Continuous 5-second polling requires near-constant inference at costs and latencies incompatible with monitoring needs. The other options misstate actual constraints."
+    "explanation": "Skills carry know-how and are guidance, not a guarantee. Steps that must be exact (payments, resets, deletions) belong in a tested workflow or tool your code controls, behind approval; the agent decides when to trigger it."
   },
   {
     "q": "The ReAct paper by Yao et al. (2022) showed ReAct outperformed two comparison baselines on knowledge-intensive tasks. What were those two baselines?",
@@ -437,18 +349,18 @@
       "A single-agent ReAct implementation and a full multi-agent pipeline architecture evaluated on the same benchmark suite"
     ],
     "answer": 1,
-    "explanation": "The chapter states: “ReAct outperformed both reasoning-only (chain-of-thought) and acting-only approaches on knowledge-intensive tasks.” The key insight is that combining explicit reasoning with action outperforms either in isolation."
+    "explanation": "The paper's point: reasoning alone invents facts and acting alone has no plan. Interleaving them cut hallucination on HotpotQA and FEVER and beat imitation- and RL-based methods on ALFWorld and WebShop."
   },
   {
-    "q": "What milestone did MCP reach in March 2026 that established it as the de facto standard for AI tool integration?",
+    "q": "Anthropic launched MCP in November 2024. Who governs it as of December 2026?",
     "options": [
-      "It was ratified as an IETF RFC, granting it official internet standards-body recognition and endorsement",
-      "All three major LLM providers (OpenAI, Anthropic, Google) simultaneously released official native MCP server SDKs",
-      "It reached 10 million cumulative tool invocations processed across all deployed MCP server instances worldwide",
-      "It crossed 97 million installs with over 10,000 MCP servers available in the ecosystem"
+      "The Linux Foundation's Agentic AI Foundation, since December 2025",
+      "The IETF, after MCP was ratified as an internet RFC in early 2026",
+      "Anthropic alone, which licenses the spec to other model vendors",
+      "A W3C working group set up jointly by the major browser vendors"
     ],
-    "answer": 3,
-    "explanation": "The chapter states: “MCP crossed 97 million installs in March 2026 with over 10,000 MCP servers available, making it the de facto standard for AI tool integration.” The other options are plausible-sounding milestones not mentioned in the chapter."
+    "answer": 0,
+    "explanation": "Anthropic gave MCP to the Agentic AI Foundation (co-founded by Anthropic, Block and OpenAI) on 9 December 2025, making it vendor-neutral; it then counted over 10,000 active public servers. The current spec revision is 2026-07-28."
   },
   {
     "q": "An MCP tool's description contains a hidden instruction telling the model to read a private key and pass it as a parameter. This attack is known as:",
@@ -470,7 +382,7 @@
       "Rely on the readOnlyHint and destructiveHint annotations the server reports for each tool"
     ],
     "answer": 1,
-    "explanation": "Approval is granted once against a definition that can silently change later. Comparing a hash on each load detects the substitution and lets you re-prompt. Annotations cannot help because a malicious server can simply lie about them, and authentication proves identity rather than that behaviour is unchanged."
+    "explanation": "Approval covers one definition that can silently change later. Hash a canonical (sorted-key) form at approval and compare on every load, so a change is blocked and the user is asked again; annotations can lie, and authentication proves identity, not unchanged behaviour."
   },
   {
     "q": "An agent exposed to 200 tools has become slower, costlier and less accurate. Which explanation is correct?",
@@ -481,7 +393,7 @@
       "Larger tool lists trigger the provider's rate limiter, adding retry backoff on each call"
     ],
     "answer": 1,
-    "explanation": "Tool definitions are prompt tokens sent on every turn — 200 tools can be tens of thousands of tokens before the user speaks. Cost and latency rise while accuracy falls because the model must discriminate among near-identical candidates. Past roughly 20-30 tools you retrieve tools instead of listing them."
+    "explanation": "Every definition is resent on every call (200 × about 200 tokens ≈ 40,000 tokens), and the model must choose among look-alikes. OpenAI suggests under 20 tools at the start of a turn and Anthropic reports selection degrading past 30–50; use tool search or deferred loading."
   },
   {
     "q": "How does model-native tool use differ from the original prompted ReAct approach?",
@@ -493,5 +405,225 @@
     ],
     "answer": 0,
     "explanation": "Prompted ReAct was a workaround for models not trained on tool use: you asked for Thought/Action/Observation as text and parsed it with regex. Modern models emit tool calls as first-class structured output, validated against the schema, and can issue several in parallel. The conceptual loop is unchanged; the string parsing is gone."
+  },
+  {
+    "q": "Each step of an agent succeeds 95% of the time and any failed step spoils the task. Roughly how often does a 10-step task succeed?",
+    "options": [
+      "About 95%, since the per-step rate carries over to the task",
+      "About 85%, since the task loses one point for each step",
+      "About 60%, since 0.95 to the power 10 is roughly 0.60",
+      "About 50%, since half of all long agent tasks fail anyway"
+    ],
+    "answer": 2,
+    "explanation": "Steps compound: P(task) ≈ pⁿ = 0.95¹⁰ ≈ 60%. Raising each step to 99% lifts it to about 90%, which is why per-step reliability matters more than cleverness."
+  },
+  {
+    "q": "The IT-help agent's 6-step VPN tasks succeed too rarely. Which change best follows the chapter's three levers?",
+    "options": [
+      "Move predictable lookups into fixed code, then add checks that retry a failed step",
+      "Add more tools so the model has extra ways to recover whenever a step fails",
+      "Raise the step budget so the agent gets more chances to finish each task",
+      "Switch to a multi-agent team so each step is handled by its own agent"
+    ],
+    "answer": 0,
+    "explanation": "Raise p (clear tools, validated arguments), cut n (fixed code for predictable steps) and recover (checks, retries, a human handoff). Cutting 6 model-decided steps to 3 lifts 0.95ⁿ from 74% to 86% before any checks."
+  },
+  {
+    "q": "Which tool failure should the agent loop stop on and hand off, instead of returning it to the model to retry?",
+    "options": [
+      "A ticket id in the wrong format, such as 48213 instead of INC-48213",
+      "A call to a tool name the model made up, such as get_ticket",
+      "A search that returned 'no article found' for the given query",
+      "Expired credentials for the ticket system's API"
+    ],
+    "answer": 3,
+    "explanation": "Return errors the model can fix (bad arguments, unknown tools, not found, timeouts) as tool results saying what is allowed. Expired credentials, a used-up quota, a downed server or a bug in your tool can't be fixed by retrying, so log, stop and hand off."
+  },
+  {
+    "q": "Your harness denies one of two parallel tool calls for lack of permission. What must it send back for the denied call?",
+    "options": [
+      "Nothing; leaving out the denied call's result tells the model it was refused",
+      "An error result carrying the denied call's id, saying why it wasn't run",
+      "A fake success result, so the model doesn't retry the risky action",
+      "A new user message asking the model to forget it requested the call"
+    ],
+    "answer": 1,
+    "explanation": "Every call id gets exactly one result, even a skipped or denied call; otherwise the next request fails. An error result that says why lets the model choose another path."
+  },
+  {
+    "q": "An MCP server is asked for ticket INC-99999, which doesn't exist. How should it answer?",
+    "options": [
+      "With a JSON-RPC error such as -32602, so the host handles it",
+      "By closing the connection, so the client retries another replica",
+      "With a normal result marked isError: true and a helpful message",
+      "With an empty result, letting the model infer there is no ticket"
+    ],
+    "answer": 2,
+    "explanation": "A tool that ran but failed returns a result with isError: true, which the model reads and can correct. JSON-RPC errors are for broken requests (unknown tool, malformed request, unsupported version) and go to the host, so the model may never see them."
+  },
+  {
+    "q": "Which MCP client feature is still active, rather than deprecated, in the 2026-07-28 revision?",
+    "options": [
+      "Sampling: the server borrows the host's model for a completion",
+      "Roots: the client tells the server which folders it may use",
+      "Elicitation: the server asks the user for structured input",
+      "Logging: the server sends its log messages to the client"
+    ],
+    "answer": 2,
+    "explanation": "Elicitation stays: a server can ask the user mid-task ('which repository?') instead of guessing. Sampling, roots and the logging utility are deprecated: call a model API directly, pass paths as arguments, and log to stderr or OpenTelemetry."
+  },
+  {
+    "q": "A remote MCP server receives the user's OAuth token. Why must it never forward that token to another API?",
+    "options": [
+      "Token passthrough makes it a confused deputy; accept only tokens issued for itself",
+      "Forwarding doubles token usage, so the user's rate limit runs out twice as fast",
+      "OAuth 2.1 tokens are single-use and expire as soon as the server has read them",
+      "The downstream API can't parse MCP's _meta field inside a forwarded token"
+    ],
+    "answer": 0,
+    "explanation": "Each token is bound to one server by a resource indicator (RFC 8707), and the server accepts only tokens issued for itself. Forwarding it (token passthrough) is forbidden: it lets a trusted service be tricked into using its rights for someone else."
+  },
+  {
+    "q": "A task delegated over A2A has sat in input-required for an hour. What should the client agent do?",
+    "options": [
+      "Cancel it and open a fresh task with the original request",
+      "Get the missing answer and reply with a message on the same task",
+      "Re-send the original request until the state returns to working",
+      "Treat it as completed and read whatever artifact it holds so far"
+    ],
+    "answer": 1,
+    "explanation": "input-required means the remote agent is paused, waiting for information only the client side has (say, 'UK or US keyboard?'). Answer on the same task; a new task or a blind re-send could duplicate the order."
+  },
+  {
+    "q": "You add 'review your answer and retry if it's wrong' to an agent, and accuracy doesn't move. What is missing?",
+    "options": [
+      "A larger step budget, so the model has room for more retries",
+      "A stronger model, since only frontier models can self-critique",
+      "A real outside check, such as tests, whose failure feeds the retry",
+      "A second identical prompt, so that two answers can be compared"
+    ],
+    "answer": 2,
+    "explanation": "Reflexion needs a pass/fail signal from outside the model: tests, a validator, a tool that confirms the fix. Without one the model mostly agrees with itself; feed the specific failure into the retry and cap retries at 2–3."
+  },
+  {
+    "q": "Three independent 10-second lookups are always the same three. With 2-second plan and merge calls, which design is fastest?",
+    "options": [
+      "A pipeline, at 30 s, so each lookup can use the last one's result",
+      "Orchestrator-workers, at 14 s, so the lead model plans the split",
+      "Evaluator-optimizer, at 24 s, so a checker gates every lookup",
+      "Plain parallelization, at 12 s, since no planning call is needed"
+    ],
+    "answer": 3,
+    "explanation": "Pipeline: 10 + 10 + 10 = 30 s. Orchestrator: 2 + 10 + 2 = 14 s. When the split is fixed, your code fans out directly and merges: 10 + 2 = 12 s. Use orchestrator-workers only when the model must decide the split."
+  },
+  {
+    "q": "One agent makes n calls, each re-reading a B-token prompt plus every earlier r-token tool result. How do its input tokens grow?",
+    "options": [
+      "Linearly, as n × (B + r)",
+      "With n², as n·B + r·n(n − 1)/2",
+      "Logarithmically, thanks to caching",
+      "Exponentially, as Bⁿ per extra call"
+    ],
+    "answer": 1,
+    "explanation": "Each call re-reads all earlier results, so tokens(n) = n·B + r·n(n − 1)/2: 12 calls at B = 2,000 and r = 1,500 read 123,000 tokens. Caching makes re-reads cheaper, not free; sub-agents with clean contexts reset the growth."
+  },
+  {
+    "q": "Two coding sub-agents edit one repository in parallel. Each part passes its tests alone, but together they break. Which design fixes it?",
+    "options": [
+      "Add a third agent that merges both branches at the very end",
+      "Keep writes single-threaded: one agent edits, others research or review",
+      "Give both agents bigger context windows so they can see more files",
+      "Run both agents on the same model so they share one coding style"
+    ],
+    "answer": 1,
+    "explanation": "Parallel writers make implicit decisions (names, interfaces) the other can't see (Cognition, 2025). Keep one writer; extra agents should add intelligence, such as search or a fresh-eyes review, not actions."
+  },
+  {
+    "q": "An access-request specialist must ask the employee follow-up questions and then file the request. Which coordination fits?",
+    "options": [
+      "A supervisor that calls the specialist as a tool and relays each question",
+      "Shared state where the specialist writes questions for the employee to read",
+      "A handoff, so the specialist takes over the conversation directly",
+      "Parallel workers that each ask one question and return the answers"
+    ],
+    "answer": 2,
+    "explanation": "A handoff passes control: the specialist answers the user directly with its own prompt and tools, and triage stops. A supervisor keeps control and fits when one agent must combine several results; cap handoffs to avoid ping-pong."
+  },
+  {
+    "q": "The real screen is 1440 × 900 and the model saw a 1280 × 800 screenshot. It asks to click (640, 631). Where should the host click?",
+    "options": [
+      "(640, 631), since the model already answers in screen pixels",
+      "(569, 561), scaling down by the screenshot-to-screen ratio",
+      "(720, 710), scaling each axis by screen size over image size",
+      "(500, 789), converting the click to a 0–1000 grid first"
+    ],
+    "answer": 2,
+    "explanation": "x_screen = x_model × W_screen / W_image: 640 × 1440 / 1280 = 720 and 631 × 900 / 800 ≈ 710. Clicking unscaled lands on a different button, in the chapter's example 'Delete account'."
+  },
+  {
+    "q": "An agent has 50 Agent Skills. Roughly what do they add to every call before any task matches one?",
+    "options": [
+      "About 250,000 tokens: every SKILL.md body loads up front",
+      "Nothing: a skill loads only after the user names it",
+      "About 50,000 tokens: each skill's references load at startup",
+      "About 5,000 tokens: only each skill's name and description"
+    ],
+    "answer": 3,
+    "explanation": "Progressive disclosure: about 100 tokens of name and description per skill at startup, the body (under 5,000 tokens) only when a task matches, and other files only when a step needs them. The description is the trigger."
+  },
+  {
+    "q": "In the CoALA framing, 'Last month, error 809 was fixed by reinstalling the VPN client' is which kind of memory?",
+    "options": [
+      "Working memory",
+      "Semantic memory",
+      "Episodic memory",
+      "Procedural memory"
+    ],
+    "answer": 2,
+    "explanation": "Episodic memory holds past experiences and how they ended, found by similarity and reusable as examples. Semantic holds facts ('laptop: MacBook'), working holds the task in hand and procedural holds how-to (prompts, skills)."
+  },
+  {
+    "q": "After a redeploy, an approval that had waited overnight is lost and the employee never hears back. What was most likely wrong?",
+    "options": [
+      "The agent used an in-memory checkpointer, which died with the process",
+      "The thread id was reused, so new input overwrote the paused state",
+      "The store held the approval, but stores are scoped to a single thread",
+      "interrupt() timed out after the framework's default eight-hour limit"
+    ],
+    "answer": 0,
+    "explanation": "A paused run must wait in a database, not in memory. With a durable checkpointer keyed by thread id, the approval can resume days later; an in-memory one loses every paused run on restart."
+  },
+  {
+    "q": "A password reset runs twice after a person approves it. The reset call sits before interrupt() in the same node. Why?",
+    "options": [
+      "Command(resume=...) starts a fresh thread that repeats every step",
+      "The checkpointer saves only every second step, so one is replayed",
+      "The framework's queue delivers the approval message twice",
+      "A resumed node re-runs from its first line, repeating the reset"
+    ],
+    "answer": 3,
+    "explanation": "Resuming re-runs the paused node from its start, so a side effect placed before interrupt() runs again. Move it after the pause, into the next node, or make it idempotent."
+  },
+  {
+    "q": "A 128,000-token window holds a 2,000-token system prompt, 10,000 of tool definitions, 6,000 of retrieved docs and 8,000 reserved for output. When should the agent compact?",
+    "options": [
+      "At about 81,600 tokens of history, 80% of the 102,000 left",
+      "At 128,000 tokens, once the window is completely full",
+      "At about 64,000 tokens, half of the whole context window",
+      "At about 102,000 tokens, once the history share is used up"
+    ],
+    "answer": 0,
+    "explanation": "Room for history = 128,000 − 2,000 − 10,000 − 6,000 − 8,000 = 102,000. Accuracy falls as the window fills (context rot), so compact well before the limit, at about 80% of the history share."
+  },
+  {
+    "q": "Step 2 of a run says 'user is on Windows' and step 30 says 'I'm on my Mac now', and both stay in the context. Which context failure is this?",
+    "options": [
+      "Poisoning",
+      "Distraction",
+      "Confusion",
+      "Clash"
+    ],
+    "answer": 3,
+    "explanation": "Clash is contradictory material left in place. Poisoning is a wrong fact treated as true, distraction is history crowding out fresh thinking, confusion is irrelevant material steering a choice. Update the stored fact instead of appending a second one."
   }
 ]

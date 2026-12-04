@@ -988,7 +988,7 @@ Both models put the boundary near 6 kg, but with different weights — same form
 
 **Trap:** Saying "discriminative models are always better" — with little data a generative model can win (Ng & Jordan), and only a generative model can sample or flag inputs unlike anything it was trained on; the real difference is what is modelled: P(x, y) versus P(y | x).
 
-**Go deeper:** [Ch 10 §10.6](#content/10_supervised_learning) · [Ch 12 §12.9](#content/12_key_algorithms) · [Ch 11 §11.8](#content/11_unsupervised_learning) · [Ch 16 §5.1](#content/16_deep_learning) · [Ch 17 §2.6](#content/17_llm)
+**Go deeper:** [Ch 10 §10.6](#content/10_supervised_learning) · [Ch 12 §12.9](#content/12_key_algorithms) · [Ch 11 §11.8](#content/11_unsupervised_learning) · [Ch 16 §5.1](#content/16_deep_learning) · [Ch 17 §4.4](#content/17_llm)
 
 ---
 
@@ -1050,7 +1050,7 @@ If you can ride a bicycle, learning a motorcycle does not start from zero: balan
 
 **Trap:** Saying "just fine-tune the whole network at the normal learning rate" — large updates erase the pretrained features you came for; train the new head first, then unfreeze gradually with a small learning rate.
 
-**Go deeper:** [Ch 14 §14.11](#content/14_neural_networks) · [Ch 17 §3.8](#content/17_llm) · [Ch 17b §9.4](#content/17b_llm_applications)
+**Go deeper:** [Ch 14 §14.11](#content/14_neural_networks) · [Ch 17 §5.7](#content/17_llm) · [Ch 17b §9.1](#content/17b_llm_applications)
 
 ---
 
@@ -1520,7 +1520,7 @@ Designing the test means deciding everything **before** it starts: what to measu
 
 **Say this first (30 sec):** An A/B test randomly splits users between the current version and the change, runs both at the same time and compares a pre-chosen metric; randomization is what makes the difference causal. Designing one means fixing everything up front: the hypothesis, one primary metric plus guardrails, the smallest effect worth detecting and the sample size it needs — about 14,100 users per group to see a click-through rate move from 10% to 11% — randomization by user, a run of whole weeks, and the ship rule.
 
-- **Sample size for the example:** 2 × 0.09 × 7.84 / 0.01² ≈ 14,100 per group (≈ 14,750 if each arm uses its own variance, as in Ch 17c §4.4); a 2-point lift needs ≈ 3,500. +1 point on 10% is a 10% *relative* lift — say which you mean.
+- **Sample size for the example:** 2 × 0.09 × 7.84 / 0.01² ≈ 14,100 per group (≈ 14,750 if each arm uses its own variance, as in Ch 17b §10.5); a 2-point lift needs ≈ 3,500. +1 point on 10% is a 10% *relative* lift — say which you mean.
 - **Duration:** users needed ÷ eligible users per day, rounded up to whole weeks so that weekdays and weekends both count.
 - **Analysis:** if treatment shows 11.0% vs 10.0% with 14,100 per group, z ≈ 2.7, p ≈ 0.006, and the 95% CI for the lift is about +0.3 to +1.7 points.
 - **Variance reduction:** CUPED adjusts each user's metric using their own pre-experiment value; at Bing it cut variance by about 50%, like doubling traffic (Deng et al., 2013).
@@ -1541,7 +1541,7 @@ Designing the test means deciding everything **before** it starts: what to measu
 
 **Trap:** "Run it until p drops below 0.05, then stop" — with 10 daily looks that turns a 5% false-positive rate into about 19%; fix the sample size in advance or use a sequential test built for continuous monitoring.
 
-**Go deeper:** [Ch 17c §4.4](#content/17c_llm_systems) (sample-size and peeking simulation) · [Ch 26 — A/B Testing](#content/26_ml_system_design) (SRM, interleaving, long-term holdouts) · [Ch 6 §3.7](#content/06_math_fundamentals) · Q43 (A/B testing at Amazon's scale) in this chapter
+**Go deeper:** [Ch 17b §10.5](#content/17b_llm_applications) (sample size and peeking) · [Ch 26 — A/B Testing](#content/26_ml_system_design) (SRM, interleaving, long-term holdouts) · [Ch 6 §3.7](#content/06_math_fundamentals) · Q43 (A/B testing at Amazon's scale) in this chapter
 
 ---
 
@@ -1753,7 +1753,7 @@ At n = 30 the spread already matches σ/√n, but the tails beyond ± 1.96 SE ar
 
 **Trap:** Saying "the CLT makes the data normal" or "n = 30 is always enough" — only the distribution of the *average* becomes normal, it needs independence and a finite variance, and skewed metrics may need thousands of rows.
 
-**Go deeper:** [Ch 6 §3.5](#content/06_math_fundamentals) · [Ch 13 §13.10](#content/13_model_evaluation) · [Ch 17c §4.4](#content/17c_llm_systems)
+**Go deeper:** [Ch 6 §3.5](#content/06_math_fundamentals) · [Ch 13 §13.10](#content/13_model_evaluation) · [Ch 17b §10.5](#content/17b_llm_applications)
 
 ---
 
@@ -1806,18 +1806,18 @@ The trade-off in numbers — Ch 17c's test of a 60% → 62% success rate, sized 
 
 - **Which is worse depends on cost:** in cancer screening or fraud, a miss (Type II) is expensive, so accept more false alarms; for a risky launch, a false win (Type I) is. For a classifier this is the threshold choice between recall and precision (Q12).
 - **Why 5% and 80%?** Conventions: α = 0.05 goes back to R. A. Fisher; Cohen's 80% power treats a miss as 4× more tolerable than a false alarm (β : α = 0.20 : 0.05). Set them from real costs, not habit.
-- **What secretly inflates Type I:** peeking daily (5.4% → 19.2% false positives in Ch 17c §4.4) and many metrics (20 at α = 0.05 → 1 − 0.95²⁰ = 64% chance of a false win). Fix: one primary metric; Bonferroni (α/m) or Benjamini–Hochberg.
+- **What secretly inflates Type I:** peeking daily (5.4% → 19.2% false positives in Ch 17b §10.5) and many metrics (20 at α = 0.05 → 1 − 0.95²⁰ = 64% chance of a false win). Fix: one primary metric; Bonferroni (α/m) or Benjamini–Hochberg.
 - **Cutting β without raising α:** more users or a longer run, a lower-variance metric (CUPED, paired designs), or accepting a larger minimum detectable effect.
 
 **Likely follow-ups:**
 
 - *Is α the chance that a "significant" result is wrong?* — No: α = P(reject | H₀ true). The share of wins that are false depends on how many ideas really work. Illustrative: if 100 of 1,000 ideas work, 80% power finds 80 and α = 5% adds 45 false wins — 36% of all wins are false (Bayes again, Q18).
-- *How do you choose the sample size?* — Fix α, power and the minimum detectable effect first: n per arm ≈ (z₁₋α/₂ + z₁₋β)² × [p₁(1 − p₁) + p₂(1 − p₂)] ÷ (p₂ − p₁)² = 9,333 for 60% → 62% (Q17, [Ch 17c §4.4](#content/17c_llm_systems)).
+- *How do you choose the sample size?* — Fix α, power and the minimum detectable effect first: n per arm ≈ (z₁₋α/₂ + z₁₋β)² × [p₁(1 − p₁) + p₂(1 − p₂)] ÷ (p₂ − p₁)² = 9,333 for 60% → 62% (Q17, [Ch 17b §10.5](#content/17b_llm_applications)).
 - *"Not significant" — so the change has no effect?* — Not necessarily; an underpowered test misses real effects half the time (50.8% power at half the sessions). Report the confidence interval of the effect (Q22).
 
 **Trap:** Saying "just lower α to be safe" — at a fixed sample size that raises β (power 80% → 59% at α = 0.01); only more data, or a less noisy metric, lowers both error rates.
 
-**Go deeper:** [Ch 6 §3.7](#content/06_math_fundamentals) · [Ch 17c §4.4](#content/17c_llm_systems) · [Ch 13 §13.2](#content/13_model_evaluation)
+**Go deeper:** [Ch 6 §3.7](#content/06_math_fundamentals) · [Ch 17b §10.5](#content/17b_llm_applications) · [Ch 13 §13.2](#content/13_model_evaluation)
 
 ---
 
@@ -2243,7 +2243,7 @@ Attention does this for every word at once: each word scores every other word fo
 
 **Trap:** Saying "in self-attention Q = K = V = the input" — they are three different learned projections of the input (`X·W_Q`, `X·W_K`, `X·W_V`); without them a token could not separately learn what to look for, what to advertise and what to pass on.
 
-**Go deeper:** [Q2, Q3 and Q8 in Ch 33](#content/33_llm_interview_questions) · [Ch 16 §3.3](#content/16_deep_learning) · [Ch 17 §2.4](#content/17_llm) · [Ch 14 §14.10](#content/14_neural_networks)
+**Go deeper:** [Q2, Q3 and Q8 in Ch 33](#content/33_llm_interview_questions) · [Ch 16 §3.3](#content/16_deep_learning) · [Ch 17 §3](#content/17_llm) · [Ch 14 §14.10](#content/14_neural_networks)
 
 ---
 
@@ -2366,7 +2366,7 @@ The first loss is close to 4 × ln 2 = 2.77: at the random start each of the 1 +
 
 **Trap:** Saying word2vec "understands" meaning or that king − man + woman equals queen exactly — it learns co-occurrence statistics; the analogy is a nearest-neighbour result with the three input words excluded, it holds only for some relations, and the same arithmetic surfaces social biases learned from the text.
 
-**Go deeper:** [Ch 17 §2.3](#content/17_llm) · [Q32 in Ch 33](#content/33_llm_interview_questions) · [Ch 17b §10.1](#content/17b_llm_applications) · [Ch 16 §4.1](#content/16_deep_learning)
+**Go deeper:** [Ch 17 §2.3](#content/17_llm) · [Q32 in Ch 33](#content/33_llm_interview_questions) · [Ch 17b §6.1](#content/17b_llm_applications) · [Ch 16 §4.1](#content/16_deep_learning)
 
 ---
 
@@ -2650,11 +2650,11 @@ People find it hard to *write* the perfect answer but easy to say which of two a
 
 - *RLHF or DPO?* — DPO optimises the same KL-regularised objective directly on preference pairs: no reward model, no sampling, two models instead of four. PPO stays online, learning from its own current mistakes ([Q15 in Ch 33](#content/33_llm_interview_questions)).
 - *How do you detect reward hacking?* — Reward keeps climbing while the KL grows, answers get longer and held-out human evaluations stall; respond with a larger β, early stopping, length control or reward-model ensembles.
-- *What does a 2026 post-training pipeline look like?* — SFT, then a preference step (DPO or PPO-RLHF), then RL with verifiable rewards (GRPO/RLVR) for maths and code, often with AI feedback for scale ([Ch 17 §3.5c](#content/17_llm)).
+- *What does a 2026 post-training pipeline look like?* — SFT, then a preference step (DPO or PPO-RLHF), then RL with verifiable rewards (GRPO/RLVR) for maths and code, often with AI feedback for scale ([Ch 17 §9.5](#content/17_llm)).
 
 **Trap:** Saying "RLHF = PPO" — RLHF is the whole human-feedback → reward → policy recipe; PPO is just one optimiser for its last step (Llama 3 used DPO instead), and humans train only the reward model, which is exactly why the policy can game it.
 
-**Go deeper:** [Q14 in Ch 33](#content/33_llm_interview_questions) (full answer) · [Ch 17 §3.4](#content/17_llm) · [Ch 17 §3.5c](#content/17_llm) · [Q54 in Part 2](#content/33b_llm_interview_questions_part2) (alignment) · Q48 (AI safety)
+**Go deeper:** [Q14 in Ch 33](#content/33_llm_interview_questions) (full answer) · [Ch 17 §5.5](#content/17_llm) · [Ch 17 §9.5](#content/17_llm) · [Q54 in Part 2](#content/33b_llm_interview_questions_part2) (alignment) · Q48 (AI safety)
 
 ---
 
@@ -3080,7 +3080,7 @@ The hardest part isn't building the model — it's keeping it right. A model nev
 - **Skew is the #1 cause of "great offline, bad live":** compute features through one shared definition (a feature store) and still monitor them.
 - **Shadow vs canary vs A/B:** shadow tests correctness with zero user risk; a canary catches crashes and latency on real users; only an A/B test measures business impact.
 - **Batch or online:** batch for nightly scores (cheap, stale), online when a user waits (latency target); most systems mix both.
-- **Reproducibility:** version data, code, config and model so any release can be rebuilt or rolled back in one step (MLOps levels 0–2, Ch 27 §18.11).
+- **Reproducibility:** version data, code, config and model so any release can be rebuilt or rolled back in one step (MLOps levels 0–2, Ch 27 Ch 18b §6.1).
 
 **Likely follow-ups:**
 
@@ -3396,7 +3396,7 @@ Training a huge neural network on one chip would take years — or simply not fi
 
 **Trap:** Saying "more GPUs in data parallelism means less memory per GPU" — plain DP keeps a full copy of the weights, gradients and Adam state (~16 bytes per parameter) on every GPU; only sharding (ZeRO / FSDP) or splitting the model (tensor, pipeline) shrinks that per-GPU model state.
 
-**Go deeper:** [Ch 29 §24.6](#content/29_gpus_tpus_infrastructure) (TP and pipeline-bubble programs, ZeRO table) · [Ch 29 §24.6a](#content/29_gpus_tpus_infrastructure) (ring all-reduce program) · [Ch 29 §24.6c](#content/29_gpus_tpus_infrastructure) (MFU) · [Ch 17 §3.6](#content/17_llm) (will-it-fit calculator) · [Ch 30 §1.3](#content/30_google_ml_ecosystem) (TPU pods, XLA) · [Ch 16 §1.7](#content/16_deep_learning) (mixed precision)
+**Go deeper:** [Ch 29 §24.6](#content/29_gpus_tpus_infrastructure) (TP and pipeline-bubble programs, ZeRO table) · [Ch 29 §24.6a](#content/29_gpus_tpus_infrastructure) (ring all-reduce program) · [Ch 29 §24.6c](#content/29_gpus_tpus_infrastructure) (MFU) · [Ch 17 §8.3](#content/17_llm) (will-it-fit memory maths) · [Ch 30 §1.3](#content/30_google_ml_ecosystem) (TPU pods, XLA) · [Ch 16 §1.7](#content/16_deep_learning) (mixed precision)
 
 ---
 
@@ -3796,13 +3796,13 @@ true +4.
 
 **Trap:** "At Amazon's scale every test is well powered, so ship whatever is significant" — about 5% of do-nothing tests come out significant anyway, and if treated and control units interact, even a huge sample measures the wrong thing (+10.4 instead of +4 above).
 
-**Go deeper:** Q17 (A/B test design) and Q16 (p-values) in this chapter · [Ch 26 — A/B Testing](#content/26_ml_system_design) (SRM, interleaving, long-term holdouts) · [Ch 17c §4.4](#content/17c_llm_systems) (sample size and peeking) · [Ch 6 §3.7](#content/06_math_fundamentals) (hypothesis testing)
+**Go deeper:** Q17 (A/B test design) and Q16 (p-values) in this chapter · [Ch 26 — A/B Testing](#content/26_ml_system_design) (SRM, interleaving, long-term holdouts) · [Ch 17b §10.5](#content/17b_llm_applications) (sample size and peeking) · [Ch 6 §3.7](#content/06_math_fundamentals) (hypothesis testing)
 
 ---
 
 # PART 8 — OpenAI-Specific Questions
 
-> **Currency note (Nov 2026):** OpenAI's flagship models are reasoning models. Since o1 (2024) they are trained with reinforcement learning to "think" in hidden tokens before answering, and since GPT-5 (Aug 2025) the thinking is built into the main line as a reasoning-effort setting; the lineup as of Nov 2026 is GPT-6 Astra, GPT-6.1 Sol and Terra, and GPT-6 Luna ([Ch 20 §20.1](#content/20_2026_landscape)). When a question touches chain-of-thought or benchmarks, answer with the effort dial and current evals — Terminal-Bench 4.1, OSWorld 2.0, Humanity's Last Exam, ARC-AGI-3, Arena — not saturated MMLU or GSM8K. The answers below are the short, OpenAI-flavoured versions; the full ones live in Ch 33 and 33b.
+> **Currency note (Nov 2026):** OpenAI's flagship models are reasoning models. Since o1 (2024) they are trained with reinforcement learning to "think" in hidden tokens before answering, and since GPT-5 (Aug 2025) the thinking is built into the main line as a reasoning-effort setting; the lineup as of Nov 2026 is GPT-6 Astra, GPT-6.1 Sol and Terra, and GPT-6 Luna ([Ch 20 §1.1](#content/20_2026_landscape)). When a question touches chain-of-thought or benchmarks, answer with the effort dial and current evals — Terminal-Bench 4.1, OSWorld 2.0, Humanity's Last Exam, ARC-AGI-3, Arena — not saturated MMLU or GSM8K. The answers below are the short, OpenAI-flavoured versions; the full ones live in Ch 33 and 33b.
 
 ---
 
@@ -3871,7 +3871,7 @@ answers teaches models to think before they answer.
 
 **Trap:** "ChatGPT is the pre-trained model" — pre-training gives a text-continuer; the instruction-following, refusals and step-by-step reasoning come from post-training.
 
-**Go deeper:** [Q1 and Q13 in Ch 33](#content/33_llm_interview_questions) · [Ch 17 §2.4](#content/17_llm) (Transformer) · [Ch 17 §3.1](#content/17_llm) (pre-training) · [Ch 17 §4.1](#content/17_llm) (GPT family) · Q25 (attention) and Q30 (RLHF) in this chapter
+**Go deeper:** [Q1 and Q13 in Ch 33](#content/33_llm_interview_questions) · [Ch 17 §3](#content/17_llm) (Transformer) · [Ch 17 §5.2](#content/17_llm) (pre-training) · [Ch 17 §6.2](#content/17_llm) (GPT family) · Q25 (attention) and Q30 (RLHF) in this chapter
 
 ---
 
@@ -3938,7 +3938,7 @@ Today labs also over-train smaller models for cheap serving, and scale test-time
 
 **Trap:** "Bigger models keep getting better with no plateau" — loss approaches an irreducible floor, each 10× buys less, and a bigger model without more data is under-trained.
 
-**Go deeper:** [Q20 in Ch 33](#content/33_llm_interview_questions) · [Ch 17 §3.7](#content/17_llm) · [Ch 20 §20.2](#content/20_2026_landscape) (test-time compute) · [Q62 in Part 2](#content/33b_llm_interview_questions_part2)
+**Go deeper:** [Q20 in Ch 33](#content/33_llm_interview_questions) · [Ch 17 §8.2](#content/17_llm) · [Ch 20 §2.1](#content/20_2026_landscape) (test-time compute) · [Q62 in Part 2](#content/33b_llm_interview_questions_part2)
 
 ---
 
@@ -4004,7 +4004,7 @@ OpenAI retired its own SWE-bench Verified in Feb 2026.
 
 **Trap:** "The model with the best leaderboard score is the best for my product" — leaderboards only shortlist; a 2-point lead on a few hundred items is inside the error bars, and only your golden set and an A/B test decide.
 
-**Go deeper:** [Q48–Q53 in Part 2](#content/33b_llm_interview_questions_part2) · [Ch 17c §4.1–4.4](#content/17c_llm_systems) · [Ch 17c §4.8](#content/17c_llm_systems) (benchmarks and Arena) · [Ch 20 §20.13](#content/20_2026_landscape)
+**Go deeper:** [Q48–Q53 in Part 2](#content/33b_llm_interview_questions_part2) · [Ch 17b §10.1–10.5](#content/17b_llm_applications) · [Ch 17c §6.4](#content/17c_llm_systems) (benchmarks and Arena) · [Ch 20 §6.3](#content/20_2026_landscape)
 
 ---
 
@@ -4080,7 +4080,7 @@ the reasoning effort, rather than writing "think step by step".
 
 **Trap:** "Adding 'Let's think step by step' always helps" — it helps mainly large non-reasoning models on multi-step problems; reasoning models already think, and on easy tasks it only adds tokens.
 
-**Go deeper:** [Q23–Q26 in Ch 33](#content/33_llm_interview_questions) · [Ch 17 §3.9](#content/17_llm) (in-context learning) · [Ch 17b §5.1–5.4](#content/17b_llm_applications) (prompting) · [Q28 and Q30 in Ch 33](#content/33_llm_interview_questions) (ReAct, self-consistency)
+**Go deeper:** [Q23–Q26 in Ch 33](#content/33_llm_interview_questions) · [Ch 17 §5.8](#content/17_llm) (in-context learning) · [Ch 17b §2.1–2.3](#content/17b_llm_applications) (prompting) · [Q28 and Q30 in Ch 33](#content/33_llm_interview_questions) (ReAct, self-consistency)
 
 ---
 
@@ -4149,11 +4149,11 @@ chain-of-thought monitoring, red-teaming and the Preparedness Framework.
 
 - *Outer vs inner misalignment, with examples?* — Outer: the reward model prefers long answers, so the model pads. Inner: CoinRun's agent learned "go right", not "get the coin".
 - *Why does RLHF breed sycophancy?* — People reward answers that agree with them; fix with sycophancy evals as launch gates and less weight on instant approval.
-- *Why not train the chain of thought to look safe?* — OpenAI found it drives misbehaviour out of sight (obfuscated reward hacking); keep reasoning monitorable ([Ch 17 §15.1b](#content/17_llm)).
+- *Why not train the chain of thought to look safe?* — OpenAI found it drives misbehaviour out of sight (obfuscated reward hacking); keep reasoning monitorable ([Ch 17 §9.6](#content/17_llm)).
 
 **Trap:** "Alignment means making the model refuse harmful requests" — refusal is one behaviour; alignment covers the whole gap between intended goal and learned behaviour, including sycophancy, reward hacking, deception and over-refusal.
 
-**Go deeper:** [Q54 in Part 2](#content/33b_llm_interview_questions_part2) (alignment) · [Q55, Q59 and Q60 in Part 2](#content/33b_llm_interview_questions_part2) (Constitutional AI, red-teaming, guardrails) · Q30 (RLHF) in this chapter · [Ch 17 §3.4](#content/17_llm) · [Ch 17 §3.5c](#content/17_llm) (reward hacking) · [Ch 20 §20.11](#content/20_2026_landscape)
+**Go deeper:** [Q54 in Part 2](#content/33b_llm_interview_questions_part2) (alignment) · [Q55, Q59 and Q60 in Part 2](#content/33b_llm_interview_questions_part2) (Constitutional AI, red-teaming, guardrails) · Q30 (RLHF) in this chapter · [Ch 17 §5.5](#content/17_llm) · [Ch 17 §9.5](#content/17_llm) (reward hacking) · [Ch 20 §7](#content/20_2026_landscape)
 
 ---
 

@@ -72,7 +72,7 @@ Two phases: **indexing** (offline — extract, chunk, embed, store; §28.3) and 
 
 **Pitfall:** keyword search still wins on IDs and error codes (`ERR-4417`), so production systems run both and fuse the lists — **hybrid search** (§28.5).
 
-**Go deeper:** embeddings and vector databases in brief — [Ch 17b §10](#content/17b_llm_applications).
+**Go deeper:** embeddings and vector databases in brief — [Ch 17b §6](#content/17b_llm_applications).
 
 </details>
 
@@ -209,7 +209,7 @@ More pairs, same model (sentence-transformers 6.2, November 2026) — the tap pa
 
 **Pitfall:** unrelated texts still score 0.10–0.17 and every model has its own scale, so "0.8 = relevant" does not transfer — rank, or calibrate on labelled pairs.
 
-**Go deeper:** more models, Matryoshka shrinking and the metrics — [Ch 17b §10.2–10.3](#content/17b_llm_applications).
+**Go deeper:** more models, Matryoshka shrinking and the metrics — [Ch 17b §6.1–6.2](#content/17b_llm_applications).
 
 </details>
 
@@ -359,7 +359,7 @@ Store with every chunk: `source`, `page`, `heading` (to cite), `chunk_id` (to up
 
 **Gotchas:** keep each PDF table as one Markdown chunk (Docling, `pdfplumber`); OCR pages where `extract_text()` returns nothing; strip repeated headers and footers; hash text to skip duplicates; never mix two embedding models in one index.
 
-**Go deeper:** the chunk-count formula run on several sizes — [Ch 17b §10.5](#content/17b_llm_applications).
+**Go deeper:** the chunk-count formula run on several sizes — [Ch 17b §7.2](#content/17b_llm_applications).
 
 </details>
 
@@ -614,7 +614,7 @@ flowchart TD
 
 The metadata filter is not a third ranked list: it limits what *both* searches may return.
 
-**Pre-filter vs post-filter:** A pre-filter applies the conditions inside the search, so you still get k results (Qdrant, Weaviate, Pinecone, Milvus). A post-filter drops rows after the search, so the list shrinks: in pgvector, a filter matching 10% of rows with the default `hnsw.ef_search` of 40 returns about 4 rows unless `hnsw.iterative_scan` is on. For permissions this can mean zero results ([Ch 19 §19.9](#content/19_ai_frameworks) has a demo).
+**Pre-filter vs post-filter:** A pre-filter applies the conditions inside the search, so you still get k results (Qdrant, Weaviate, Pinecone, Milvus). A post-filter drops rows after the search, so the list shrinks: in pgvector, a filter matching 10% of rows with the default `hnsw.ef_search` of 40 returns about 4 rows unless `hnsw.iterative_scan` is on. For permissions this can mean zero results ([Ch 17b §6.2](#content/17b_llm_applications) has a demo).
 
 </details>
 
@@ -668,7 +668,7 @@ The same filter in other clients:
 | `access_level` / allowed groups | Security: filter by permission inside the search (§28.10) |
 | `source_url`, `page_number`, `heading` | Citations: link to the exact page and section |
 
-**Go deeper:** [Ch 19 §19.9](#content/19_ai_frameworks) (choosing a vector DB, ACL filtering).
+**Go deeper:** [Ch 17b §6.2](#content/17b_llm_applications) (choosing a vector DB, ACL filtering).
 
 </details>
 
@@ -707,7 +707,7 @@ As of November 2026:
 | **Vector Search** (Gemini Enterprise Agent Platform, formerly Vertex AI Vector Search) | ScaNN | Filters; 2.0 (renamed Agent Retrieval) adds hybrid | Google Cloud |
 | **pgvector** (Postgres extension) | HNSW, IVFFlat | SQL `WHERE` | Already on Postgres; up to ~10M vectors (rule of thumb) |
 
-Weaviate, Qdrant, Milvus and Chroma are open source with managed clouds. **Pitfall:** pgvector indexes `vector` columns only up to 2,000 dimensions — a 3,072-dim embedding needs `halfvec` (up to 4,000) or a shortened Matryoshka vector ([Ch 17b §10.2](#content/17b_llm_applications)).
+Weaviate, Qdrant, Milvus and Chroma are open source with managed clouds. **Pitfall:** pgvector indexes `vector` columns only up to 2,000 dimensions — a 3,072-dim embedding needs `halfvec` (up to 4,000) or a shortened Matryoshka vector ([Ch 17b §6.1](#content/17b_llm_applications)).
 
 </details>
 
@@ -820,7 +820,7 @@ Reading it: `efSearch` = 50 finds 99.3% of the true top 10 with 16% of the dista
 
 Also track queries per second (scale out with replicas) and build and update time (HNSW builds slowly, IVF quickly).
 
-**Go deeper:** [Ch 17b §10.4](#content/17b_llm_applications) (vector-DB basics) · [Ch 19 §19.9](#content/19_ai_frameworks) (which one to pick, by size) · [Ch 12 §12.8](#content/12_key_algorithms) (exact KNN; why KD-trees fail in high dimensions).
+**Go deeper:** [Ch 17b §6.2](#content/17b_llm_applications) (vector-DB basics) · [Ch 17b §7](#content/17b_llm_applications) (which one to pick, by size) · [Ch 12 §12.8](#content/12_key_algorithms) (exact KNN; why KD-trees fail in high dimensions).
 
 </details>
 
@@ -952,7 +952,7 @@ print([(texts[i], round(float(s), 3)) for s, i in zip(scores[0], ids[0])])
 
 Put the top chunks in the prompt with their sources — documents first, question last — and instruct the model to answer only from them and cite each claim. The complete retrieve → rerank → generate program, with the OpenAI Responses API, is in §28.11.
 
-**Go deeper:** [Ch 17b §10.5](#content/17b_llm_applications) (RAG pipeline, chunk-count program) · §28.11 (production RAG).
+**Go deeper:** [Ch 17b §7.2](#content/17b_llm_applications) (RAG pipeline, chunking) · §28.11 (production RAG).
 
 </details>
 
@@ -1053,7 +1053,7 @@ print(reranked)
 
 RRF (§28.5) merges ranked lists without reading the text; a reranker reads every pair. Production stacks use both: hybrid + RRF to the top 50–100, then a reranker down to 5–10.
 
-**Go deeper:** [Ch 19 §19.9](#content/19_ai_frameworks) (LangChain + Cohere Rerank) · §28.9 (measuring the gain).
+**Go deeper:** [Ch 17b §7.3](#content/17b_llm_applications) (LangChain + Cohere Rerank) · §28.9 (measuring the gain).
 
 </details>
 
@@ -1144,7 +1144,7 @@ MRR = (1/2 + 1/3 + 0) / 3 = 0.278
 <details>
 <summary><strong>Read as text</strong> — continued: the one-number pitfall</summary>
 
-**Common pitfall:** quoting one number. Report recall@K for the retriever (K = candidates passed on) and nDCG@10 or MRR for the final list, on one fixed eval set. Hybrid search and reranking usually help (Anthropic reported 67% fewer failed retrievals with contextual embeddings + BM25 + reranking, [Ch 19 §19.9](#content/19_ai_frameworks)), but measure on your own queries.
+**Common pitfall:** quoting one number. Report recall@K for the retriever (K = candidates passed on) and nDCG@10 or MRR for the final list, on one fixed eval set. Hybrid search and reranking usually help (Anthropic reported 67% fewer failed retrievals with contextual embeddings + BM25 + reranking, [Ch 17b §7.3](#content/17b_llm_applications)), but measure on your own queries.
 
 </details>
 
@@ -1159,7 +1159,7 @@ MRR = (1/2 + 1/3 + 0) / 3 = 0.278
 | **Click logs** from production | Cheap | Noisy and position-biased — top results get clicked more |
 | **LLM-as-judge** grading each (query, doc) pair 0–3 | Cheap, fast | Good for development once checked against ~50 human labels |
 
-**Go deeper:** [Ch 17c §4.2](#content/17c_llm_systems) (LLM-as-judge and its biases) · [Ch 13 §13.10](#content/13_model_evaluation) (which metric for which problem) · [Ch 26](#content/26_ml_system_design) (offline nDCG vs online click-through rate).
+**Go deeper:** [Ch 17b §10.3](#content/17b_llm_applications) (LLM-as-judge and its biases) · [Ch 13 §13.10](#content/13_model_evaluation) (which metric for which problem) · [Ch 26](#content/26_ml_system_design) (offline nDCG vs online click-through rate).
 
 </details>
 
@@ -1189,7 +1189,7 @@ Building a demo on 100 documents is easy. Handling 10 million documents at 1,000
 | **Streaming** | New docs arrive continuously | Watch for new or changed files → embed → upsert. Use a message queue (Kafka, Pub/Sub). |
 | **Hybrid** | Most production systems | Batch for initial + streaming for incremental updates. |
 
-**Freshness includes deletes:** many indexes only *mark* deleted vectors until compaction; keep a document → chunk-ID map for surgical updates and deletes ([Ch 19 §19.9](#content/19_ai_frameworks)).
+**Freshness includes deletes:** many indexes only *mark* deleted vectors until compaction; keep a document → chunk-ID map for surgical updates and deletes ([Ch 17b §6.2](#content/17b_llm_applications)).
 
 </details>
 
@@ -1198,7 +1198,7 @@ Building a demo on 100 documents is easy. Handling 10 million documents at 1,000
 <details>
 <summary><strong>Read as text</strong> — a new model means re-embedding everything; versioned, blue-green indexes</summary>
 
-Changing the embedding model — even to a newer version from the same vendor — puts every vector in a new, incompatible space, so you must re-embed your entire corpus ([Ch 17b §10.2](#content/17b_llm_applications)).
+Changing the embedding model — even to a newer version from the same vendor — puts every vector in a new, incompatible space, so you must re-embed your entire corpus ([Ch 17b §6.1](#content/17b_llm_applications)).
 
 **Mitigation:** Store raw text alongside vectors (re-embedding is re-computation, not data recovery). Version your collections (`documents_v1`, `documents_v2`). Blue-green deployment: build the new index while the old one serves traffic, compare both on the eval set, then switch.
 
@@ -1269,7 +1269,7 @@ The rule: **filter at retrieval time**, so a forbidden chunk never reaches the r
 <details>
 <summary><strong>Read as text</strong> — int8, binary and rescoring: fewer bytes per number</summary>
 
-RAM is the main hosting cost, so store fewer bytes per number. **int8** (4× smaller) stores `round(x ÷ s)` with s = max|x| ÷ 127. **Binary** (32× smaller) keeps only each number's sign and compares vectors by Hamming distance; it is too lossy alone, so it builds a shortlist (4–10 × K) that is rescored with the full vectors kept on SSD. PQ (§28.6) and Matryoshka truncation ([Ch 17b §10.2](#content/17b_llm_applications)) shrink vectors further.
+RAM is the main hosting cost, so store fewer bytes per number. **int8** (4× smaller) stores `round(x ÷ s)` with s = max|x| ÷ 127. **Binary** (32× smaller) keeps only each number's sign and compares vectors by Hamming distance; it is too lossy alone, so it builds a shortlist (4–10 × K) that is rescored with the full vectors kept on SSD. PQ (§28.6) and Matryoshka truncation ([Ch 17b §6.1](#content/17b_llm_applications)) shrink vectors further.
 
 </details>
 
@@ -1344,7 +1344,7 @@ int8 is nearly free; binary alone misses a third of the true neighbours, but res
 
 > **Rule of thumb:** Embedding is a one-time cost (re-embed only when changing models). Hosting is the ongoing cost and scales with RAM — 1M × 768-dim float32 vectors ≈ 3.1 GB plus the graph. In a RAG app, the LLM calls often cost more than search itself.
 
-**Go deeper:** [Ch 26](#content/26_ml_system_design) (ML system design: serving, monitoring, rollout) · [Ch 19 §19.9](#content/19_ai_frameworks) (ACLs, erasure and freshness in production RAG).
+**Go deeper:** [Ch 26](#content/26_ml_system_design) (ML system design: serving, monitoring, rollout) · [Ch 17b §7](#content/17b_llm_applications) (ACLs, erasure and freshness in production RAG).
 
 </details>
 
@@ -1359,7 +1359,7 @@ int8 is nearly free; binary alone misses a third of the true neighbours, but res
 <details>
 <summary><strong>Read as text</strong> — what RAG fixes, and why retrieval caps the answer</summary>
 
-RAG is the standard way to give an LLM private or fresh knowledge. It **reduces** — not eliminates — hallucination, stale knowledge and unsourced answers. The concept is taught in [Ch 17b §9.1](#content/17b_llm_applications); this section is the search engineer's view.
+RAG is the standard way to give an LLM private or fresh knowledge. It **reduces** — not eliminates — hallucination, stale knowledge and unsourced answers. The concept is taught in [Ch 17b §7.1](#content/17b_llm_applications); this section is the search engineer's view.
 
 > **Maths in one line:** `P(correct answer) ≈ P(right chunk retrieved) × P(the LLM uses it faithfully)` — 0.80 recall@5 × 0.90 faithfulness ≈ 0.72, so even a perfect LLM cannot rescue a chunk that was never retrieved. Measure the two halves separately.
 
@@ -1450,11 +1450,11 @@ print(rag_answer("How long is parental leave?"))
 |---|---|---|
 | **Wrong chunks retrieved** | Poor embeddings, bad chunking, exact IDs missed | Hybrid search, better embedding model, reranking; tune chunk size |
 | **Missing information** | Not indexed, filtered out, or ranked below top K | Check ingestion and ACL filters; retrieve more candidates; track recall@K |
-| **Answer ignores context** | Weak grounding instructions; best chunk buried mid-prompt | "Answer only from the context" + a citation per claim; best chunk first ("lost in the middle", [Ch 17 §2.7](#content/17_llm)) |
-| **Hallucination despite good context** | Ambiguous or conflicting chunks | Allow "I don't know", check faithfulness with a judge; temperature 0 makes answers repeatable, not true ([Ch 17b §7.4](#content/17b_llm_applications)) |
+| **Answer ignores context** | Weak grounding instructions; best chunk buried mid-prompt | "Answer only from the context" + a citation per claim; best chunk first ("lost in the middle", [Ch 17 §7.5](#content/17_llm)) |
+| **Hallucination despite good context** | Ambiguous or conflicting chunks | Allow "I don't know", check faithfulness with a judge; temperature 0 makes answers repeatable, not true ([Ch 17b §5.2](#content/17b_llm_applications)) |
 | **Stale answers** | Index not updated with new documents | Streaming ingestion; a timestamp per chunk, shown in citations |
 
-**Evaluate the two halves separately:** retrieval with recall@K and MRR (§28.9); generation with **faithfulness** (is every claim supported by the retrieved text?) and answer relevance, e.g. with Ragas or DeepEval ([Ch 19 §19.10](#content/19_ai_frameworks)).
+**Evaluate the two halves separately:** retrieval with recall@K and MRR (§28.9); generation with **faithfulness** (is every claim supported by the retrieved text?) and answer relevance, e.g. with Ragas or DeepEval ([Ch 19 §7.1](#content/19_ai_frameworks)).
 
 </details>
 
@@ -1468,7 +1468,7 @@ print(rag_answer("How long is parental leave?"))
 
 These managed services trade cost for engineering time — no pipeline to build or maintain.
 
-**Go deeper:** [Ch 19 §19.9](#content/19_ai_frameworks) (modern RAG: HyDE, contextual retrieval, GraphRAG) · [Ch 17b §10.5](#content/17b_llm_applications) (pipeline and chunking code).
+**Go deeper:** [Ch 17b §7.3](#content/17b_llm_applications) (modern RAG: HyDE, contextual retrieval, GraphRAG) · [Ch 17b §7.2](#content/17b_llm_applications) (pipeline and chunking).
 
 </details>
 

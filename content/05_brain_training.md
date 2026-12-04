@@ -580,7 +580,7 @@ The lesson: if studying feels **too** smooth, you're not learning — you're adm
         requisites; never skip one.
 ```
 
-**Worked example — learning self-attention.** *Intrinsic:* Q, K, V, the dot products, the scaling and the softmax all interact, so it is high-load no matter what. *Extraneous:* a paper's dense notation with the diagram three pages away. *Fix:* first study one worked example with tiny numbers ([Ch 17 §2.4](#content/17_llm)), redraw the diagram from memory, then compute a 2-token example yourself without looking.
+**Worked example — learning self-attention.** *Intrinsic:* Q, K, V, the dot products, the scaling and the softmax all interact, so it is high-load no matter what. *Extraneous:* a paper's dense notation with the diagram three pages away. *Fix:* first study one worked example with tiny numbers ([Ch 17 §3.1](#content/17_llm)), redraw the diagram from memory, then compute a 2-token example yourself without looking.
 
 </details>
 
@@ -1943,7 +1943,7 @@ NOTES:
 notes = Path("ch05_notes.md").read_text(encoding="utf-8")
 client = anthropic.Anthropic()                     # reads ANTHROPIC_API_KEY
 resp = client.messages.create(
-    model="claude-sonnet-5-5",                     # verified model ID, Nov 2026 (Ch 17 §4)
+    model="claude-sonnet-5-5",                     # verified model ID, Nov 2026 (Ch 17 §6.2)
     max_tokens=4000,                               # thinking + answer share this cap
     messages=[{"role": "user", "content": PROMPT.format(notes=notes)}],
 )

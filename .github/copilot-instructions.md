@@ -20,7 +20,8 @@ it is plain HTML/CSS/vanilla JS rendered in the browser.
   - `node tools/validate_fragment.js <key>.md` — validate a single mock fragment.
   - `node tools/update-reading-times.js` (`--check`) — regenerates the
     `CHAPTER_MINUTES` block in `js/state.js` (between `@generated-reading-times`
-    markers) from live word counts (~55 wpm model).
+    markers) from live word counts (~55 wpm model; collapsed "Full code" listings are excluded), following the chapter registry
+    automatically, including added or removed chapters.
   - `node tools/split-dsa.js` — regenerates `js/data/dsa_problems_index.js` (metadata)
     and `js/data/dsa_problems_full.js` (starter-code lookup) from `js/data/dsa_problems.js`.
   - `node tools/build-search-index.js` (`--check` to validate) — generates
@@ -28,6 +29,15 @@ it is plain HTML/CSS/vanilla JS rendered in the browser.
     headings with parent links, and distinctive `<details>` block titles — no body
     text) so the app doesn't fetch every `.md` file on first sidebar search. Results
     rank chapter name > H1 > H2 > H3 > H4 > block titles > DSA practice problems.
+  - `node tools/gen-concept-diagrams.js [name-filter]` (`--check`; `--png <dir>` renders
+    previews via headless Chrome/Edge) — builds the flat SVG concept diagrams
+    `diagrams/<name>.svg` from one spec file per diagram in `tools/concept-diagrams/`
+    (shared helpers in `_kit.js`). Design for the ~770 px content column: canvas
+    760–860 px wide, text ≥15 px. Ch 17 uses these as its main figures.
+  - `node tools/verify_ts_blocks.js <chapter.md> [--all]` — runs every ```` ```ts ````
+    block that gets a Run button (same rule as `tsSnippetKind()` in `js/chapter.js`)
+    in a browser-like Node sandbox; exits 1 on any failure. A fragment that would get
+    a button is opted out with a first line `// Excerpt — …` (or `// Runs locally …`).
 - **Desktop app** (Electron, in `desktop/`): `npm ci`, then `npm start` (dev) or
   `npm run build` (electron-builder, Windows x64). It bundles the root static
   files as `extraResources` — it does **not** have its own copy of the content.
@@ -48,7 +58,8 @@ it is plain HTML/CSS/vanilla JS rendered in the browser.
   `#goals`, `#motivation` are special pages.
 - **Content** is plain Markdown fetched at runtime and rendered client-side with
   **marked.js**; math via **KaTeX**, code via **highlight.js**. Heavy libs
-  (**Chart.js**, **mermaid**, **pyodide** for `.ipynb` chapters) are **lazy-loaded
+  (**Chart.js**, **mermaid**, **pyodide** for `.ipynb` chapters, the **TypeScript**
+  compiler for ```` ```ts ```` Run buttons — code runs in a fresh Web Worker) are **lazy-loaded
   on demand** from CDNs, not in the initial `<script>` list.
 - **Data files** in `js/data/`: `quizzes.js` (`QUIZ_DATA`), `mock_questions.js`
   (`MOCK_DATA`, generated), and the split DSA pair. DSA starter code is split out
@@ -72,9 +83,9 @@ it is plain HTML/CSS/vanilla JS rendered in the browser.
 
 - **Adding or renaming a chapter touches several files together:** the `chapters`
   array (`js/chapter.js`), `WARM_ON_IDLE` in `sw.js` (**not** `STATIC_FILES` —
-  that is the app shell only), the TOC table in `README.md`, and the
-  `CHAPTER_MINUTES` list in `js/state.js` (then run
-  `tools/update-reading-times.js`). Add quiz/mock content via `quizzes.js` and a
+  that is the app shell only), and the TOC table in `README.md`. Run
+  `tools/update-reading-times.js` to refresh the generated `CHAPTER_MINUTES`
+  list automatically. Add quiz/mock content via `quizzes.js` and a
   `tools/mock_gen/` fragment.
 - **Never add images, chapter markdown or `js/data/*.js` to `STATIC_FILES`.**
   That list is downloaded in full before the service worker activates. It once
@@ -85,7 +96,8 @@ it is plain HTML/CSS/vanilla JS rendered in the browser.
 - **Bump `CACHE_NAME` in `sw.js`** whenever you change shipped assets, or users
   get stale cached files after deploy.
 - **Never hand-edit generated files:** `mock_questions.js`, the `dsa_problems_*`
-  split pair, `search_index.js`, and the `CHAPTER_MINUTES` marker block. Edit the
+  split pair, `search_index.js`, the `CHAPTER_MINUTES` marker block and the concept
+  diagrams (`diagrams/*.svg` built from `tools/concept-diagrams/`). Edit the
   source and re-run the matching tool.
 - **DSA Java starter code must contain no backticks** — `split-dsa.js` relies on
   backtick-delimited `starterCode` blocks. Edit `js/data/dsa_problems.js` (the

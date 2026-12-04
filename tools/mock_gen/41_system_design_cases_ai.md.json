@@ -1,0 +1,200 @@
+[
+  {
+    "q": "AI1: With KV caching, what is the dense-attention work for one new token as context length t grows, holding model dimensions fixed?",
+    "options": [
+      "O(1), because appending the new cache entry is constant-size",
+      "O(log t), because every KV cache is an ANN tree",
+      "O(t), because attention still reads the prior context",
+      "O(t^3), because all previous projections must be recomputed"
+    ],
+    "answer": 2,
+    "explanation": "KV reuse avoids recomputing prior keys/values, but new-token dense attention still scans context. Constant-size cache append and linear attention work are different operations."
+  },
+  {
+    "q": "AI1: A model uses 128 KiB of KV per token. How much KV does one 4,096-token sequence require before weights and workspace?",
+    "options": [
+      "128 MiB",
+      "256 MiB",
+      "4 GiB",
+      "512 MiB"
+    ],
+    "answer": 3,
+    "explanation": "128 KiB*4,096=524,288 KiB=512 MiB. This depends on the model's layer/KV-head/dimension/precision configuration; it is not a universal per-sequence size."
+  },
+  {
+    "q": "AI1: There are 10,000 open chats, 20% actively decoding at 30 output tokens/s. What aggregate decode demand should this active fraction imply?",
+    "options": [
+      "60,000 output tokens/s",
+      "300,000 output tokens/s",
+      "2,000 output tokens/s",
+      "600,000 output tokens/s"
+    ],
+    "answer": 0,
+    "explanation": "10,000*0.2*30=60,000 tokens/s. Open conversation count is not the same as actively decoding sequence count; prefill and memory requirements must still be sized separately."
+  },
+  {
+    "q": "AI1: A client disconnects while its request is in a continuous decode batch. What should the serving stack do?",
+    "options": [
+      "Keep decoding to the maximum output length before freeing its pages",
+      "Cancel at a safe scheduling boundary and reclaim its KV allocation",
+      "Cancel every other sequence because the batch shares one request identity",
+      "Move its KV state to a public prompt cache without checking isolation"
+    ],
+    "answer": 1,
+    "explanation": "Cancellation stops wasted decode work and reclaims per-sequence state without disrupting unrelated sequences. Batch membership and KV allocation must support safe per-request removal."
+  },
+  {
+    "q": "AI1: Two users submit the same prompt text under different private conversation histories and permissions. Which response-cache policy is safe?",
+    "options": [
+      "Share the result because exact prompt text proves semantic equivalence",
+      "Share the result if embedding similarity exceeds a high threshold",
+      "Require matching context, model, permission scope and freshness",
+      "Use only the output token count as the distinguishing cache key"
+    ],
+    "answer": 2,
+    "explanation": "The same text can have different meanings or permitted evidence in different conversations. Cache identity must bind model/adapter, context/system prompt, tenant/authorization and relevant freshness/decoding settings."
+  },
+  {
+    "q": "AI1: Generated tokens are streamed directly to clients while a moderation service analyzes a separate copy. What change is needed to enforce pre-delivery output screening?",
+    "options": [
+      "Screen only the input prompt because decode output cannot change its safety",
+      "Add another asynchronous analytics topic after the client stream",
+      "Skip screening for cached answers because they were generated earlier",
+      "Place an output gate before every delivered chunk, including cache hits"
+    ],
+    "answer": 3,
+    "explanation": "An asynchronous observer cannot prevent already delivered content. A pre-delivery gate must screen streamed/cached output; any necessary buffering becomes part of the TTFT and inter-token latency contract."
+  },
+  {
+    "q": "AI2: ANN returns old refund/v7/c2 with score 0.91 and current refund/v8/c2 with score 0.89. What should determine usable evidence?",
+    "options": [
+      "Current-version validity and permission, not similarity alone",
+      "Always the higher ANN score regardless of document version",
+      "Whichever chunk has more overlapping query words",
+      "The old version until physical vector cleanup finishes"
+    ],
+    "answer": 0,
+    "explanation": "Similarity is not freshness or authorization. The current-version manifest and live permissions reject obsolete/restricted evidence before it enters context, even if its vector similarity is high."
+  },
+  {
+    "q": "AI2: A document is revoked but its vector rows will remain indexed for another minute. What should protect a new query during that interval?",
+    "options": [
+      "The future vector-deletion job alone, with no query-path check",
+      "A current authoritative permission/tombstone gate before context",
+      "A lower ANN top-k so the document is less likely to be retrieved",
+      "A citation disclaimer added after the revoked text reaches the model"
+    ],
+    "answer": 1,
+    "explanation": "Query-time authorization and deletion checks must block revoked evidence while index cleanup lags. Stored ACL metadata is not enough if stale; a disclaimer after context assembly does not undo disclosure."
+  },
+  {
+    "q": "AI2: Recall misses the only authorized passage needed for a policy question. What can reranking guarantee?",
+    "options": [
+      "It will reconstruct the missing passage from the query embedding",
+      "It will make an unrelated high-scoring passage sufficient evidence",
+      "It can reorder available candidates, not recover an absent passage",
+      "It will repair the index freshness lag without an ingestion operation"
+    ],
+    "answer": 2,
+    "explanation": "Reranking operates on the retrieved candidate set. Missing evidence needs another permitted retrieval route or abstention, not confidence inferred from a rerank score."
+  },
+  {
+    "q": "AI2: A query has no sufficient current authorized evidence within its budget. Which behavior is preferable?",
+    "options": [
+      "Answer from superseded policy because it has a confident similarity score",
+      "Use a restricted document and hide its citation to protect the source",
+      "Ask the model to fill the evidence gap without revealing uncertainty",
+      "Abstain or request clarification with the evidence limitation stated"
+    ],
+    "answer": 3,
+    "explanation": "Grounded systems should not substitute fluent unsupported claims for missing evidence. A bounded permitted fallback is reasonable; otherwise abstention protects answer quality and access rules."
+  },
+  {
+    "q": "AI2: Of 20 labeled questions, 16 are answerable from authorized documents and retrieval finds evidence for 14. What is evidence recall among answerable questions?",
+    "options": [
+      "87.5%",
+      "70%",
+      "80%",
+      "100%"
+    ],
+    "answer": 0,
+    "explanation": "Evidence recall is 14/16=87.5%, not 14/20. The four unanswerable questions instead test appropriate abstention, and generation/citation quality require separate measurements."
+  },
+  {
+    "q": "AI2: A service has 100 million 768-dimensional float32 embeddings. What storage figure describes the vectors alone?",
+    "options": [
+      "About 76.8 GB including replicas and chunk text",
+      "About 307.2 GB before index, metadata, text and replicas",
+      "About 3.072 GB because ANN compresses every vector automatically",
+      "About 614.4 MB because only nearest neighbors are retained"
+    ],
+    "answer": 1,
+    "explanation": "100,000,000*768*4 bytes=307.2 billion bytes. An ANN index adds structure and may optionally compress vectors; compression and replication cannot be assumed away."
+  },
+  {
+    "q": "AI3: A feed unions 700 ANN, 300 followed and 200 trending candidates into 1,000 distinct items, then ranks 500 after filtering/pruning. Why is this funnel useful?",
+    "options": [
+      "It guarantees the globally optimal ranking over the full catalog",
+      "It makes feature fetch unnecessary for the heavy ranking model",
+      "It limits expensive scoring while trading off candidate recall",
+      "It removes the need to enforce policy on the final list"
+    ],
+    "answer": 2,
+    "explanation": "Cheap recall and pruning constrain the expensive ranker's work to its latency/compute budget. Relevant items can be missed, so recall and policy still need evaluation rather than an optimality claim."
+  },
+  {
+    "q": "AI3: A last-click feature is six minutes old but has a two-minute freshness limit. Which serving behavior is appropriate?",
+    "options": [
+      "Treat the old value as fresh because the feature definition is shared",
+      "Replace it with zero and report no missing-data signal",
+      "Wait indefinitely for a fresh value even after the feature budget expires",
+      "Use a trained stale/missing-feature path and record the fallback"
+    ],
+    "answer": 3,
+    "explanation": "Freshness is part of the feature contract. Use tested missing indicators or a simpler fallback model, rather than silently changing semantics or violating the request's latency budget."
+  },
+  {
+    "q": "AI3: A training row describes an impression at 10:00, and the latest profile includes its resulting click at 10:01. Which join avoids leakage?",
+    "options": [
+      "Use feature versions that were available by the 10:00 prediction time",
+      "Use the latest profile because it contains the most complete history",
+      "Use any feature event timestamp from the same calendar day",
+      "Use the clicked item's current popularity because it is an aggregate"
+    ],
+    "answer": 0,
+    "explanation": "Training features must reflect information available at serving time, considering both event time and availability time. Including the later response leaks the outcome into the model's inputs."
+  },
+  {
+    "q": "AI3: A new user has no interaction history. Which initial feed preserves a useful cold-start path?",
+    "options": [
+      "Refuse to show items until the user has historical clicks",
+      "Serve eligible regional/trending items plus bounded onboarding-based exploration",
+      "Assign the nearest existing user's private history to the new account",
+      "Rank the entire catalog with the largest model to compensate for no features"
+    ],
+    "answer": 1,
+    "explanation": "A safe nonpersonalized/onboarding fallback creates useful exposure while data accumulates. Cold start should not require behavior that cannot happen without first showing content."
+  },
+  {
+    "q": "AI3: The highest scores are I17=0.81 and I18=0.80 from creator X, then I24=0.73 from Y and I31=0.70 from Z. With one item per creator in the top three, what should be served?",
+    "options": [
+      "I17, I18, I24",
+      "I18, I17, I31",
+      "I17, I24, I31",
+      "I24, I31, I18"
+    ],
+    "answer": 2,
+    "explanation": "Keep the best item from X, then take the next eligible distinct creators Y and Z. Policy re-ranking can change the raw model-score order while honoring the stated relevance/diversity constraint."
+  },
+  {
+    "q": "AI3: An experiment raises CTR but also increases hide/report rates and pushes end-to-end p99 above 200 ms. What is the appropriate launch judgment?",
+    "options": [
+      "Launch automatically because CTR dominates every recommendation objective",
+      "Ignore latency because only model inference time counts toward the budget",
+      "Remove reports from evaluation because they are sparse negative feedback",
+      "Evaluate the primary outcome with safety, quality and latency guardrails"
+    ],
+    "answer": 3,
+    "explanation": "One engagement metric does not override explicit guardrails. Higher CTR can coexist with worse user experience or unsafe/repetitive content, and the full serving pipeline must meet its latency target."
+  }
+]

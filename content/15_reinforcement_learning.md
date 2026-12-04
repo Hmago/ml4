@@ -797,7 +797,7 @@ Example: a good action ($A = +1$) whose probability is already up 50%
 ($\rho = 1.5$) scores $\min(1.5,\ 1.2 \times 1) = 1.2$: no gain from pushing
 further. Watch out: this ε is PPO's clip range, unrelated to epsilon-greedy's
 exploration rate. Clipping is not a hard guarantee that the whole policy cannot
-change too much. [Ch 17 §3.4](#content/17_llm) runs this objective on real numbers.
+change too much. [Ch 17 §9.2](#content/17_llm) runs this objective on real numbers.
 
 Remember: **Q-learning scores moves; DQN predicts scores with a network; policy
 methods learn behaviour; actor-critic adds a learned coach; PPO keeps each
@@ -890,7 +890,7 @@ Relative Policy Optimization), introduced in DeepSeekMath (2024) and made famous
 DeepSeek-R1 (2025). GRPO is PPO without the critic: sample a group of answers to
 one prompt, and score each answer against its own group. With 3 correct answers
 out of 8, each correct one gets advantage +1.29 and each wrong one −0.77
-([Ch 17 §3.5b](#content/17_llm) shows the arithmetic).
+([Ch 17 §9.4](#content/17_llm) shows the arithmetic).
 
 For the deeper post-training material, see [Chapter 17](#content/17_llm), sections
 3.4-3.5c. Understanding this bridge is enough here.

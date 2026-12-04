@@ -3914,7 +3914,7 @@ full copy of every weight per task. **LoRA** instead freezes each weight matrix 
 a small low-rank update $\Delta W$: the product of two thin matrices, of shapes $d\times r$ and
 $r\times d$. For a $4096\times4096$ layer (16.8 million weights) at rank $r=16$, that is
 $2\times4096\times16=131{,}072$ trainable numbers — about 0.8%. Details:
-[Ch 17b §9.4](#content/17b_llm_applications).
+[Ch 17b §9.1](#content/17b_llm_applications).
 
 > **Interview —** *"Why does transfer learning work at all? The new task is different."*
 >

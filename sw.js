@@ -1,5 +1,5 @@
 // Service Worker for ML Study Notes PWA
-const CACHE_NAME = 'ml-notes-v351';
+const CACHE_NAME = 'ml-notes-v392';
 
 // Detect base path dynamically (works on both localhost:8000 and github.io/ml4/)
 const BASE = self.registration.scope;
@@ -61,7 +61,10 @@ const WARM_ON_IDLE = [
   'content/17c_llm_systems.md',
   'content/18_ai_agents.md',
   'content/18b_agents_in_production.md',
+  'content/18c_agentic_factories.md',
   'content/19_ai_frameworks.md',
+  'content/19b_hands_on_lab.md',
+  'content/19c_microsoft_365_agents.md',
   'content/20_2026_landscape.md',
   'content/20s_deep_learning_llms_recap.md',
   'content/21_design_fundamentals.md',
@@ -74,6 +77,7 @@ const WARM_ON_IDLE = [
   'content/35_system_design_cases_realtime.md',
   'content/36_system_design_cases_search_media.md',
   'content/37_system_design_cases_scale_infra.md',
+  'content/41_system_design_cases_ai.md',
   'content/40_python_ml_ai.md',
   'content/27_practical_ml.md',
   'content/27_practical_ml.ipynb',
@@ -91,6 +95,7 @@ const WARM_ON_IDLE = [
   'content/33_llm_interview_questions.md',
   'content/33b_llm_interview_questions_part2.md',
   'content/34_mongodb_ea_interview_prep.md',
+  'content/34b_nvidia_agentic_ai_interview_prep.md',
 ];
 
 const STATIC_ASSETS = STATIC_FILES.map(f => BASE + f);
@@ -105,11 +110,12 @@ const CDN_PATTERNS = [
 // Install — cache the (tiny) app shell. Deliberately NOT atomic: cache.addAll()
 // rejects the whole batch if a single request fails, which on a flaky mobile
 // link used to abort the install and then retry every URL again. allSettled
-// means one dropped request costs one file, not the entire install.
+// means one dropped request costs one file, not the entire install. Bypass
+// the HTTP cache so a new worker cannot install an older copy of the shell.
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache =>
-      Promise.allSettled(STATIC_ASSETS.map(url => cache.add(url)))
+      Promise.allSettled(STATIC_ASSETS.map(url => cache.add(new Request(url, { cache: 'reload' }))))
     )
   );
   self.skipWaiting();

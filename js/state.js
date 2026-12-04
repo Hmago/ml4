@@ -206,7 +206,10 @@
 let currentIndex = -1;
 let readChapters = JSON.parse(localStorage.getItem('ml4-read') || '{}');
 let cachedContent = {};
-let fontSize = parseInt(localStorage.getItem('ml4-fontsize') || '0');
+const FONT_SIZES = [10, 10.75, 11.5, 12.25, 13, 14, 16, 18, 20, 22, 24, 26, 28];
+const FONT_SIZE_MIN = -6;
+const FONT_SIZE_MAX = FONT_SIZE_MIN + FONT_SIZES.length - 1;
+let fontSize = Math.max(FONT_SIZE_MIN, Math.min(FONT_SIZE_MAX, parseInt(localStorage.getItem('ml4-fontsize'), 10) || 0));
 
 // ─── Marked Config ───
 // Java/Python standard library types not recognized by hljs — post-process to colorize them
@@ -382,6 +385,7 @@ function initTheme() {
     document.getElementById('hljs-theme').href =
       'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/vs.min.css';
   }
+  document.getElementById('themeBtn')?.setAttribute('aria-pressed', String(document.documentElement.getAttribute('data-theme') === 'dark'));
 }
 
 function toggleTheme() {
@@ -396,16 +400,29 @@ function toggleTheme() {
     ? 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/vs.min.css'
     : 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/vs2015.min.css';
   localStorage.setItem('ml4-theme', isDark ? 'light' : 'dark');
+  document.getElementById('themeBtn')?.setAttribute('aria-pressed', String(!isDark));
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
 }
 
 // ─── Font Size ───
-function changeFontSize(delta) {
-  fontSize = Math.max(-1, Math.min(1, fontSize + delta));
+function applyFontSize() {
+  const index = fontSize - FONT_SIZE_MIN;
   const el = document.getElementById('content');
-  el.classList.remove('font-sm', 'font-lg');
-  if (fontSize === -1) el.classList.add('font-sm');
-  if (fontSize === 1) el.classList.add('font-lg');
+  if (el) {
+    el.style.setProperty('--reading-font-size', `${FONT_SIZES[index]}px`);
+    el.classList.toggle('font-adjusted', fontSize !== 0);
+  }
+  const display = document.getElementById('headerFontSize');
+  if (display) display.textContent = `${FONT_SIZES[index]} px`;
+  document.querySelectorAll('button[onclick^="changeFontSize("]').forEach(btn => {
+    const smaller = btn.getAttribute('onclick').includes('-1');
+    btn.disabled = smaller ? fontSize <= FONT_SIZE_MIN : fontSize >= FONT_SIZE_MAX;
+    btn.title = (smaller ? 'Smaller text' : 'Larger text') + ` (size ${index + 1} of ${FONT_SIZES.length})`;
+  });
+}
+function changeFontSize(delta) {
+  fontSize = Math.max(FONT_SIZE_MIN, Math.min(FONT_SIZE_MAX, fontSize + delta));
+  applyFontSize();
   localStorage.setItem('ml4-fontsize', fontSize);
 }
 
@@ -542,12 +559,19 @@ const READING_WPM = 55;
 function wordsToMinutes(words) {
   return Math.max(5, Math.round(words / READING_WPM / 5) * 5);
 }
+function formatStudyMinutes(mins) {
+  const total = Math.round(mins);
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  return hours ? `${hours}h${minutes ? ` ${minutes}m` : ''}` : `${minutes}m`;
+}
 const CHAPTER_MINUTES = { /* @generated-reading-times:start */
+  'content/00p_dl_llm_playbook.md': 160,
   'content/00_quick_reference_cheat_sheet.md': 190,
-  'content/00p_dl_llm_playbook.md': 150,
   'content/01_google_ai_engineer_strategy.md': 140,
+  'README.md': 75,
   'content/02_behavioral_interview.md': 460,
-  'content/03_staying_relevant_ai_era.md': 375,
+  'content/03_staying_relevant_ai_era.md': 385,
   'content/04_aptitude_mental_math.md': 365,
   'content/05_brain_training.md': 410,
   'content/05b_brain_upgrade_30_days.md': 210,
@@ -563,14 +587,17 @@ const CHAPTER_MINUTES = { /* @generated-reading-times:start */
   'content/15_reinforcement_learning.md': 135,
   'content/15s_ml_curriculum_recap.md': 225,
   'content/16_deep_learning.md': 1720,
-  'content/17_llm.md': 1580,
-  'content/17b_llm_applications.md': 450,
-  'content/17c_llm_systems.md': 465,
-  'content/18_ai_agents.md': 400,
-  'content/18b_agents_in_production.md': 260,
-  'content/19_ai_frameworks.md': 385,
-  'content/20_2026_landscape.md': 285,
-  'content/20s_deep_learning_llms_recap.md': 460,
+  'content/17_llm.md': 905,
+  'content/17b_llm_applications.md': 860,
+  'content/17c_llm_systems.md': 605,
+  'content/18_ai_agents.md': 585,
+  'content/18b_agents_in_production.md': 380,
+  'content/18c_agentic_factories.md': 385,
+  'content/19_ai_frameworks.md': 430,
+  'content/19b_hands_on_lab.md': 1030,
+  'content/19c_microsoft_365_agents.md': 345,
+  'content/20_2026_landscape.md': 390,
+  'content/20s_deep_learning_llms_recap.md': 520,
   'content/21_design_fundamentals.md': 460,
   'content/22_engineering_tools.md': 475,
   'content/23_system_design_fundamentals_deep_dive.md': 380,
@@ -578,12 +605,13 @@ const CHAPTER_MINUTES = { /* @generated-reading-times:start */
   'content/25_system_design_operations_case_studies.md': 335,
   'content/26_ml_system_design.md': 130,
   'content/26s_system_design_recap.md': 225,
-  'content/35_system_design_cases_realtime.md': 375,
-  'content/36_system_design_cases_search_media.md': 505,
-  'content/37_system_design_cases_scale_infra.md': 625,
+  'content/35_system_design_cases_realtime.md': 790,
+  'content/36_system_design_cases_search_media.md': 1725,
+  'content/37_system_design_cases_scale_infra.md': 2600,
+  'content/41_system_design_cases_ai.md': 1975,
+  'content/40_python_ml_ai.md': 110,
   'content/27_practical_ml.md': 440,
   'content/27_practical_ml.ipynb': 440,
-  'content/40_python_ml_ai.md': 110,
   'content/28_semantic_search.md': 255,
   'content/29_gpus_tpus_infrastructure.md': 480,
   'content/30_google_ml_ecosystem.md': 455,
@@ -597,8 +625,8 @@ const CHAPTER_MINUTES = { /* @generated-reading-times:start */
   'content/32_interview_questions.md': 980,
   'content/33_llm_interview_questions.md': 715,
   'content/33b_llm_interview_questions_part2.md': 795,
-  'content/34_mongodb_ea_interview_prep.md': 815,
-  'README.md': 70,
+  'content/34_mongodb_ea_interview_prep.md': 1360,
+  'content/34b_nvidia_agentic_ai_interview_prep.md': 1495,
 /* @generated-reading-times:end */ };
 
 // Per-user self-correction: when a chapter is opened we measure its real word
@@ -642,8 +670,8 @@ function chapterEstMinutes(file) {
 
 // ─── Countable chapters ───
 // The chapters that make up "the curriculum" for every progress figure:
-// excludes section dividers, reference material and notebooks (27b re-renders
-// chapter 27, so counting it would double-bill both hours and chapter count).
+// excludes section dividers, reference material (including the roadmap), and
+// notebooks (27b re-renders chapter 27 as runnable cells).
 function countableChapters() {
   return (typeof chapters !== 'undefined' ? chapters : []).filter(c => !c.section && !c.ref && !c.notebook);
 }
@@ -664,8 +692,7 @@ function markCurriculumCompleteIfDone() {
 function computePaceStats() {
   const track = getChapterTrack();
   const study = getStudyData();
-  const realCh = (typeof chapters !== 'undefined' ? chapters : [])
-    .filter(c => !c.section && !c.ref && !c.notebook);
+  const realCh = countableChapters();
 
   // 1. Reading-speed calibration. Only count chapters the reader marked read AND
   //    spent a meaningful in-app stretch on. Each chapter's actual/estimated
@@ -862,8 +889,7 @@ function getReviewQueue() {
   const DAY = 86400000;
   // Good-recall interval ladder (days), indexed by trailing-pass streak.
   const LADDER = [3, 7, 16, 35, 70, 120];
-  const realCh = (typeof chapters !== 'undefined' ? chapters : [])
-    .filter(c => !c.section && !c.ref && !c.notebook);
+  const realCh = countableChapters();
   const items = [];
   realCh.forEach(c => {
     const read = !!readChapters[c.file];
@@ -980,6 +1006,7 @@ function trackChapterOpen(file) {
   const t = getChapterTrack();
   if (!t[file]) t[file] = { startDate: null, completedDate: null, seconds: 0 };
   if (!t[file].startDate) t[file].startDate = new Date().toISOString();
+  t[file].lastOpenedAt = Date.now();
   saveChapterTrack(t);
   activeChapterFile = file;
   activeChapterAccumSeconds = 0;

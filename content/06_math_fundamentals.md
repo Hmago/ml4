@@ -350,7 +350,7 @@ In ML: embedding similarity (are two words or sentences related?), recommendatio
 
 The surprise: **opposites are not negative.** Hot–cold (0.80) and happy–sad (0.69) score *high*, because word vectors learn from context and opposites appear in the same kinds of sentences ("the water is hot / cold"). In this model only about 2% of pairs among the 5,000 most common words have a negative cosine at all, and none falls much below −0.5. "Cosine −1 = opposite meaning" is true for arrows, not for real embeddings.
 
-**Unit-length vectors make it cheaper.** If every vector has length 1, the denominator is 1 and cosine similarity *is* the dot product. And the squared distance becomes $\lVert \vec{a} - \vec{b} \rVert^2 = 2 - 2\cos\theta$, so cosine, dot product and Euclidean distance give the **same ranking**. Many embedding APIs therefore return unit-length vectors: OpenAI's do, and so do Google's Gemini embeddings at their full 3,072 dimensions. If you shorten a `gemini-embedding-001` vector (Matryoshka truncation), you must re-normalize it yourself; `gemini-embedding-2` does that for you. More in [Ch 17b §10.3](#content/17b_llm_applications).
+**Unit-length vectors make it cheaper.** If every vector has length 1, the denominator is 1 and cosine similarity *is* the dot product. And the squared distance becomes $\lVert \vec{a} - \vec{b} \rVert^2 = 2 - 2\cos\theta$, so cosine, dot product and Euclidean distance give the **same ranking**. Many embedding APIs therefore return unit-length vectors: OpenAI's do, and so do Google's Gemini embeddings at their full 3,072 dimensions. If you shorten a `gemini-embedding-001` vector (Matryoshka truncation), you must re-normalize it yourself; `gemini-embedding-2` does that for you. More in [Ch 17b §6.2](#content/17b_llm_applications).
 
 </details>
 
@@ -744,7 +744,7 @@ $$A = U \Sigma V^T$$
 
 1. **Compression:** keep only the top-$k$ stretch amounts → approximate the original matrix with WAY fewer numbers. A rank-$k$ copy of an $m \times n$ matrix stores $k(m + n + 1)$ numbers: for a $1000 \times 1000$ image and $k = 50$ that is $50 \times 2{,}001 = 100{,}050$ numbers instead of $1{,}000{,}000$ — about $10\times$ smaller.
 2. **Recommendation systems:** the Netflix Prize (2006–2009) made *matrix factorization* famous — split the sparse users × movies rating matrix into a "user taste" matrix times a "movie profile" matrix, revealing hidden factors like "action lover". The community called it "SVD", though it is fitted by gradient descent on the known ratings only. Netflix put two of the prize's models (matrix factorization and a restricted Boltzmann machine) into production, but not the final winning blend — its offline tests showed the extra accuracy was not worth the engineering cost.
-3. **LoRA fine-tuning:** LoRA (Hu et al., 2021) learns a weight *update* as the product of two thin matrices, $\Delta W = BA$ with rank $r$ much smaller than the layer size — the same low-rank idea as a truncated SVD, but learned by gradient descent, not computed by SVD. For one $4{,}096 \times 4{,}096$ weight and $r = 16$: $2 \times 4{,}096 \times 16 = 131{,}072$ trainable numbers instead of $16{,}777{,}216$ (0.78%). Combined with 4-bit weights (QLoRA, 2023), a 65B-parameter model was fine-tuned on a single 48 GB GPU. PiSSA (2024) goes one step further and *starts* the two LoRA matrices from the weight's own top singular vectors. Details: [Ch 17b §9.4](#content/17b_llm_applications).
+3. **LoRA fine-tuning:** LoRA (Hu et al., 2021) learns a weight *update* as the product of two thin matrices, $\Delta W = BA$ with rank $r$ much smaller than the layer size — the same low-rank idea as a truncated SVD, but learned by gradient descent, not computed by SVD. For one $4{,}096 \times 4{,}096$ weight and $r = 16$: $2 \times 4{,}096 \times 16 = 131{,}072$ trainable numbers instead of $16{,}777{,}216$ (0.78%). Combined with 4-bit weights (QLoRA, 2023), a 65B-parameter model was fine-tuned on a single 48 GB GPU. PiSSA (2024) goes one step further and *starts* the two LoRA matrices from the weight's own top singular vectors. Details: [Ch 17b §9.2](#content/17b_llm_applications).
 4. **PCA and optimizers:** PCA is the SVD of the centred data (§1.6). The Muon optimizer (2024) keeps an update's $U$ and $V^T$ and sets every singular value to about 1 ([Ch 16 §1.2](#content/16_deep_learning)).
 
 </details>
@@ -931,13 +931,13 @@ You walk into a library with a question (the **query**). Every book has a label 
 
 > **Official definition** (Vaswani et al., 2017, "Attention Is All You Need"): an attention function maps a query and a set of key–value pairs to an output. The output is a weighted sum of the values, where the weight of each value comes from a compatibility function of the query with that value's key.
 
-This section is the *maths* view. How attention sits inside an LLM — the code, multi-query and grouped-query attention, FlashAttention and the modern block — is in [Ch 17 §2.4](#content/17_llm); the intuition-first walk-through is in [Ch 16 §3.3](#content/16_deep_learning).
+This section is the *maths* view. How attention sits inside an LLM — multi-query and grouped-query attention, FlashAttention and the modern block — is in [Ch 17 §3 and §7](#content/17_llm); the intuition-first walk-through is in [Ch 16 §3.3](#content/16_deep_learning).
 
 **Softmax — turning scores into weights.** Softmax takes any list of numbers and returns positive weights that add up to 1, keeping the order (the biggest score gets the biggest weight):
 
 $$\text{softmax}(\vec{z})_i = \frac{e^{z_i}}{\sum_j e^{z_j}}$$
 
-For $\vec{z} = [2, 1, 0]$: $e^2 = 7.389$, $e^1 = 2.718$, $e^0 = 1$, which add up to $11.107$, so the weights are $[0.665, 0.245, 0.090]$. Adding the same number to every score changes nothing (it cancels in the fraction) — which is why code subtracts the largest score first to avoid overflow (§6.2). Dividing the scores by a *temperature* before the softmax makes the weights flatter or sharper ([Ch 17 §2.6](#content/17_llm)); the full treatment with a program is in [Ch 17 §1.4](#content/17_llm).
+For $\vec{z} = [2, 1, 0]$: $e^2 = 7.389$, $e^1 = 2.718$, $e^0 = 1$, which add up to $11.107$, so the weights are $[0.665, 0.245, 0.090]$. Adding the same number to every score changes nothing (it cancels in the fraction) — which is why code subtracts the largest score first to avoid overflow (§6.2). Dividing the scores by a *temperature* before the softmax makes the weights flatter or sharper ([Ch 17 §4.4](#content/17_llm)); the full treatment is in [Ch 17 §4.1](#content/17_llm).
 
 **Scaled dot-product attention:**
 
@@ -953,7 +953,7 @@ $$\text{Attention}(Q, K, V) = \text{softmax}\!\left(\frac{QK^T}{\sqrt{d_k}}\righ
 
 Stack the $n$ input tokens as the rows of $X$ ($n \times d_\text{model}$). Three learned matrices project it: $Q = XW^Q$, $K = XW^K$, $V = XW^V$, giving $Q, K \in \mathbb{R}^{n \times d_k}$ and $V \in \mathbb{R}^{n \times d_v}$. In **self**-attention all three come from the same $X$; in **cross**-attention the queries come from one sequence (the decoder) and the keys and values from another (the encoder).
 
-**Worked example — 3 tokens by hand.** This is the same toy as [Ch 17 §2.4](#content/17_llm), so you can cross-check. To keep the numbers small, skip the projections and take $Q = K$, with $d_k = 4$ and $d_v = 2$:
+**Worked example — 3 tokens by hand.** This is the same toy as [Ch 17 §3.2](#content/17_llm), so you can cross-check. To keep the numbers small, skip the projections and take $Q = K$, with $d_k = 4$ and $d_v = 2$:
 
 | Token | $Q = K$ (4 numbers) | $V$ (2 numbers) |
 |---|---|---|
@@ -970,7 +970,7 @@ Skip step 2 and token 0's weights are $\text{softmax}([2, 1, 1]) = [0.576, 0.212
 
 **Why divide by $\sqrt{d_k}$:**
 
-If the entries of a query and a key are independent with mean 0 and variance 1, each product $q_i k_i$ has variance 1, so their sum $\vec{q} \cdot \vec{k}$ has variance $d_k$ — a spread of about $\pm\sqrt{d_k}$, which is $\pm 8$ at the common $d_k = 64$. Softmax of numbers that far apart is almost one-hot, and an almost one-hot softmax has gradients near zero, so learning slows to a crawl. Dividing by $\sqrt{d_k}$ brings the variance back to 1. Newer models add a second guard, **QK-norm** — normalizing every query and key before the dot product (Gemma 3, Qwen3, OLMo 2; see [Ch 17 §2.4](#content/17_llm)).
+If the entries of a query and a key are independent with mean 0 and variance 1, each product $q_i k_i$ has variance 1, so their sum $\vec{q} \cdot \vec{k}$ has variance $d_k$ — a spread of about $\pm\sqrt{d_k}$, which is $\pm 8$ at the common $d_k = 64$. Softmax of numbers that far apart is almost one-hot, and an almost one-hot softmax has gradients near zero, so learning slows to a crawl. Dividing by $\sqrt{d_k}$ brings the variance back to 1. Newer models add a second guard, **QK-norm** — normalizing every query and key before the dot product (Gemma 3, Qwen3, OLMo 2; see [Ch 17 §7.1](#content/17_llm)).
 
 **Causal vs bidirectional masking:**
 
@@ -1009,7 +1009,7 @@ Parameters: W^Q, W^K, W^V, W^O are each 512 × 512 in total
   4 × 512² = 1,048,576 (no biases) — the same for any number of heads
 ```
 
-Compute cost is $O(n^2 d_k)$ per head, $O(n^2 d_\text{model})$ for all heads together, and the $n \times n$ score matrix takes $O(n^2)$ memory — double the context and this part costs four times as much. That quadratic term is why long context is expensive, and why sliding-window attention (Mistral 7B, Gemma 2 and 3), linear-attention and state-space layers (Mamba-2, Gated DeltaNet — usually mixed with a few full-attention layers) and FlashAttention exist — see [Ch 17 §2.4](#content/17_llm) and [Ch 16 §6.2](#content/16_deep_learning).
+Compute cost is $O(n^2 d_k)$ per head, $O(n^2 d_\text{model})$ for all heads together, and the $n \times n$ score matrix takes $O(n^2)$ memory — double the context and this part costs four times as much. That quadratic term is why long context is expensive, and why sliding-window attention (Mistral 7B, Gemma 2 and 3), linear-attention and state-space layers (Mamba-2, Gated DeltaNet — usually mixed with a few full-attention layers) and FlashAttention exist — see [Ch 17 §7.3–7.4](#content/17_llm) and [Ch 16 §6.2](#content/16_deep_learning).
 
 </details>
 
@@ -2112,7 +2112,7 @@ P(Ravi | wrong label) = 0.626    0.020 / 0.032 = 0.625
 
 Knowing the first card was an ace drops the second card's chance from 7.7% to 5.9%, so the draws are dependent. The simulated labels land within a few thousandths of the formulas — that gap is sampling noise, and it shrinks as n grows.
 
-**Why it matters in ML:** *Naive* Bayes is called naive precisely because it assumes all features are conditionally independent given the class — usually false, but the classifier often works well anyway ([Ch 12 §12.9](#content/12_key_algorithms)). And independence is what makes reliability compound: an agent chaining 10 steps that each succeed 90% of the time, failing independently, succeeds $0.9^{10} \approx 35\%$ of the time overall, because the steps multiply ([Ch 18b §18.10](#content/18b_agents_in_production)).
+**Why it matters in ML:** *Naive* Bayes is called naive precisely because it assumes all features are conditionally independent given the class — usually false, but the classifier often works well anyway ([Ch 12 §12.9](#content/12_key_algorithms)). And independence is what makes reliability compound: an agent chaining 10 steps that each succeed 90% of the time, failing independently, succeeds $0.9^{10} \approx 35\%$ of the time overall, because the steps multiply ([Ch 18 §1.3](#content/18_ai_agents)).
 
 </details>
 
@@ -2395,7 +2395,7 @@ $$P(\text{Paris}) = 0.40 \quad P(\text{the}) = 0.05 \quad P(\text{a}) = 0.03 \qu
 
 This IS what an LLM outputs — a probability for every **token** in its vocabulary: 50,257 tokens for GPT-2, 128,256 for Llama 3, about 262K for Gemma 3 ([Ch 17 §2.2](#content/17_llm)). The model then picks one token according to these probabilities.
 
-In ML: Softmax output = categorical distribution over classes. Why? Softmax turns the network's raw scores (logits) into K positive numbers that sum to 1 — a categorical distribution. Classifiers take the most likely class; an LLM *samples* the next token from it. Dividing the logits by a **temperature** before the softmax sharpens (T < 1) or flattens (T > 1) the distribution without changing which option is most likely: logits 3.2, 1.1, −0.5 give 0.87, 0.11, 0.02 at T = 1 and 0.66, 0.23, 0.10 at T = 2 ([Ch 8 §8.16](#content/08_core_concepts); decoding: [Ch 17 §2.6](#content/17_llm); computing softmax without overflow: §6.2).
+In ML: Softmax output = categorical distribution over classes. Why? Softmax turns the network's raw scores (logits) into K positive numbers that sum to 1 — a categorical distribution. Classifiers take the most likely class; an LLM *samples* the next token from it. Dividing the logits by a **temperature** before the softmax sharpens (T < 1) or flattens (T > 1) the distribution without changing which option is most likely: logits 3.2, 1.1, −0.5 give 0.87, 0.11, 0.02 at T = 1 and 0.66, 0.23, 0.10 at T = 2 ([Ch 8 §8.16](#content/08_core_concepts); decoding: [Ch 17 §4.4](#content/17_llm); computing softmax without overflow: §6.2).
 
 </details>
 
@@ -4431,7 +4431,7 @@ Normalisation turns numbers into z-scores — subtract the mean, divide by the s
 
 > **Maths in one line:** $y = \gamma \cdot \dfrac{x - \mu}{\sqrt{\sigma^2 + \varepsilon}} + \beta$ — compute $\mu$ and $\sigma^2$ down one feature column (BatchNorm) or across one sample's features (LayerNorm), standardise, then let the learned $\gamma$ and $\beta$ set the final scale and shift. RMSNorm keeps only $y = g \cdot x / \text{RMS}(x)$.
 
-The applied home — placement (pre-norm vs post-norm), QK-Norm and the other variants — is [Ch 16 §1.5](#content/16_deep_learning); the modern LLM block is in [Ch 17 §2.4](#content/17_llm).
+The applied home — placement (pre-norm vs post-norm), QK-Norm and the other variants — is [Ch 16 §1.5](#content/16_deep_learning); the modern LLM block is in [Ch 17 §7.1](#content/17_llm).
 
 </details>
 
@@ -4654,7 +4654,7 @@ $$H = -6 \times \tfrac{1}{6} \log_2 \tfrac{1}{6} = \log_2 6 = 2.585 \text{ bits}
 | **Decision trees** | A split is scored by its **information gain** = entropy before − weighted entropy after. Like 20 Questions: the best question removes the most uncertainty. (scikit-learn's default criterion is the similar Gini impurity) — [Ch 10 §10.7](#content/10_supervised_learning) |
 | **Language models** | Training minimises **cross-entropy**, and **perplexity** turns it into "how many tokens is the model choosing between?" — lower is better (§5.2) |
 | **Sampling** | Temperature raises or lowers the entropy of the next-token distribution (§6.2) |
-| **Hallucination detection** | *Semantic entropy* (Farquhar et al., *Nature*, 2024): sample several answers, group them by meaning, and take the entropy over the meanings — high entropy flags a likely made-up answer ([Ch 17b §7](#content/17b_llm_applications)) |
+| **Hallucination detection** | *Semantic entropy* (Farquhar et al., *Nature*, 2024): sample several answers, group them by meaning, and take the entropy over the meanings — high entropy flags a likely made-up answer ([Ch 17b §5.2](#content/17b_llm_applications)) |
 
 ```chart
 {
@@ -4781,7 +4781,7 @@ Read it as "the model is as unsure as if it were picking uniformly among this ma
 
 **With the table's three predictions:** the average loss is $(0.020 + 0.357 + 2.303) / 3 = 0.893$ nats, so perplexity $= e^{0.893} = 2.44$ — barely better than guessing uniformly among the 3 classes (perplexity 3). Drop the one confident mistake and it falls to 1.21. One confidently wrong answer dominates the average.
 
-> **Watch out:** perplexity is per token, so it depends on the tokenizer. Compare language models only on the same text with the same tokenizer, or use bits-per-byte — [Ch 17 §1.4](#content/17_llm) and [Ch 17c §4.6](#content/17c_llm_systems).
+> **Watch out:** perplexity is per token, so it depends on the tokenizer. Compare language models only on the same text with the same tokenizer, or use bits-per-byte — [Ch 17 §5.2](#content/17_llm) and [Ch 17c §6.2](#content/17c_llm_systems).
 
 ```chart
 {
@@ -4888,9 +4888,9 @@ Since entropy of the true data is fixed (we can't change reality), minimizing cr
 
 | Where | What KL does |
 |---|---|
-| **RLHF (PPO)** | Penalty $\beta \cdot D_{KL}(\pi_\theta \Vert \pi_{\text{ref}})$ keeps the tuned model $\pi_\theta$ near the frozen reference model — [Ch 17 §3.4](#content/17_llm) |
-| **DPO** | The same leash is built into the loss through the log-ratios $\log \pi_\theta / \pi_{\text{ref}}$ — [Ch 17 §3.5](#content/17_llm) |
-| **GRPO / RLVR** | Usually a KL term to the reference model; some recent recipes drop it — [Ch 17 §3.5b](#content/17_llm) |
+| **RLHF (PPO)** | Penalty $\beta \cdot D_{KL}(\pi_\theta \Vert \pi_{\text{ref}})$ keeps the tuned model $\pi_\theta$ near the frozen reference model — [Ch 17 §9.2](#content/17_llm) |
+| **DPO** | The same leash is built into the loss through the log-ratios $\log \pi_\theta / \pi_{\text{ref}}$ — [Ch 17 §9.3](#content/17_llm) |
+| **GRPO / RLVR** | Usually a KL term to the reference model; some recent recipes drop it — [Ch 17 §9.4](#content/17_llm) |
 | **Knowledge distillation** | The student matches the teacher's soft probabilities: minimise $D_{KL}(\text{teacher} \Vert \text{student})$ — [Ch 29 §24.9](#content/29_gpus_tpus_infrastructure) |
 | **VAEs** | A KL term pulls each encoded distribution toward the prior $\mathcal{N}(0, I)$ — [Ch 16 §5.1](#content/16_deep_learning) |
 
@@ -5153,7 +5153,7 @@ $$\text{softmax}([1000{-}1002,\ 1001{-}1002,\ 1002{-}1002]) = \text{softmax}([-2
 - **Log-softmax:** $\log \text{softmax}(x)_i = x_i - \text{LSE}(x)$ — one stable step, never $\log 0$.
 - **Cross-entropy from logits:** $L = \text{LSE}(z) - z_{\text{true}}$. That is why PyTorch's `cross_entropy` takes raw logits, not probabilities — [Ch 16 §1.4](#content/16_deep_learning).
 - **Adding probabilities kept as logs:** $\log(e^a + e^b) = \text{LSE}([a, b])$, used when summing over many sequences or mixture components.
-- **Chunk by chunk:** $\text{LSE}(\text{all}) = \text{LSE}([\text{LSE}(\text{chunk}_1), \text{LSE}(\text{chunk}_2)])$. Keeping a running max and sum this way is the *online softmax* that lets FlashAttention compute exact attention tile by tile — [Ch 17 §2.4](#content/17_llm).
+- **Chunk by chunk:** $\text{LSE}(\text{all}) = \text{LSE}([\text{LSE}(\text{chunk}_1), \text{LSE}(\text{chunk}_2)])$. Keeping a running max and sum this way is the *online softmax* that lets FlashAttention compute exact attention tile by tile — [Ch 17 §7.4](#content/17_llm).
 
 Mathematically identical. Numerically stable. Used in every softmax, every LLM output, every attention score.
 
@@ -5250,7 +5250,7 @@ Temperature is a "confidence dial" for softmax. Divide every score by a number $
 
 > **Maths in one line:** `pᵢ = e^(zᵢ / T) / Σⱼ e^(zⱼ / T)` — dividing by `T` multiplies every gap between scores by `1/T`: low `T` → sharper, lower entropy; high `T` → flatter, higher entropy; `T = 1` is the model as trained.
 
-**With numbers** — three scores $z = [2, 1, 0]$ (the same example as [Ch 17 §2.6](#content/17_llm)):
+**With numbers** — three scores $z = [2, 1, 0]$ (the same example as [Ch 17 §4.4](#content/17_llm)):
 
 | Token | Score $z$ | $T = 0.5$ (sharper) | $T = 1$ (as trained) | $T = 2$ (flatter) |
 |---|---|---|---|---|
@@ -5265,7 +5265,7 @@ The ranking never changes — only how lopsided the probabilities are. As $T \to
 
 | Where | What the temperature does |
 |---|---|
-| **LLM sampling** | Trades predictability for variety — the decoding maths (with top-k and top-p) is in [Ch 17 §2.6](#content/17_llm); which value for which task in [Ch 17b §8.1](#content/17b_llm_applications) |
+| **LLM sampling** | Trades predictability for variety — the decoding maths (with top-k and top-p) is in [Ch 17 §4.4](#content/17_llm); which value for which task in [Ch 17b §4.1](#content/17b_llm_applications) |
 | **Knowledge distillation** | A high $T$ softens the teacher's probabilities so the student also learns which wrong answers are "almost right" (Hinton et al., 2015) — [Ch 29 §24.9](#content/29_gpus_tpus_infrastructure) |
 | **Calibration** | *Temperature scaling* fits one $T$ on held-out data to fix an over-confident network (Guo et al., 2017) — [Ch 13 §13.12](#content/13_model_evaluation) |
 | **Attention** | Dividing by $\sqrt{d_k}$ in $\text{softmax}(QK^T / \sqrt{d_k})$ acts as a fixed temperature (§1.7) |
@@ -5287,7 +5287,7 @@ def entropy_bits(p):
     p = p[p > 0]
     return float(-(p * np.log2(p)).sum())
 
-z = [2.0, 1.0, 0.0]                                   # scores for tokens A, B, C (same as Ch 17 §2.6)
+z = [2.0, 1.0, 0.0]                                   # scores for tokens A, B, C (same as Ch 17 §4.4)
 temps = [0.1, 0.5, 1.0, 2.0, 10.0]
 ps = [softmax_T(z, T) for T in temps]
 for T, p in zip(temps, ps):
@@ -5661,7 +5661,7 @@ Use log-sum-exp with $m = 1000$: $1000 + \log(e^{0} + e^{0}) = 1000 + \ln 2 = 10
 
 ---
 
-**Related:** The LLM view of these ideas — softmax, cross-entropy, perplexity and KL with runnable examples — is in [Ch 17 §1.4](#content/17_llm).
+**Related:** The LLM view of these ideas — softmax, cross-entropy, perplexity and KL with worked examples — is in [Ch 17 §4.1, §5.2 and §9.1](#content/17_llm).
 
 **Previous:** [Chapter 5B — Build a Sharper, Younger Brain](#content/05b_brain_upgrade_30_days) | **Next:** [Chapter 7 — Introduction to Machine Learning](#content/07_introduction)
 

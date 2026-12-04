@@ -2324,7 +2324,7 @@ Read it line by line:
 
 Concurrency inside a route follows the same logic: sequential `await`s take the sum of their latencies, while `asyncio.gather` overlaps them and takes the maximum. Two 200 ms calls are 0.4 s sequentially and 0.2 s gathered.
 
-CPU-heavy pure-Python work is different again: all threads in a process share one GIL (§39.7), so more threads do not help. Add worker **processes**, or move the model to a dedicated inference server ([Ch 19 §19.11](#content/19_ai_frameworks)). NumPy and PyTorch release the GIL inside their heavy kernels, so a `def` route that calls them still overlaps well.
+CPU-heavy pure-Python work is different again: all threads in a process share one GIL (§39.7), so more threads do not help. Add worker **processes**, or move the model to a dedicated inference server ([Ch 17c §5.1](#content/17c_llm_systems)). NumPy and PyTorch release the GIL inside their heavy kernels, so a `def` route that calls them still overlaps well.
 
 </details>
 

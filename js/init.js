@@ -38,15 +38,12 @@ applyInteractiveMode();
 if (localStorage.getItem('ml4-sidebar') === 'collapsed' && window.innerWidth > 768) {
   document.body.classList.add('sidebar-collapsed');
 }
+syncSidebarToggle();
 renderSidebar();
 setupScrollProgress();
 
 // Apply saved font size
-if (fontSize !== 0) {
-  const el = document.getElementById('content');
-  if (fontSize === -1) el.classList.add('font-sm');
-  if (fontSize === 1) el.classList.add('font-lg');
-}
+applyFontSize();
 
 // ─── Router ───
 // Defines pushHash(h) — used by render functions to push a new history entry
@@ -63,6 +60,7 @@ let _navFromPopstate = false;
 let _lastRoutedHash = null;
 function pushHash(h) {
   _lastRoutedHash = h;
+  syncSidebarPage();
   if (_navFromPopstate) return;
   if (window.location.hash.slice(1) === h) return;
   history.pushState(null, '', '#' + h);
@@ -125,11 +123,26 @@ function findHeadingBySlug(root, slug) {
   return null;
 }
 // Match the reader TOC: scroll local anchors without replacing the chapter route.
-document.getElementById('content').addEventListener('click', (event) => {
+document.getElementById('content').addEventListener('click', async (event) => {
   if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   const link = event.target instanceof Element ? event.target.closest('a[href^="#"]') : null;
   if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
   const hash = link.getAttribute('href').slice(1);
+  if (link.dataset.caseTarget) {
+    const index = chapters.findIndex(ch => ch.file && ch.file.replace('.md', '') === hash);
+    if (index < 0) return;
+    event.preventDefault();
+    const caseTarget = link.dataset.caseTarget;
+    await loadChapter(index);
+    const root = document.getElementById('content');
+    const anchor = document.getElementById(caseTarget);
+    if (anchor && root.contains(anchor)) {
+      const heading = anchor.closest('p')?.nextElementSibling || anchor.nextElementSibling;
+      const target = heading?.matches('h1, h2') ? heading : anchor;
+      _revealAndFlash(target);
+    }
+    return;
+  }
   if (isRoutableHash(hash)) return;
   let slug = hash;
   try { slug = decodeURIComponent(hash); } catch { /* keep the raw fragment */ }

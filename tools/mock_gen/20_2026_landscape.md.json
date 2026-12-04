@@ -1,212 +1,113 @@
 [
   {
-    "q": "As of May 2026, which model leads the SWE-bench Verified leaderboard?",
+    "q": "Llama 4 Scout advertises a 10M-token window. What does the chapter warn about it?",
     "options": [
-      "GPT-5.5 at 88.7%",
-      "Claude Opus 4.7 at 87.6%",
-      "DeepSeek V4-Pro at 83.7%",
-      "Gemini 3.1 Pro at 80.6%"
+      "It was trained at 256K, so its effective length is far below the advertised one",
+      "Its 10M window is input only; each reply is capped at 4K output tokens",
+      "Its 10M window works only through Meta's hosted API, not with downloaded weights",
+      "It needs 10M tokens of prompt caching before the long window can be used"
     ],
     "answer": 0,
-    "explanation": "GPT-5.5 (with Codex CLI scaffold) scores 88.7% on SWE-bench Verified as of May 2026. Claude Opus 4.7 is second at 87.6%; DeepSeek V4-Pro leads the open-weight side at 83.7%. Gemini 3.1 Pro is at 80.6%."
+    "explanation": "Advertised is not effective: facts in the middle of a long prompt, and questions that link several facts, degrade well before the limit. Test at the length you will really use."
   },
   {
-    "q": "Which frontier model's headline API pricing is $2 in / $12 out per million tokens?",
+    "q": "As of December 2026, where do you set reasoning effort on OpenAI's, Anthropic's and Google's APIs?",
     "options": [
-      "GPT-5.5 (OpenAI)",
-      "Gemini 3.1 Pro (Google)",
-      "Claude Opus 4.7 (Anthropic)",
-      "DeepSeek V4-Pro (self-hosted)"
+      "reasoning.effort, output_config.effort and thinking_level",
+      "temperature, top_p and top_k, respectively",
+      "thinking_budget, reasoning_tokens and effort_level",
+      "One shared reasoning_effort field in an open standard"
     ],
-    "answer": 1,
-    "explanation": "The chapter lists Gemini 3.1 Pro at $2/$12 per million tokens, making it the cheapest closed-weight flagship. GPT-5.5 and Claude Opus 4.7 are both described as 'premium'; DeepSeek V4-Pro is self-hosted with no per-token API charge."
+    "answer": 0,
+    "explanation": "Same idea, different names and scales: OpenAI's reasoning.effort (by model, none to max), Anthropic's output_config.effort (low to max) and Google's thinking_level (low to high or xhigh). Thinking tokens bill as output."
   },
   {
-    "q": "What is Claude Opus 4.7's primary competitive advantage in the May 2026 frontier?",
+    "q": "On ARC-AGI-3 (December 2026), GPT-6.2 Sol at max effort scored 54.9% and GPT-6.2 Astra at medium 44.0%, at four times Sol's token price. What is the lesson?",
     "options": [
-      "Having the largest closed-weight context window at 2M tokens",
-      "Being the cheapest flagship model by input token price",
-      "Leading on software engineering tasks (87.6% SWE-bench) and tool orchestration",
-      "Being the only closed-weight model supporting computer-use agents"
+      "Always pick the bigger model; effort settings barely move scores",
+      "Effort scores are noisy, so leaderboards should leave them out",
+      "Test a cheaper model at higher effort, comparing cost per solved task",
+      "Max effort always wins, so set every model to max by default"
     ],
     "answer": 2,
-    "explanation": "Claude Opus 4.7 is the chapter's SWE-bench leader at 87.6% and is highlighted for tool orchestration. Gemini 3.1 Pro has 2M context; both Claude and OpenAI support computer-use; Gemini 3.1 Pro is the cheapest flagship."
+    "explanation": "Effort alone moved Sol from 8.2% to 54.9%, as much as switching models. But Sol at max may think far longer, so compare cost per solved task and latency on your own evals, and keep the lowest setting that passes."
   },
   {
-    "q": "Which open-weight model holds the largest context window of any model listed in the May 2026 landscape?",
+    "q": "Which open-weight family ships under the MIT licence, as of December 2026?",
     "options": [
-      "DeepSeek V4-Pro (1M tokens)",
-      "Qwen 3.5 (1M tokens)",
-      "Mistral Large 3 (1M tokens)",
-      "Llama 4 Scout (10M tokens)"
+      "Kimi K3.1 Pro (Moonshot AI)",
+      "Qwen3.8-2.4T-A95B (Alibaba)",
+      "DeepSeek V4 (DeepSeek)",
+      "Muse Spark Open (Meta)"
+    ],
+    "answer": 2,
+    "explanation": "DeepSeek V4 and V4.1 are MIT; Qwen3.8-27B, gpt-oss and Gemma 4 are Apache 2.0; Kimi K3.1 Pro, the Qwen3.8 flagship and Muse Spark Open have custom licences. Check the licence on each model card, not the family's reputation."
+  },
+  {
+    "q": "Kimi K3.1 Pro activates only 104B of its 2.8T parameters per token. Why does it still need at least 18 GPUs of 80 GB?",
+    "options": [
+      "Its KV cache grows with the total parameters, not with the active ones",
+      "Each expert must sit on its own dedicated GPU during inference",
+      "Its 4-bit weights must be expanded to 16 bits before inference",
+      "Memory follows total parameters: 2.8T at 4 bits is about 1.4 TB"
     ],
     "answer": 3,
-    "explanation": "Llama 4 Scout has a 10M token context window, described as 'industry-largest.' All other major open-weight models (DeepSeek V4-Pro, Qwen 3.5, Mistral Large 3) support 1M tokens."
+    "explanation": "MoE saves compute, not memory: every parameter must be loaded, about 1.4 TB at 4 bits, 17.5 GPUs' worth before any KV cache. The 104B active parameters set the compute per token."
   },
   {
-    "q": "How does the OpenAI API expose thinking budget control in o-series and GPT-5.5 reasoning models?",
+    "q": "Coding agents come in two shapes (December 2026). What separates them?",
     "options": [
-      "Via a `reasoning_effort` parameter accepting `low`, `medium`, or `high`",
-      "Via a `thinking_tokens_max` integer field in the request body",
-      "Via a separate `/reasoning` API endpoint that wraps standard completions",
-      "Via the `temperature` parameter — values below 0.3 activate chain-of-thought mode"
+      "Interactive ones run while you watch; delegated ones work a ticket and open a PR",
+      "Open-source ones run locally on a laptop; closed ones run only in the vendor's cloud",
+      "Free ones autocomplete single lines; paid ones edit whole files at once",
+      "Terminal ones use a single model; IDE ones route across several models"
     ],
     "answer": 0,
-    "explanation": "OpenAI exposes `reasoning_effort` (low/medium/high) for o-series and GPT-5.5. Anthropic uses a `thinking` block with `budget_tokens`; Google uses `thinking_config` on Gemini 3 Pro. There is no separate endpoint or temperature-based trigger."
+    "explanation": "Claude Code, Codex and Copilot CLI work in your editor or terminal; cloud agents such as Copilot's, Codex cloud tasks or Devin take a ticket and open a pull request. Both keep a person reviewing the change."
   },
   {
-    "q": "What does the chapter say about doubling the thinking budget versus doubling model parameters on hard tasks?",
+    "q": "On ARC-AGI-3, GPT-6.2 Astra at high effort scores 58.0% in the Standard harness and 99.8% in one that keeps its reasoning between steps. What does this show?",
     "options": [
-      "Doubling parameters always wins on math and code tasks regardless of thinking budget",
-      "Doubling the thinking budget often beats doubling parameters on math, code, and multi-step planning — but only on those tasks",
-      "Doubling thinking budget improves creative writing quality more than parameter scaling does",
-      "Doubling thinking budget provides no measurable benefit beyond what top-p sampling already achieves"
+      "The Standard harness is broken, so its scores should be ignored",
+      "A score belongs to model + harness + effort; compare like with like",
+      "Astra was trained on ARC-AGI-3, so all of its scores are contaminated",
+      "Higher effort adds about 40 points on any interactive benchmark"
     ],
     "answer": 1,
-    "explanation": "The chapter states: 'Doubling the thinking budget often beats doubling parameters on math, code, and multi-step planning — but only on those tasks.' On simple lookups or creative writing, reasoning models just overthink and waste tokens."
+    "explanation": "Change the harness, the effort or the task set and the number moves; on Terminal-Bench 4.1 a router beats every single model. Quote model, harness, effort, benchmark version and date, or don't quote."
   },
   {
-    "q": "Which open-weight model released under the MIT license leads open-weight raw benchmarks?",
+    "q": "OpenAI's Sora API shut on 24 September 2026, about a year after Sora 2 launched. What design lesson does the chapter draw for generation features?",
     "options": [
-      "Llama 4 Scout (Meta custom license with 700M MAU clause)",
-      "Qwen 3.5 (Apache 2.0 license)",
-      "DeepSeek V4-Pro (MIT license)",
-      "Mistral Large 3 (Apache 2.0 license)"
-    ],
-    "answer": 2,
-    "explanation": "DeepSeek V4-Pro uses the MIT license — the most permissive option in the lineup. Qwen 3.5 and Mistral Large 3 use Apache 2.0. Llama 4 models use Meta's custom license with a 700M MAU restriction."
-  },
-  {
-    "q": "Which sparse MoE model has approximately 1.6T total parameters with 49B active per token?",
-    "options": [
-      "Qwen 3.5 (397B / 17B active)",
-      "Mistral Large 3 (675B / 41B active)",
-      "Llama 4 Maverick (400B / 17B active)",
-      "DeepSeek V4-Pro (1.6T / 49B active)"
+      "Build only on open-weight generators, since every hosted one eventually shuts down",
+      "Avoid video generation until the market settles in a few years' time",
+      "Sign multi-year contracts so the vendor can't retire the API early",
+      "Wrap generators in your own interface over two vendors; store prompts and seeds"
     ],
     "answer": 3,
-    "explanation": "DeepSeek V4-Pro uses a sparse MoE design with 1.6T total parameters but only 49B activated per token. Qwen 3.5 is 397B/17B, Mistral Large 3 is 675B/41B, and Llama 4 Maverick is 400B/17B."
+    "explanation": "Generation products are renamed, repriced or shut within a year. Your own interface makes a switch a config change, and stored prompts, seeds and an eval set let you regenerate assets and re-qualify a replacement in days."
   },
   {
-    "q": "What context window does Llama 4 Maverick support?",
+    "q": "You must self-host an image generator and fine-tune it with LoRA. What does the chapter suggest, and what must you check?",
     "options": [
-      "1M tokens",
-      "512K tokens",
-      "10M tokens",
-      "2M tokens"
-    ],
-    "answer": 0,
-    "explanation": "Llama 4 Maverick supports a 1M token context window and is positioned for 'general-purpose, multilingual' use. Its sibling Llama 4 Scout has the 10M context window optimised for long-context RAG."
-  },
-  {
-    "q": "Qwen 3.5's standout benchmark result mentioned in the chapter is what score on which benchmark?",
-    "options": [
-      "87.6% on SWE-bench Verified (matching Claude Opus 4.7)",
-      "88.4% on GPQA Diamond",
-      "83.7% on SWE-bench Verified (matching DeepSeek V4-Pro)",
-      "82.7% on Terminal-Bench 2.0"
+      "A hosted API such as GPT-Image-2.6, through its fine-tuning endpoint",
+      "FLUX.2 open weights; check the licence, since [dev] is non-commercial",
+      "Nano Banana 2.1 weights, downloaded through the Gemini API",
+      "Any hosted model, since a private VPC endpoint counts as self-hosting"
     ],
     "answer": 1,
-    "explanation": "The chapter lists Qwen 3.5 at 88.4% on GPQA Diamond, putting it near closed-weight models on graduate-level science. Its SWE-bench score is described only as 'mid.' 87.6% is Claude Opus 4.7's SWE score; 83.7% is DeepSeek's."
+    "explanation": "Hosted APIs give quality and safety filters; open weights give control and LoRA fine-tuning. FLUX.2 [dev] (32B) carries a non-commercial licence, while the 4B [klein] models are Apache 2.0."
   },
   {
-    "q": "What was the approximate SWE-bench Verified score for the best coding agents in late 2023?",
+    "q": "How fast did one end-to-end voice model answer, compared with the old speech-to-text → LLM → text-to-speech chain?",
     "options": [
-      "approximately 35%",
-      "approximately 50%",
-      "approximately 13%",
-      "approximately 67%"
+      "About 3 s against 10 s: both too slow for a live call",
+      "About 1 s against 1.5 s: only a small improvement",
+      "About 320 ms (GPT-4o, 2024) against 2.8–5.4 s for the chain",
+      "About 50 ms against 320 ms: the chain was already fast"
     ],
     "answer": 2,
-    "explanation": "The chapter states the frontier was 'roughly 13%' on SWE-bench Verified in late 2023, then rose to approximately 88.7% by May 2026 — a jump of about 75 points in 18 months driven by better base models, test-time compute, scaffolding, and RL on agentic traces."
-  },
-  {
-    "q": "Which coding agent tool is described as a 'forked VS Code IDE' best suited for inline edits and rapid prototyping?",
-    "options": [
-      "Claude Code (terminal agent)",
-      "GitHub Copilot (editor sidebar)",
-      "Windsurf (multi-file Cascade IDE)",
-      "Cursor (forked VS Code)"
-    ],
-    "answer": 3,
-    "explanation": "Cursor is the 'forked VS Code IDE' in the chapter, positioned for 'inline edits, codebase-aware chat, rapid prototyping.' Claude Code is a terminal agent; GitHub Copilot is a sidebar plugin; Windsurf is a separate IDE using Cascade flow for multi-file edits."
-  },
-  {
-    "q": "Claude Code is best characterised as which type of development tool?",
-    "options": [
-      "A terminal agent installed in your repo, suited for long-running multi-file refactors and agentic loops",
-      "A browser-based cloud agent for asynchronous ticket delegation with low human oversight",
-      "A forked VS Code IDE with codebase-aware chat and inline editing",
-      "An OpenAI Mac desktop agent for computer-use automation workflows"
-    ],
-    "answer": 0,
-    "explanation": "Claude Code (Anthropic CLI) runs as a terminal agent inside your repository. It's positioned for long-running multi-file refactors and agentic loops. Devin 2.0 is the async cloud agent; Cursor is the forked IDE; Codex desktop is OpenAI's Mac agent."
-  },
-  {
-    "q": "The 'scaffold gap' in coding agent performance is best illustrated by which pair of results?",
-    "options": [
-      "GPT-5.5 at 88.7% vs Claude Opus 4.7 at 87.6% — both on the same scaffold",
-      "Augment Code at 72% using Opus 4.6 vs Cursor at 65.7% using Sonnet 4.6",
-      "DeepSeek V4-Pro at 83.7% vs the late-2023 baseline of approximately 13%",
-      "Claude Opus 4.7 at 87.6% vs Devin 2.0 at 45.8% — both autonomous agents"
-    ],
-    "answer": 1,
-    "explanation": "Augment Code (Opus 4.6) scores 72% while Cursor (Sonnet 4.6) scores 65.7%. Since Opus 4.6 > Sonnet 4.6, the gap also shows the harness matters — same base model with a better scaffold beats a weaker base model. Agent quality = base model × harness."
-  },
-  {
-    "q": "Which 2026 video generation model is specifically noted for adding synchronised audio — dialogue, ambient sound, and SFX?",
-    "options": [
-      "Sora 2 (OpenAI) with physics-realistic motion",
-      "Kling 2.0 (Kuaishou) optimised for human motion",
-      "Veo 3.1 (Google DeepMind) with native synchronised audio",
-      "Runway Gen-4 with editor-friendly camera and character control"
-    ],
-    "answer": 2,
-    "explanation": "Veo 3.1 is specifically called out for 'synchronised audio (dialogue + SFX),' described as 'a major leap that bypasses the post-production sound step.' Sora 2 is noted for physics realism up to 60-second clips, but not native audio generation."
-  },
-  {
-    "q": "According to the chapter, Sora 2 can generate video clips of up to what maximum length?",
-    "options": [
-      "up to 10 seconds",
-      "up to 30 seconds",
-      "up to 2 minutes",
-      "up to 60 seconds"
-    ],
-    "answer": 3,
-    "explanation": "The chapter describes Sora 2 as generating 'up to 60-second clips, physics-realistic, in ChatGPT/Sora app.' Veo 3.1 generates 'up to 1-minute' clips. Earlier video generation models were limited to shorter and often physically unrealistic sequences."
-  },
-  {
-    "q": "Which image generation model is described as the 'aesthetic leader' in the 2026 landscape?",
-    "options": [
-      "Midjourney v7 (web + Discord)",
-      "DALL-E 3 / GPT-Image-1 (OpenAI)",
-      "Imagen 4 (Google DeepMind)",
-      "FLUX 1.1 Pro (Black Forest Labs)"
-    ],
-    "answer": 0,
-    "explanation": "Midjourney v7 is specifically labelled 'aesthetic leader' in the chapter's image generation table. DALL-E 3 is noted for strong text rendering; Imagen 4 for high photorealism; FLUX 1.1 Pro for speed and open-weight availability."
-  },
-  {
-    "q": "For self-hosted image generation requiring LoRA fine-tuning and ControlNet support, which models are recommended?",
-    "options": [
-      "DALL-E 3 and Imagen 4 via their hosted APIs",
-      "FLUX dev and Stable Diffusion, both open-weight options",
-      "Midjourney v7 downloaded from the Discord bot interface",
-      "GPT-Image-1 with the local inference deployment flag"
-    ],
-    "answer": 1,
-    "explanation": "The chapter's production rule of thumb: 'hosted APIs for quality, FLUX/SD for self-host and customisation (LoRA, ControlNet).' DALL-E 3 and Imagen 4 are API-only; Midjourney has no local download; GPT-Image-1 has no local inference option."
-  },
-  {
-    "q": "What approximate end-to-end latency does the chapter report for GPT-4o voice / Realtime API?",
-    "options": [
-      "approximately 50 ms",
-      "approximately 100 ms",
-      "approximately 300 ms",
-      "approximately 1,000 ms"
-    ],
-    "answer": 2,
-    "explanation": "The chapter states GPT-4o voice achieves '~300 ms latency' and notes 2026 voice models 'respond in ~300 ms,' enabling natural interruptions. This is a key improvement over 2024 STT → LLM → TTS pipelines, which had higher latency and lost vocal prosody."
+    "explanation": "One model that hears audio and speaks answers in a few hundred milliseconds and keeps the tone of voice; the chain added seconds of lag and lost tone at the text step. Full-duplex models also let users interrupt."
   },
   {
     "q": "What was the fundamental architectural limitation of 2024-era voice assistants that 2026 end-to-end models solved?",
@@ -214,76 +115,54 @@
       "Voice models required dedicated CNN encoders that could not be jointly trained with text transformers",
       "Audio input was chunked to 15-second windows, causing context loss across longer utterances",
       "WebSocket transport added 500ms of frame-buffering overhead compared to HTTP polling",
-      "Multi-stage STT → LLM → TTS pipelines produced high latency and discarded prosody, tone, and natural interruption cues"
+      "Chained STT → LLM → TTS models added seconds of lag and lost tone and interruption cues"
     ],
     "answer": 3,
-    "explanation": "The chapter contrasts 2024 voice (STT → LLM → TTS, 'high latency, lost prosody') with 2026 voice ('one model end-to-end — it hears tone, interrupts naturally, and responds in ~300 ms'). This end-to-end shift is what makes phone-based AI agents viable."
+    "explanation": "The old chain took 2.8–5.4 s on average in ChatGPT's first voice mode and lost tone at the text step. A full-duplex model listens and speaks at once, so users can interrupt, and it can hand hard questions to a reasoning model in the background."
   },
   {
-    "q": "What score did Claude Computer Use achieve on OSWorld in 2026, after starting from roughly 14%?",
+    "q": "A start-up claims '77% on OSWorld 2.0'. As of December 2026, what does that number most likely match?",
     "options": [
-      "approximately 44%",
-      "approximately 14% (unchanged)",
-      "approximately 62%",
-      "approximately 78%"
+      "The best official run's partial score; its completion rate is 44.3%",
+      "The best official completion rate, ahead of the human baseline",
+      "The top verified score on OSWorld-Verified's short desktop tasks",
+      "A self-reported Terminal-Bench 4.1 score, relabelled for marketing"
     ],
     "answer": 0,
-    "explanation": "The chapter states: 'Claude Computer Use jumped from 14% to 44% on OSWorld in 18 months.' This makes OSWorld an 'active' benchmark — meaningful but far from solved. GPT-5.5 leads autonomous agents but OSWorld is still well below human performance."
+    "explanation": "OSWorld 2.0's best official run (Claude Opus 5, max effort, 500 steps, release 2.1) completes 44.3% with a 77.7% partial score. Ask: completion or partial, which task release, how many steps, official or self-reported?"
   },
   {
-    "q": "What is the name of OpenAI's browser-based computer-use agent product?",
+    "q": "Agents score 90.2% on OSWorld-Verified (people about 72%) but complete 44.3% of OSWorld 2.0's long workflows (December 2026). What follows for deployment?",
     "options": [
-      "Project Mariner",
-      "Operator",
-      "Codex Desktop",
-      "Devin 2.0"
+      "Use it for short, supervised, sandboxed tasks, not unwatched hour-long ones",
+      "Computer use is ready to replace staff on any desktop workflow today",
+      "Computer use is unusable, since neither benchmark reflects real tasks",
+      "Prefer computer use over APIs, since agents now out-click people"
     ],
-    "answer": 1,
-    "explanation": "OpenAI's 'Operator' runs cloud-hosted browsers to complete web tasks. Project Mariner is Google's browser agent. Codex Desktop is OpenAI's Mac desktop control agent. Devin 2.0 (Cognition) is an async cloud coding agent, not a browser agent."
+    "answer": 0,
+    "explanation": "Short tasks are saturated; long workflows fail more often than not, because agents lose constraints, guess instead of asking and skip checks while per-step errors compound. An API first, the accessibility tree next, pixels last."
   },
   {
-    "q": "The chapter estimates a 30-step computer-use workflow costs approximately how much and takes how long?",
+    "q": "Which pairing of platform and on-device model is right, as of December 2026?",
     "options": [
-      "$0.01–$0.05 and 5–10 seconds (fast enough for high-QPS)",
-      "$1.00–$5.00 and 5–10 minutes (suitable for batch overnight jobs)",
-      "$0.10–$0.50 and 60–120 seconds (human-paced workflows)",
-      "$5.00–$20.00 and 10–30 minutes (enterprise budget required)"
-    ],
-    "answer": 2,
-    "explanation": "The chapter states: 'A 30-step flow easily takes 60–120 seconds and costs $0.10–$0.50.' Each step is a screenshot plus an LLM call. This makes computer-use viable for 10×/day human-paced workflows but prohibitive for machine-paced production traffic."
-  },
-  {
-    "q": "Project Mariner is described in the chapter as what type of agent?",
-    "options": [
-      "OpenAI's autonomous ticket-handling and code-writing cloud agent",
-      "Apple's on-device intelligent assistant for iOS 19 and macOS",
-      "Microsoft's Copilot+ browser integration for Edge-based automation",
-      "Google's browser agent for web tasks and computer use"
+      "Apple: Gemma 4 E2B, through the Foundation Models framework",
+      "Windows: AFM 3 Core, running on Copilot+ PC NPUs",
+      "Android: Phi Silica, through the ML Kit GenAI APIs",
+      "Android: Gemini Nano, run by the AICore system service"
     ],
     "answer": 3,
-    "explanation": "Project Mariner is Google's browser agent, listed alongside OpenAI's Operator and Codex Desktop as a computer-use product. OpenAI's Operator and Codex desktop are the OpenAI equivalents; Devin is Cognition's coding agent."
-  },
-  {
-    "q": "According to the chapter, Apple Intelligence runs on-device inference on which platforms?",
-    "options": [
-      "iOS and macOS (iPhone, iPad, Mac)",
-      "Android and ChromeOS (Pixel and ChromeOS devices)",
-      "Windows PCs running Copilot+ with an NPU",
-      "Pixel phones and Android tablets via Gemini Nano"
-    ],
-    "answer": 0,
-    "explanation": "Apple Intelligence is listed as the on-device offering for 'iOS/macOS' covering 'writing tools, image clean-up, Siri context.' Gemini Nano serves Pixel/Android; Phi-4 Mini serves Copilot+ PCs (Microsoft/Windows)."
+    "explanation": "Android runs Gemini Nano through AICore (reached via the ML Kit GenAI APIs); Apple ships its own AFM 3 models and sends bigger requests to Private Cloud Compute; Windows runs Phi Silica on Copilot+ NPUs. Gemma 4 E2B and E4B are open weights you run yourself."
   },
   {
     "q": "Which quantization framework is specifically designed for CPU and edge inference and uses the GGUF file format?",
     "options": [
       "bitsandbytes — used primarily during training for QLoRA",
       "llama.cpp + GGUF — designed for CPU/edge deployment",
-      "MLC and Apple MLX — targeting Apple silicon and mobile GPUs",
-      "MediaPipe — Google's framework for on-device mobile inference"
+      "MLX — Apple's framework for running models on Apple silicon",
+      "LiteRT-LM — Google's runtime for Android, the web and boards"
     ],
     "answer": 1,
-    "explanation": "llama.cpp with GGUF files is the go-to for CPU and edge deployment. bitsandbytes is training-side (QLoRA). MLC and MLX target Apple silicon and GPUs. MediaPipe is Google's mobile framework. The chapter lists all four but singles out llama.cpp + GGUF for CPU/edge."
+    "explanation": "llama.cpp loads GGUF quantised files and has the widest CPU and laptop support; MLX targets Apple silicon, and LiteRT-LM Android, the web and small boards. bitsandbytes is mainly a training-side tool (QLoRA)."
   },
   {
     "q": "What is the approximate memory footprint of a 7B-parameter model quantized to INT8?",
@@ -294,51 +173,40 @@
       "3.5 GB (INT4 level)"
     ],
     "answer": 2,
-    "explanation": "The chapter shows the quantization table: FP32 = 28 GB, FP16/BF16 = 14 GB, INT8 = 7 GB, INT4 = 3.5 GB for a 7B-parameter model. INT8 halves FP16 memory; INT4 halves INT8 and is what fits on a phone."
+    "explanation": "Weight memory = parameters × bits ÷ 8: a 7B model is 7 GB at 8 bits, 14 GB at 16 bits and 3.5 GB at 4 bits, which barely fits a phone with 4 GB free and leaves no room for the KV cache."
   },
   {
-    "q": "For what hardware is Apple's MLX inference framework specifically designed?",
+    "q": "Epoch AI (September 2026) measured how fast the price of reaching a fixed benchmark score falls. What did it find?",
     "options": [
-      "NVIDIA CUDA GPUs (A100/H100 data-center cards)",
-      "Intel x86-64 CPUs using AVX-512 SIMD extensions",
-      "Qualcomm Snapdragon NPUs in Android devices",
-      "Apple silicon (M-series and A-series chips)"
-    ],
-    "answer": 3,
-    "explanation": "Apple's MLX is the framework listed in the chapter alongside MLC for 'Apple silicon' inference. llama.cpp targets CPU/edge broadly; bitsandbytes targets NVIDIA CUDA; MediaPipe targets mobile across platforms."
-  },
-  {
-    "q": "By how much did token prices fall between late 2022 and May 2026 for equivalent model quality?",
-    "options": [
-      "approximately 150–1000× cheaper across the quality spectrum",
-      "approximately 10–20× cheaper, mostly from hardware improvements",
-      "approximately 2–5× cheaper, largely due to distillation",
-      "approximately 5000× cheaper, driven by the shift to open-weight models"
+      "About 47% a quarter, roughly 13× cheaper a year",
+      "About 10% a year, mostly from cheaper GPUs",
+      "About 2–5× a year, largely from distillation",
+      "No fall for a fixed capability since 2024"
     ],
     "answer": 0,
-    "explanation": "The chapter's cost chart shows roughly 1000× fall in 4.5 years: from $60/M tokens (GPT-3 tier) to $0.06/M tokens (Gemini Flash tier) for equivalent quality. This is cited as the 'single most under-appreciated fact of 2026.'"
+    "explanation": "Four quarters at 0.53 compound to (1 ÷ 0.53)⁴ ≈ 12.7×, about 13× a year, and faster just after a level becomes state of the art. a16z's 2024 'LLMflation' found GPT-3-level text fell from USD 60 to 0.06 per million tokens in three years."
   },
   {
     "q": "Why did enterprise AI spending increase despite token prices falling dramatically?",
     "options": [
       "GPU hardware costs rose faster than software efficiency gains, netting out the savings",
-      "Total token consumption grew faster than per-token prices fell — agents make 10–100 LLM calls per task",
+      "Token use grew faster than prices fell: reasoning, long context and many-call agents",
       "Enterprise contracts locked in 2022-era pricing across multi-year agreements",
       "Frontier model prices remained flat while only cheaper tiers fell"
     ],
     "answer": 1,
-    "explanation": "The chapter explicitly resolves this: 'Per-token prices fell, but total token consumption grew faster — long context, reasoning models burning thinking tokens, agents making 10–100 calls per task.' AI is the fastest-growing IT line item at most enterprises."
+    "explanation": "Price per token for the same quality fell, but tokens per task rose: thinking billed as output, longer contexts and agents making many calls. Rebuilding IT-help's USD 34-a-day chat as an 8-call agent costs USD 432 a day, 12.7×, a whole year of decline."
   },
   {
-    "q": "What context window did the original GPT-3.5 support, marking the start of the context-scaling arc?",
+    "q": "GPT-6.2 Astra has a 1.05M-token window. What is the most input you can send, and why?",
     "options": [
-      "32K tokens",
-      "200K tokens",
-      "8K tokens",
-      "128K tokens"
+      "About 922K, since the window includes 128K reserved for output",
+      "1.05M, since the window counts input tokens only",
+      "272K, since longer requests are rejected outright",
+      "128K, since longer inputs are silently truncated"
     ],
-    "answer": 2,
-    "explanation": "The chapter traces the scaling arc: '8K (GPT-3.5, 2022) → 32K (GPT-4) → 200K (Claude 3) → 1M (Gemini 1.5 / Claude 4) → 10M (Llama 4 Scout, 2025).' GPT-3.5 started at 8K."
+    "answer": 0,
+    "explanation": "Window is not max input: Astra's 1.05M includes room for 128K of output, so input stops at 922K. Above 272K, OpenAI also doubles the input rate for the whole request."
   },
   {
     "q": "The 'lost-in-the-middle' phenomenon refers to what failure mode in long-context models?",
@@ -346,21 +214,21 @@
       "Models silently drop the system prompt when conversation history fills the window",
       "Retrieved documents lose their source metadata when injected into very long contexts",
       "Token-budget truncation removes early turns without surfacing an error to the caller",
-      "Attention degrades on tokens buried in the middle of long contexts, reducing recall for central content"
+      "Recall drops for facts buried in the middle of a long context"
     ],
     "answer": 3,
-    "explanation": "The chapter warns: 'A 2M-token window is a canvas, not an invitation to paint every pixel.' Attention mechanisms degrade on middle-of-context tokens, so stuffing all available content into a huge window can actually hurt retrieval of key facts."
+    "explanation": "Models use the start and end of a long prompt best; facts in the middle, and questions linking several facts, degrade well before the window is full. Put the key instruction at the start and repeat it before the question."
   },
   {
-    "q": "After model choice, which technique is described as the single largest cost lever in an LLM deployment?",
+    "q": "Your AI bill rises although token prices fall. Which levers does the chapter say to pull now, instead of waiting for prices to drop?",
     "options": [
-      "Prompt caching — making repeat long-prefix tokens roughly 90% cheaper on subsequent calls",
-      "Switching from HTTPS to WebSocket streaming to reduce connection overhead",
-      "Quantizing deployed models from FP16 to INT8 post-training in production",
-      "Compressing system prompts with semantic shortening below 500 tokens"
+      "Switch from HTTPS to WebSocket streaming to cut connection overhead",
+      "Quantize the hosted API model to INT8 through a provider setting",
+      "Compress every system prompt below 500 tokens with a summariser",
+      "A cheaper tier for easy traffic, cached input, and batch where work can wait"
     ],
-    "answer": 0,
-    "explanation": "The chapter explicitly calls out 'Prompt caching (Ch 19) makes the long prefix cheap on subsequent calls — biggest cost lever after model choice.' The ~90% saving on cached tokens is called out again in the context-engineering techniques table."
+    "answer": 3,
+    "explanation": "Route easy traffic down a tier, cache stable prefixes (cached input bills at 5–10% of the input price) and batch work that can wait (half price). Design for cheaper tokens, but budget for many more of them."
   },
   {
     "q": "When does using a long-context window beat using RAG for document question answering?",
@@ -371,78 +239,34 @@
       "When the retrieval system already achieves more than 90% recall on test queries"
     ],
     "answer": 1,
-    "explanation": "The chapter's long-context-vs-RAG table: long-context wins for 'one-shot analysis of a single big document (a contract, a paper).' RAG wins for 'querying a knowledge base of thousands of docs,' freshness-sensitive content, and per-user ACL data."
+    "explanation": "Long context suits one-off whole-document work; for repeated questions over a large or changing corpus, RAG is cheaper, fresher and cites its sources. Sending all 1,200 help-desk articles with every question costs over 150× more than retrieval."
   },
   {
-    "q": "In the context stack described in the chapter, which layer is labelled as 'static, dev-set'?",
+    "q": "From which date do most EU AI Act rules apply, including transparency and the Commission's power to fine GPAI providers?",
     "options": [
-      "Retrieved documents (RAG) injected dynamically per query",
-      "Conversation history, which grows incrementally per turn",
-      "System prompt containing persona, rules, and tool specifications",
-      "Structured memory holding compressed user preferences and summaries"
+      "2 February 2025 (prohibited AI bans)",
+      "2 August 2025 (GPAI provider obligations)",
+      "2 August 2026 (general application and enforcement)",
+      "2 August 2028 (high-risk AI inside regulated products)"
     ],
     "answer": 2,
-    "explanation": "The context stack diagram marks the system prompt as 'static, dev-set' — written by developers and unchanged at inference time. Retrieved docs and tool results are 'dynamic, per-query'; conversation history is 'growing, per-turn'; structured memory is 'persistent, compressed.'"
+    "explanation": "Bans since 2 February 2025, GPAI duties since 2 August 2025, most rules and enforcement from 2 August 2026. After the 2026 AI Omnibus, Annex III high-risk applies from 2 December 2027 and high-risk AI in products from 2 August 2028."
   },
   {
-    "q": "Which context engineering technique uses XML or JSON tags (like `<document>...`) to improve model recall over retrieved content?",
+    "q": "What is the EU AI Act's top fine, for a banned practice?",
     "options": [
-      "Attention anchoring — placing the most critical instruction immediately before the generation point",
-      "Memory systems — injecting persistent user-specific facts at session start",
-      "Conversation summarisation — compressing old turns before they leave effective attention range",
-      "Structured layout — wrapping retrieved content in explicit tags that beat flat prose for recall"
+      "EUR 10M or 2% of worldwide turnover",
+      "EUR 50M or 10% of worldwide turnover",
+      "EUR 20M or 4% of worldwide turnover",
+      "EUR 35M or 7% of worldwide turnover"
     ],
     "answer": 3,
-    "explanation": "The chapter's context engineering table lists 'Structured layout: XML/JSON tags (`<document>...`) beat flat prose for recall.' Attention anchoring is about instruction placement, not tagging. Structured layout is about how content is formatted in the context window."
-  },
-  {
-    "q": "The 'attention anchoring' context engineering technique prescribes placing the most critical instruction where?",
-    "options": [
-      "Just before the generation point — at the end of the context, immediately before the model responds",
-      "At the very start of the system prompt before any persona or tool definitions",
-      "Evenly distributed at multiple intervals throughout the full context window",
-      "Embedded in the first user message rather than in the system prompt"
-    ],
-    "answer": 0,
-    "explanation": "The chapter states: 'Attention anchoring — put the most critical instruction just before the generation point.' This exploits recency bias in attention. Placing instructions only at the start can cause degradation in very long contexts due to lost-in-the-middle effects."
-  },
-  {
-    "q": "Prompt caching is described in the context engineering table as making cached tokens approximately how much cheaper?",
-    "options": [
-      "approximately 50% cheaper on cached tokens",
-      "approximately 90% cheaper on cached tokens",
-      "approximately 30% cheaper on cached tokens",
-      "approximately 99% cheaper — essentially free for repeated prefixes"
-    ],
-    "answer": 1,
-    "explanation": "The chapter's context engineering techniques table reads: 'Context caching — ~90% cheaper repeat tokens — biggest cost lever.' This applies to repeated long prefixes (system prompts, RAG documents) on subsequent calls and is the main reason to design modular, cacheable contexts."
-  },
-  {
-    "q": "When do full EU AI Act enforcement powers and GPAI penalties go live?",
-    "options": [
-      "February 2, 2025 (prohibited AI bans)",
-      "August 2, 2025 (GPAI provider obligations)",
-      "August 2, 2026 (enforcement powers and GPAI penalties)",
-      "August 2, 2027 (high-risk regulated products)"
-    ],
-    "answer": 2,
-    "explanation": "The chapter's EU AI Act timeline: Feb 2025 = prohibited-AI bans; Aug 2025 = GPAI obligations apply; Aug 2, 2026 = enforcement powers and GPAI penalties go live; Aug 2027 = high-risk regulated products fully covered. Aug 2, 2026 is the date 'interviewers test you on.'"
-  },
-  {
-    "q": "What are the maximum financial penalties for violating the EU AI Act?",
-    "options": [
-      "€10M or 2% of global annual revenue",
-      "€50M or 10% of global annual revenue",
-      "€20M or 4% of global annual revenue",
-      "€35M or 7% of global annual revenue"
-    ],
-    "answer": 3,
-    "explanation": "The chapter states: 'Penalties top out at €35M or 7% of global revenue.' This applies to GPAI providers and general AI rule violations. For prohibited AI (banned outright), the ceiling is even higher. The 2%/4%/10% figures are modelled on GDPR-style penalty tiers but are not what the AI Act uses."
+    "explanation": "For a banned practice the ceiling is EUR 35M or 7% of worldwide turnover, whichever is higher: EUR 7B for a company with EUR 100B turnover. GPAI breaches reach EUR 15M or 3%."
   },
   {
     "q": "Constitutional AI differs from RLHF primarily because it does what?",
     "options": [
-      "Uses model self-critique against written principles rather than per-example human preference labels",
+      "Uses self-critique against written principles, not per-example human labels",
       "Ranks human-written outputs against AI outputs to train a preference model",
       "Replaces human feedback with AI-generated feedback for scale (RLAIF)",
       "Directly fine-tunes the LLM on (chosen, rejected) pairs without a reward model (DPO)"
@@ -451,51 +275,51 @@
     "explanation": "Constitutional AI has the model self-critique its own outputs against a written set of principles, removing per-example human labelling. RLAIF replaces human feedback with AI feedback (different). DPO removes the reward model but still uses human preference pairs."
   },
   {
-    "q": "Which regulatory body must approve generative AI services in China before they are deployed publicly?",
+    "q": "With which body must generative AI services in China file?",
     "options": [
       "MIIT (Ministry of Industry and Information Technology)",
-      "CAC (Cyberspace Administration of China)",
       "SAMR (State Administration for Market Regulation)",
+      "CAC (Cyberspace Administration of China)",
       "CSRC (China Securities Regulatory Commission)"
     ],
-    "answer": 1,
-    "explanation": "The chapter states: 'China: generative AI services must register with the CAC; approved-content models only.' The CAC is China's internet and cyberspace regulator. MIIT handles telecom hardware; SAMR handles market competition; CSRC covers securities."
+    "answer": 2,
+    "explanation": "Generative AI services in China file with the Cyberspace Administration of China, and visible and metadata labels on AI-generated content have been required since 1 September 2025."
   },
   {
-    "q": "At Cloud Next 2026, Google rebranded which product as the Gemini Enterprise Agent Platform?",
+    "q": "What did Google's Vertex AI become in 2026?",
     "options": [
-      "Google AI Platform was rebranded as Gemini Cloud Studio",
-      "Google TensorFlow Hub was merged into the Gemini Developer Portal",
-      "Vertex AI (merged with Agentspace) was rebranded as the Gemini Enterprise Agent Platform",
-      "Google Colab was folded into the Agent Development Kit console"
+      "Gemini Cloud Studio, merged into Google AI Studio",
+      "The Gemini Developer Portal, folded into Colab",
+      "Gemini Enterprise Agent Platform, from 22 April 2026",
+      "The ADK Console, a low-code agent builder"
     ],
     "answer": 2,
-    "explanation": "The chapter says: 'At Cloud Next 2026 Google rebranded Vertex AI as the Gemini Enterprise Agent Platform and merged it with Agentspace.' This is a key naming fact for Google AI Engineer interviews. TensorFlow Hub, Colab, and AI Platform are separate products."
+    "explanation": "Vertex AI ships as Gemini Enterprise Agent Platform since Cloud Next (22 April 2026); old names survive, such as the ADK CLI target agent_engine. Saying only 'Vertex AI' is now an out-of-date answer."
   },
   {
-    "q": "How much HBM memory does each TPU v7 Ironwood chip provide?",
+    "q": "How much HBM does each TPU7x (Ironwood) chip have?",
     "options": [
-      "48 GB per chip (same as the prior Trillium generation)",
-      "80 GB per chip (equivalent to one H100 SXM card)",
-      "128 GB per chip (matching A100 SXM4)",
-      "192 GB per chip (6× Trillium)"
+      "32 GiB per chip, the same as Trillium (TPU v6e)",
+      "80 GB per chip, the same as one H100 SXM card",
+      "95 GiB per chip, the same as TPU v5p",
+      "192 GiB per chip, 6× Trillium's memory"
     ],
     "answer": 3,
-    "explanation": "The chapter lists TPU v7 Ironwood at '192 GB per chip (6× Trillium).' The 6× multiplier relative to Trillium (TPU v6e) and the 7.37 TB/s bandwidth are the headline specs that enable inference for very large MoE models within a single chip."
+    "explanation": "TPU7x Ironwood has 192 GiB of HBM at 7.38 TB/s per chip, 6× Trillium's 32 GiB (Google Cloud docs, November 2026). Each chip is two chiplets with 96 GiB each, which JAX sees as two devices."
   },
   {
     "q": "In Google's 2026 AI stack, ADK stands for what and serves which role?",
     "options": [
-      "Agent Development Kit — an open-source code-first agent framework in Python, Go, Java, and TypeScript",
+      "Agent Development Kit — Google's open-source, code-first agent framework",
       "Automated Deployment Kernel — the managed runtime that handles scaling and sessions",
       "Adaptive Decision Kit — a rule-based routing layer in Vertex Pipelines",
       "Agentic Data Knowledge framework — a schema for structuring memory and retrieval"
     ],
     "answer": 0,
-    "explanation": "ADK (Agent Development Kit) is described as Google's 'open-source code-first agent framework (Python, Go, Java, TS).' Agent Engine is the managed runtime; Agent Builder is the low-code console; Vertex Pipelines manages Kubeflow pipelines."
+    "explanation": "ADK is Google's open-source, code-first agent framework; Agent Runtime (formerly Agent Engine) runs the agents, and low-code Agent Studio exports to ADK."
   },
   {
-    "q": "What is the peak compute of a single TPU v7 Ironwood chip?",
+    "q": "What is the peak FP8 compute of one TPU7x (Ironwood) chip?",
     "options": [
       "approximately 1,000 FP8 TFLOPS per chip",
       "4,614 FP8 TFLOPS per chip",
@@ -503,18 +327,18 @@
       "420 FP8 TFLOPS per chip (H100 SXM5 equivalent)"
     ],
     "answer": 1,
-    "explanation": "The chapter specifies TPU v7 Ironwood at '4,614 FP8 TFLOPS per chip,' roughly 10× the peak of TPU v5p and 4× per-chip vs TPU v6e Trillium. A full pod of 9,216 chips reaches approximately 42.5 exaFLOPS."
+    "explanation": "4,614 FP8 TFLOPS, about 10× v5p per chip; 9,216 chips a pod give about 42.5 exaFLOPS. Its BF16 peak is half (2,307), so compare chips at the same precision, and peak is not delivered throughput."
   },
   {
-    "q": "SWE-bench Verified is specifically designed to measure what?",
+    "q": "Why did OpenAI stop reporting SWE-bench Verified in February 2026?",
     "options": [
-      "Python function synthesis evaluated against hand-crafted unit tests",
-      "CLI agent performance on terminal-based navigation and scripting tasks",
-      "Agents' ability to fix real GitHub bug reports, scored against the project's own test suite",
-      "Long-horizon web navigation tasks requiring multi-step browser interactions"
+      "Every frontier model had solved all of its tasks, scoring 100%",
+      "Its Python repositories were archived, so tests could not run",
+      "Many audited tests were flawed, and models could reproduce the fixes",
+      "Scale AI withdrew it and replaced it with Terminal-Bench"
     ],
     "answer": 2,
-    "explanation": "The chapter defines SWE-bench Verified as 'real GitHub bug-fix tasks, scored by whether the patch passes the project's test suite.' HumanEval tests Python function synthesis; Terminal-Bench 2.0 tests CLI agents; WebArena/VisualWebArena tests web navigation."
+    "explanation": "In 138 hard tasks it audited, 59.4% had flawed tests, and frontier models could reproduce some original fixes. Its suggested replacement, SWE-bench Pro, was itself estimated about 30% broken in July 2026; vendors now quote Terminal-Bench 4.1."
   },
   {
     "q": "At what approximate score do frontier models saturate MMLU, making it a weak signal in 2026?",
@@ -525,29 +349,29 @@
       "approximately 90%+ makes it a saturated metric"
     ],
     "answer": 3,
-    "explanation": "The chapter says MMLU is 'Saturated (~90%+ frontier).' When every frontier model clears 90%, the benchmark stops discriminating between them. It recommends citing live differentiators (SWE-bench, GPQA Diamond, OSWorld, ARC-AGI-2, FrontierMath) instead."
+    "explanation": "When every top model clears 90%, the test stops separating them; GPQA Diamond and ARC-AGI-2 have joined MMLU, HumanEval and GSM8K. Cite a current benchmark with version, harness, source and date, then run your own eval."
   },
   {
-    "q": "ARC-AGI-2 (the active 2026 benchmark) primarily tests which capability?",
+    "q": "As of December 2026, which of these benchmarks is saturated?",
     "options": [
-      "Abstract reasoning on novel visual and symbolic patterns where frontier models still lag humans",
-      "Multi-step API tool-use and function-calling accuracy across diverse APIs",
-      "Graduate-level science question answering covering chemistry, physics, and biology",
-      "Autonomous web navigation and multi-step browser task completion at scale"
+      "ARC-AGI-3, the interactive game worlds",
+      "OSWorld 2.0, the long desktop workflows",
+      "ARC-AGI-2, the abstract visual puzzles",
+      "Terminal-Bench 4.1, the command-line tasks"
+    ],
+    "answer": 2,
+    "explanation": "GPT-6.2 Astra scores 95.8% on ARC-AGI-2 (ARC Prize, November 2026), so it no longer separates models. ARC-AGI-3, Terminal-Bench 4.1 and OSWorld 2.0 still do."
+  },
+  {
+    "q": "Epoch corrected errors in 42% of FrontierMath problems in June 2026, and Terminal-Bench 4.1 hardened 4.0's verifiers. What follows?",
+    "options": [
+      "Scores from different benchmark versions don't compare",
+      "Corrected benchmarks can't be trusted and should be dropped",
+      "Older scores should be scaled up to match the new version",
+      "Only self-reported scores stay valid after a correction"
     ],
     "answer": 0,
-    "explanation": "ARC-AGI-2 tests abstract reasoning, and the chapter notes frontier models are 'still well behind humans' on it, making it an active rather than saturated benchmark. GPQA Diamond tests graduate science; τ-bench tests tool-use; WebArena tests web navigation."
-  },
-  {
-    "q": "What is the frontier score on FrontierMath (research-level mathematics) as of May 2026?",
-    "options": [
-      "approximately 70% — near human expert level",
-      "approximately 30% — still well below human expert level",
-      "approximately 50% — threshold performance on harder subsets",
-      "approximately 10% — nearly unsolved across all frontier models"
-    ],
-    "answer": 1,
-    "explanation": "The chapter lists FrontierMath at '~30%' for frontier models, marking it 'Active' and difficult. It contrasts with saturated benchmarks like MMLU (~90%+) and HumanEval (~95%+). Research-level math remains a genuine frontier challenge."
+    "explanation": "Benchmarks get fixed and graders have bugs, so a score means something only with its version. Quote version, harness, source and date, and then run your own eval."
   },
   {
     "q": "For click-through-rate prediction at massive web scale, what classical ML approach does the chapter say still wins?",
@@ -566,7 +390,7 @@
       "Frequency-based collaborative filtering with matrix factorisation (SVD)",
       "XGBoost with hand-engineered item-to-item similarity features",
       "A lightweight RNN trained end-to-end on user session sequences",
-      "Two-tower retrieval model with approximate nearest-neighbour (ANN) indexing"
+      "Two-tower retrieval with approximate nearest-neighbour (ANN) search"
     ],
     "answer": 3,
     "explanation": "The chapter lists 'recommender candidate generation' as a case where the classical winner is 'two-tower retrieval + ANN.' XGBoost is the winner for tabular fraud detection; gradient-boosted trees for CTR; LambdaMART + neural rerankers for search ranking."
@@ -574,79 +398,46 @@
   {
     "q": "For real-time mobile autocomplete where latency and privacy are paramount, which model class is recommended?",
     "options": [
-      "Gemini Nano or Apple Foundation Model running on-device",
-      "Gemini 3.1 Pro via streaming API with low-latency routing",
-      "GPT-5 mini with `reasoning_effort=low` to minimise response time",
-      "DeepSeek V4-Pro quantized to INT4 and served from a regional cloud edge node"
+      "Gemini Nano or Apple's AFM 3 Core, running on the device",
+      "A frontier cloud model, streamed over a low-latency route",
+      "A small cloud tier such as GPT-6 Luna at its lowest effort",
+      "A large open-weight MoE quantised to 4 bits at a regional edge"
     ],
     "answer": 0,
-    "explanation": "The decision tree in the chapter routes 'real-time mobile autocomplete' to 'Gemini Nano / Apple Foundation (on-device).' On-device inference avoids network round-trips and keeps data private. Cloud APIs, even with streaming, add network latency unsuitable for real-time autocomplete."
+    "explanation": "On-device inference has no network round trip and keeps the data on the phone, at no cost per call. Even a fast cloud tier adds network latency that live autocomplete can't afford."
   },
   {
-    "q": "For generating video content with synchronised dialogue and sound effects, what does the decision tree recommend?",
+    "q": "One feature must understand uploaded videos; another must make short training clips. Which pairing is right (December 2026)?",
     "options": [
-      "Sora 2, which offers the most physics-realistic motion among video generators",
-      "Veo 3.1, the only listed model with native synchronised audio support",
-      "Runway Gen-4, which offers audio attachment through its editor-friendly control interface",
-      "Seedance 2 from ByteDance, optimised for rapid low-cost audio-video pairing"
+      "Veo 3.1 for both, since one video model both reads and writes",
+      "Gemini 4 to read the videos; Veo 3.1 or Gemini Omni to make clips",
+      "Gemini 4 Live for both, since it handles every kind of media",
+      "Sora for both, through OpenAI's video generation API"
     ],
     "answer": 1,
-    "explanation": "The decision tree maps 'Video with sync audio → Veo 3.1.' Veo 3.1 is the only model in the chapter described as having native synchronised audio (dialogue + SFX). Sora 2 is praised for physics realism but lacks native audio generation."
-  },
-  {
-    "q": "Which common pitfall involves relying on large context windows as a substitute for a proper retrieval system?",
-    "options": [
-      "Using open-weight models for privacy-sensitive workloads without network isolation",
-      "Citing SWE-bench Verified scores older than 60 days during a technical interview",
-      "Treating long context as a substitute for retrieval, ignoring lost-in-the-middle attention degradation",
-      "Running reasoning models on straightforward production tasks, burning unnecessary thinking tokens"
-    ],
-    "answer": 2,
-    "explanation": "Pitfall 4 in the chapter: 'Treating long context as a substitute for retrieval. Lost-in-the-middle is real; selective retrieval + rerank usually wins.' A 2026 best practice combines both: top-50 retrieved with hybrid search, then dumped into a 1M window for final reasoning."
+    "explanation": "Reading and making are different products, prices and failure modes: a multimodal chat model understands media; a generator makes it. Sora's API shut in September 2026."
   },
   {
     "q": "For privacy-critical or bulk-inference workloads where per-token API cost dominates, what does the chapter recommend?",
     "options": [
-      "Use a premium closed-weight API with aggressive prompt caching to reduce repeat-token costs",
-      "Use a smaller closed-weight model such as GPT-5 mini to keep per-token expenses low",
-      "Apply RAG to shorten prompts and reduce the total number of API calls per request",
-      "Self-host open-weight models (DeepSeek V4-Pro, Llama 4, or Qwen 3.5)"
+      "A premium closed API with aggressive prompt caching for repeated tokens",
+      "A small closed tier such as GPT-6 Luna to keep per-token cost low",
+      "RAG to shorten prompts and reduce the API calls made per request",
+      "Self-hosted open weights, such as DeepSeek V4, Qwen3.8 or gpt-oss"
     ],
     "answer": 3,
-    "explanation": "The chapter lists open-weight self-hosting for 'privacy-critical workloads' and 'bulk inference where token cost dominates.' Self-hosting DeepSeek V4-Pro or Llama 4 eliminates per-token charges and keeps data within your infrastructure, at the cost of operational overhead."
+    "explanation": "Open weights keep data in your network and replace token bills with GPU bills, which pays off when volume keeps the GPUs busy. Check the licence, then the memory, then your evals."
   },
   {
-    "q": "What is the primary architectural difference between Llama 4 Scout and Llama 4 Maverick?",
+    "q": "For high-volume classification, why choose a small tier (GPT-6 Luna, Claude Haiku 5.5, Gemini 3.5 Flash-Lite) over a top tier?",
     "options": [
-      "Scout supports a 10M token context window; Maverick supports a 1M token context window",
-      "Scout uses an Apache 2.0 license; Maverick carries Meta's 700M MAU restriction",
-      "Scout has 109B total parameters; Maverick uses 17B active parameters per token",
-      "Scout is a dense model; Maverick activates only 17B of 400B sparse MoE parameters"
-    ],
-    "answer": 0,
-    "explanation": "The chapter's open-weight table shows Llama 4 Scout at 10M context ('Long-context RAG') and Llama 4 Maverick at 1M context ('General-purpose, multilingual'). Both use Meta's custom license; both are MoE with 17B active params — the context window is the key differentiator."
-  },
-  {
-    "q": "A coding agent using Opus 4.6 scores 72% on SWE-bench while one using Sonnet 4.6 scores 65.7%. What does this gap demonstrate about agent system design?",
-    "options": [
-      "Agents should always be built around the latest model regardless of infrastructure complexity",
-      "The harness/scaffold (file I/O tools, test runner, diff review) materially multiplies base model capability",
-      "The 6-point gap is too small to draw meaningful conclusions about scaffold quality",
-      "Sonnet 4.6 was bottlenecked by context length rather than raw reasoning capability"
-    ],
-    "answer": 1,
-    "explanation": "The chapter uses this pair to illustrate the 'scaffold gap': 'agent quality is base model + harness.' Augment Code (Opus 4.6) at 72% vs Cursor (Sonnet 4.6) at 65.7% shows a stronger model with a good harness wins over a weaker model — and implies harness investment is a first-class lever."
-  },
-  {
-    "q": "Why is Gemini 3 Flash usually a better production choice than Gemini 3.1 Pro for classification at scale?",
-    "options": [
-      "Flash achieves higher accuracy than Pro on classification benchmarks because it is fine-tuned for classification",
-      "Flash supports longer context windows than Pro, enabling larger batch inputs per request",
-      "Flash is the high-throughput, cost-efficient workhorse tier; Pro is reserved for complex reasoning where the premium is justified",
-      "Flash runs INT4-quantized weights while Pro runs FP16, giving Flash an 8× latency advantage at equivalent accuracy"
+      "Small tiers are more accurate at classification, being tuned for it",
+      "Small tiers have longer windows, so more items fit in one request",
+      "A lab's top tier costs up to 80× more per token, and small ones often pass",
+      "Small tiers run INT4 weights, giving an 8× latency edge at equal accuracy"
     ],
     "answer": 2,
-    "explanation": "The chapter's model tiers: 'Gemini 3 Flash — high-throughput production workhorse' vs 'Gemini 3.1 Pro — flagship reasoning, coding, complex multimodal.' Pro is not INT4; Flash does not have a longer context than Pro. The core trade-off is cost and throughput, not raw accuracy."
+    "explanation": "The tier moves the bill far more than the lab: GPT-6.2 Astra costs 80× GPT-6 Luna per token, while the labs' mid tiers are within 2×. Pick the cheapest tier that passes your evals (prices as of December 2026)."
   },
   {
     "q": "Which Google research paper, cited in the chapter as interview-relevant, introduced the Transformer architecture?",
@@ -674,11 +465,88 @@
     "q": "What is the 2026 cascade pattern for on-device AI?",
     "options": [
       "Run every request on-device and queue anything that fails for later retry",
-      "A small local model handles the common case and escalates only what it cannot confidently answer",
+      "A small local model answers the common case and escalates what it isn't sure of",
       "Split each request across device and cloud, then merge the two partial answers",
       "Run the frontier model first and then cache all of its answers locally for subsequent reuse"
     ],
     "answer": 1,
     "explanation": "Most traffic never leaves the device — which is simultaneously the cheapest, lowest-latency and most private outcome — while the hard tail is routed to a frontier model. That routing decision is usually a larger cost win than any single serving optimisation applied to the big model."
+  },
+  {
+    "q": "In Gemini Enterprise Agent Platform, which pieces give each agent its own permissions and enforce policy on its traffic?",
+    "options": [
+      "Model Garden and Agent Studio",
+      "Agent Identity, and Agent Gateway with Model Armor",
+      "Memory Bank and Agent Sandbox",
+      "Agent Evaluation and Simulation"
+    ],
+    "answer": 1,
+    "explanation": "The platform's blocks: Build (ADK, Agent Studio, Model Garden), Run (Agent Runtime, Memory Bank, Agent Sandbox), Govern (Agent Identity, Registry, Gateway with Model Armor) and Measure (Evaluation, Simulation, Observability)."
+  },
+  {
+    "q": "After the 2026 AI Omnibus, when do the EU AI Act's Annex III high-risk rules (hiring, credit, education) apply?",
+    "options": [
+      "2 August 2026, as originally planned",
+      "2 December 2027",
+      "2 August 2028",
+      "Never: they were dropped from the Act"
+    ],
+    "answer": 1,
+    "explanation": "The Omnibus (in force 27 July 2026) moved Annex III high-risk rules to 2 December 2027 and high-risk AI inside regulated products (Annex I) to 2 August 2028. 'August 2026' is the pre-Omnibus date."
+  },
+  {
+    "q": "Under the EU AI Act, what extra duties apply to a general-purpose model trained with more than 10²⁵ FLOPs?",
+    "options": [
+      "None; the threshold only lowers its maximum fine",
+      "Its weights must be published for regulators to inspect",
+      "Evaluations, serious-incident reporting and cybersecurity",
+      "Registration as an Annex III high-risk system"
+    ],
+    "answer": 2,
+    "explanation": "Every GPAI provider owes technical documentation, a public summary of training content and a copyright policy (since 2 August 2025). Above 10²⁵ FLOPs a model is presumed to carry systemic risk and also needs evaluations, incident reporting and cybersecurity."
+  },
+  {
+    "q": "An interviewer asks you to recite Google's AI Principles. What is current, as of December 2026?",
+    "options": [
+      "The 2018 list of seven aims, with pledges against weapons and surveillance",
+      "The February 2025 revision: benefits must substantially exceed foreseeable risks",
+      "A 2026 list that replaced the principles with the EU AI Act's risk tiers",
+      "None: Google withdrew them in favour of the Frontier Model Forum's rules"
+    ],
+    "answer": 1,
+    "explanation": "The 2018 list was revised in February 2025: the weapons and surveillance pledges were removed, and the framing became pursuing AI where likely benefits substantially exceed foreseeable risks, consistent with international law and human rights. Quote 2018 as history."
+  },
+  {
+    "q": "Does California's SB 53 put duties directly on a start-up that builds a chatbot on a vendor's frontier model?",
+    "options": [
+      "Yes: it must publish its own frontier-AI safety framework",
+      "Yes: it must file every prompt template with the state",
+      "Only once it has more than 100 employees in California",
+      "No: SB 53 binds frontier developers training above 10²⁶ operations"
+    ],
+    "answer": 3,
+    "explanation": "SB 53 (since 1 January 2026) requires frontier developers to publish transparency reports and report critical safety incidents; the largest also publish a safety framework. The start-up should ask its vendor for the report and check deployer rules such as Colorado's or the EU AI Act."
+  },
+  {
+    "q": "What is the difference between Gemini Nano and Gemma 4?",
+    "options": [
+      "Nano is Google's closed on-device model; Gemma 4 is open weights you run anywhere",
+      "Nano is open weights you download; Gemma 4 is a closed model served only from the cloud",
+      "They are the same model; Gemma 4 is simply Nano's name outside Android",
+      "Nano runs only on TPUs; Gemma 4 runs only on Apple silicon devices"
+    ],
+    "answer": 0,
+    "explanation": "Nano ships inside Android through AICore and the ML Kit GenAI APIs; Gemma 4 is an Apache 2.0 family you download, fine-tune and run yourself. Gemini Nano 4 is built on Gemma 4's architecture."
+  },
+  {
+    "q": "Why is 'Claude at high effort versus Gemini 4 Carbon at high' not a fair comparison?",
+    "options": [
+      "Claude bills its thinking as input tokens, Gemini as output",
+      "high is Claude's default setting but Carbon's maximum one",
+      "Gemini caps thinking at 1,000 tokens at every effort level",
+      "Claude's effort levels apply only to its tool calls"
+    ],
+    "answer": 1,
+    "explanation": "Levels don't line up across vendors: high is Claude's default (with xhigh and max above it), Carbon's highest setting and OpenAI's middle. Compare at matched cost or latency, or sweep both dials and compare their best points."
   }
 ]

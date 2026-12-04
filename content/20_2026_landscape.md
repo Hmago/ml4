@@ -1,1386 +1,1445 @@
 # Chapter 20 — The 2026 AI Landscape
 
-> A field map of AI **as of 5 November 2026** — the frontier models, the open-weight race, coding and computer-use agents, multimodal generation, on-device AI, the cost curve, regulation, Google's stack and the benchmarks that still mean something.
+Which models lead, what do they cost, how far have agents come, and which rules apply? Here is the field as a dated snapshot **as of 3 December 2026**: every table says when and where it was checked, and names and prices change every few weeks, so re-check before you quote a number. The ideas behind the products live in Ch 17–19; here you get the current facts and what they mean for your design.
 
-In late 2022 ChatGPT answered questions. In late 2026 the frontier models think for minutes before answering, run coding agents for hours, operate a desktop from screenshots, and read text, images, audio and video in one prompt. The techniques behind them are in Ch 7–19; this chapter is the world they operate in.
+## How to read this chapter
 
-**How to read this chapter.** Every topic has the same shape: a plain explanation that will not date, then **one dated snapshot table** ("verified 5 Nov 2026", with the source named), then *what to look for* when that snapshot goes stale. Model names change every few weeks; the questions you ask about them do not. Where a vendor page disagrees with this chapter, trust the vendor page. (Updated 11 Nov 2026 for Claude Fable 5.2, the 9 Nov Arena table and the latest FrontierMath results.)
-
----
-
-## Where you are
-
-**Layer: CONTEXT — *where the field is right now*.** Part of **Deep Learning & LLMs** (Ch 16–20). ~120 min.
-
-| | |
-|---|---|
-| **Read this** | **First** if you want orientation, or **last** if you want the techniques first. Both work |
-| **On Track A** (interview) | Read §20.13–§20.15 and §20.17 the week of your interview — it is the cheapest way to sound current |
-| **Shelf life** | Shortest in the book alongside Ch 19. Memorise the **shape** of each snapshot, never the digits — see §20.14 for what does *not* go stale |
-
-**Full section map, tracks and the L1–L4 depth ladder → [Ch 16 — Deep Learning Reference](#content/16_deep_learning).**
-
-### Covered in depth elsewhere
-
-| If you are asked about… | Go to |
-|---|---|
-| How the techniques behind these models actually work | [Ch 16](#content/16_deep_learning) · [Ch 17](#content/17_llm) · [Ch 17b](#content/17b_llm_applications) |
-| Model families, sizes and licences in depth | [Ch 17 §4](#content/17_llm) |
-| Serving, quantization mechanics and LLM evaluation | [Ch 17c](#content/17c_llm_systems) |
-| How agents, computer use and context engineering work | [Ch 18](#content/18_ai_agents) · [Ch 18b](#content/18b_agents_in_production) |
-| TPUs, Google's accelerator stack and training hardware | [Ch 29 — GPUs, TPUs & Infrastructure](#content/29_gpus_tpus_infrastructure) · [Ch 30 — Google ML Ecosystem](#content/30_google_ml_ecosystem) |
-| The frameworks used to build on these models | [Ch 19 — AI Frameworks & Engineering](#content/19_ai_frameworks) |
-
----
-
-## What You'll Learn
-
-By the end of this chapter you'll be able to:
-
-- Name the November 2026 frontier lineup by tier, and say what each tier is for.
-- Explain test-time compute and the "reasoning effort" dial, and when the extra tokens pay for themselves.
-- Compare the open-weight contenders (Kimi K3, DeepSeek V4, Mistral Large 4, Muse Spark Open, GLM-5, Qwen 3.5, Gemma 4) by memory, compute and licence.
-- Tell the coding-agent story honestly — including why SWE-bench Verified was retired.
-- Discuss image, video and voice generation, and why these products come and go.
-- Read computer-use scores correctly (which OSWorld, which metric) and say where computer use fits.
-- Apply on-device and quantization trade-offs to a system design question.
-- Reason about the falling price of a fixed capability — and why bills still rise.
-- Cite the EU AI Act timeline as amended by the 2026 AI Omnibus, and say which obligations already apply.
-- Describe Google's stack (Gemini 4 + Gemini Enterprise Agent Platform + TPU Ironwood).
-- Say which benchmarks are saturated, retired, contested or current — and how to read any score.
-
----
-
-## 20.1 The 2026 Frontier Model Lineup
-
-> **Frontier model**: a generally-capable foundation model at or near the state of the art on the standard benchmarks (reasoning, coding, maths, multimodal). Built by a small set of labs with the compute and talent to push the curve.
-
-![Infographic of the Nov 2026 frontier lineup: a 3 x 3 grid of OpenAI, Anthropic and Google models by tier with USD per 1M token prices (GPT-6 Astra 10 in, 50 out; Claude Fable 5.2, Anthropic's top tier since 9 Nov 2026, 8 in, 40 out; GPT-6 Luna 0.10 in, 0.50 out, a 100x gap from Astra), the cost-per-call formula, who leads which benchmark (Terminal-Bench 4.1: Claude Opus 5.5; ARC-AGI-3: GPT-6 Astra; Arena and the AA Index: Gemini 4 Carbon), and when to use each tier](diagrams/land20_info_frontier_lineup_ai.png)
-
-<details>
-<summary><strong>Read as text</strong> — three trims per lab, the cost formula and the lineup at a glance</summary>
-
-**Simple explanation.** Think of each big lab as a car maker that sells the same three trims: a **top tier** (most capable, slowest, priciest), a **workhorse** (nearly as good, several times cheaper) and a **cheap tier** (fast, for millions of small jobs). The names change every few months; the three-trim shape has held since 2024.
-
-> **Maths in one line:** `cost per call = input_tokens × price_in + output_tokens × price_out` — the same request can cost 100× more on a top tier than on a cheap tier (GPT-6 Astra vs GPT-6 Luna), so the trim you pick matters more than the lab.
-
-```
-   CLOSED-WEIGHT FRONTIER — verified 5 Nov 2026, Anthropic top tier 11 Nov (names change often)
-
-   Tier           OpenAI                 Anthropic                Google
-   ────────────   ────────────────────   ──────────────────────   ─────────────────────────
-   Top            GPT-6 Astra            Claude Fable 5.2         Gemini 4 Argon
-                                                                  (Gemini 4 Carbon: limited)
-   Workhorse      GPT-6.1 Sol / Terra    Claude Opus 5.5,         Gemini 3.8 Flash
-                                         Claude Sonnet 5.5
-   Cheap / fast   GPT-6 Luna             Claude Haiku 5.5         Gemini 3.5 Flash-Lite
-
-   All of them: ~1M-token context · text + images in (Gemini also audio + video) · text out
-   Every one has a "reasoning effort" dial (§20.2)
-```
-
-</details>
-
-### Snapshot — the closed-weight lineup (verified 5 Nov 2026)
-
-<details>
-<summary><strong>Read as text</strong> — models, release dates, context windows and list prices</summary>
-
-Sources: the OpenAI, Anthropic, Google and SpaceXSI model and pricing pages; standard (non-batch) list prices. The Anthropic top-tier row was re-checked on 11 Nov 2026 against Anthropic's [Fable and Mythos 5.2 announcement](https://www.anthropic.com/claude-fable-and-mythos-5-2) and model page. This matches [Ch 17 §4](#content/17_llm), which covers each family's history.
-
-| Lab | Model (API id) | Released | Context | Input (USD per 1M tokens) | Output (USD per 1M tokens) |
-|---|---|---|---|---|---|
-| OpenAI | GPT-6 Astra (`gpt-6-astra`) | Sep 2026 | 1.05M | 10 | 50 |
-| OpenAI | GPT-6.1 Sol (`gpt-6.1-sol`) | Sep 29, 2026 | 1.05M | 2 | 10 |
-| OpenAI | GPT-6.1 Terra (`gpt-6.1-terra`) | Oct 26, 2026 | 1.05M | 1 | 5 |
-| OpenAI | GPT-6 Luna (`gpt-6-luna`) | Sep 22, 2026 | 1.05M | 0.10 | 0.50 |
-| Anthropic | Claude Fable 5.2 (`claude-fable-5-2`) | Nov 9, 2026 | 1M | 8 | 40 |
-| Anthropic | Claude Opus 5.5 (`claude-opus-5-5`) | Sep 22, 2026 | 1M | 4 | 20 |
-| Anthropic | Claude Sonnet 5.5 (`claude-sonnet-5-5`) | Sep 2026 | 1M | 2 | 10 |
-| Anthropic | Claude Haiku 5.5 (`claude-haiku-5-5`) | Sep–Oct 2026 | 1M | 0.10 (prompts up to 100K) | 0.50 (prompts up to 100K) |
-| Google | Gemini 4 Argon (`gemini-4-argon`) | Sep 30, 2026 (open to all Oct 13) | 1M | 2 (4 from Dec 1) | 10 (20 from Dec 1) |
-| Google | Gemini 3.8 Flash (`gemini-3.8-flash`) | Sep 2, 2026 | 1M | 0.75 (1.50 from Jan 1) | 3.75 (7.50 from Jan 1) |
-| SpaceXSI (formerly xAI) | Grok 4.7 (`grok-4.7`) | Sep 21, 2026 | 500K | 2 | 6 |
-
-Notes on the snapshot: OpenAI's standard rates apply to prompts under 272K tokens; Google's Argon and 3.8 Flash prices are introductory; **Gemini 4 Carbon** (Oct 28, 2026) is Google's strongest model but goes only to vetted cyber defenders for now; Anthropic also offers Fable 5.2 as **Mythos 5.2** — the same underlying model — to organisations verified for sensitive security and biology work. Fable 5.2 replaced Fable 5.1 (10 / 50) on Nov 9, 2026: a lower price, up to 30% faster output, and an optional fast mode (up to 2.5× faster, at 16 / 80); 128K max output, knowledge cutoff Jun 2026. Batch APIs halve most of these prices.
-
-</details>
-
-### What the snapshot tells you (this part does not date)
-
-<details>
-<summary><strong>Read as text</strong> — five patterns that outlast the numbers, and the interview tip</summary>
-
-| Pattern | Evidence, Nov 2026 |
-|---|---|
-| **No single winner** — each lab leads somewhere | Terminal-Bench 4.1: Claude Opus 5.5 first; ARC-AGI-3: GPT-6 Astra first; Arena text and the Artificial Analysis index v5.0: Gemini 4 Carbon first (§20.13) |
-| **Price spread is inside each lab** | OpenAI's top tier is 100× its cheap tier on input; the three labs' workhorses are within about 5× of each other |
-| **Context has converged** | ~1M tokens on almost every frontier API model (Grok 4.7: 500K) — [§20.9](#content/20_2026_landscape) |
-| **Reasoning is a dial, not a product** | Every model above takes a reasoning-effort setting (§20.2) |
-| **Releases are staged** | Models strong at cyber-offence ship first, or only, to vetted defenders (Gemini 4 Carbon, Claude Mythos 5.2) |
-
-**Interview tip:** don't memorise these digits — they shift monthly. Memorise the *shape*: three tiers per lab, the leaders within a few points of each other, open weights a few months behind (§20.3), and **model choice decided mostly by price, latency, ecosystem and your own eval**, not by a leaderboard. Say "as of <month, year>" whenever you quote a number. The habits for checking a lineup yourself are in [Ch 17 §4.6](#content/17_llm) ("How to stay current").
-
-</details>
-
----
-
-## 20.2 Reasoning Models & Test-Time Compute
-
-> **Reasoning model**: an LLM that allocates additional compute *at inference time* — generating hidden "thinking" tokens before producing a final answer — so accuracy on hard problems scales with thinking budget rather than parameters alone.
-
-![Infographic of the reasoning-effort dial: a normal call versus a call with 8,000 hidden thinking tokens, a low-to-max effort knob with the OpenAI, Anthropic and Gemini parameter names, the cost formula with thinking billed as output, and worked costs at 2 and 10 USD per 1M tokens where reasoning wins on hard maths (0.184 vs 0.354 USD) but loses on easy lookup (0.104 vs 0.029 USD)](diagrams/land20_info_reasoning_dial_ai.png)
-
-<details>
-<summary><strong>Read as text</strong> — the student who shows their work, and the thinking-token bill</summary>
-
-Plain explanation: a normal LLM is like a student who blurts the first answer that comes to mind. A reasoning model is the same student told "show your work, take your time." On a hard problem they often do much better; on easy ones they overthink and waste tokens. How these models are trained (RL on answers a program can check — RLVR, GRPO) is in [Ch 17 §3.5b](#content/17_llm).
-
-> **Maths in one line:** `cost = input × p_in + (thinking + answer) × p_out` — thinking tokens are billed as output, so 8,000 hidden tokens in front of a 300-token answer multiply the output bill by about 28.
-
-</details>
-
-### How test-time compute scales
-
-<details>
-<summary><strong>Read as text</strong> — normal vs reasoning calls, and what changed since o1</summary>
-
-```
-   Normal answer:
-      Input ──> [ forward passes, one per answer token ] ──> Output
-      cost: grows with the answer length only
-
-   Reasoning (every 2026 flagship — GPT-6, Claude 5.5, Gemini 4, DeepSeek V4 — has it):
-      Input ──> [ think... think... think... ] ──> Output
-                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-                hidden tokens (about 1K to 100K+)
-      cost: grows with how hard the model decides the task is
-
-   Typical finding: on maths, code and multi-step planning, more thinking can beat
-   a much bigger model — the gains flatten and the bill grows. On easy tasks it barely helps.
-```
-
-Two things changed since the first reasoning models (o1, 2024). First, **thinking is built into every flagship** — there is no separate "reasoning model" to choose, just a dial. Second, models now think **adaptively**: at the same setting they spend fewer tokens on easy prompts. The visible reasoning is a summary or trace, not a guaranteed honest explanation ([Ch 17 §15.1b](#content/17_llm)).
-
-</details>
-
-### Snapshot — the reasoning dial by vendor (verified 5 Nov 2026)
-
-<details>
-<summary><strong>Read as text</strong> — the effort parameter, its levels and defaults per vendor</summary>
-
-| Vendor | Where you set it | Levels | Default |
+| Part | Sections | What it gives you | Time |
 |---|---|---|---|
-| OpenAI (Responses API) | `reasoning={"effort": ...}` | `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max` — model-dependent (GPT-6 Astra has no `none`) | model-dependent (`medium` on GPT-6.1 Sol) |
-| Anthropic (Messages API) | `output_config={"effort": ...}`; adaptive thinking | `low`, `medium`, `high`, `xhigh`, `max` | `medium` on Opus 5.5 and Haiku 5.5, `high` on the others |
-| Google (Gemini API) | `thinking_level` in the thinking config | `low`, `medium`, `high` on Gemini 4 Argon and 3.8 Flash (some older Flash models also `minimal`) | `medium` on Gemini 4 Argon and 3.8 Flash |
-| SpaceXSI (Grok 4.7) | `reasoning_effort` | `low`, `medium`, `high`, `xhigh` | `high` |
-| DeepSeek (V4.1 Flash, open weights) | reasoning effort | 1 to 100 | — |
+| **A — Models and Capabilities** | 1–5 | the frontier line-up and how to pick a model, the reasoning dial by vendor, open-weight models, coding and computer-use agents, multimodal and on-device AI | ≈ 1.75 h |
+| **B — Economics, Rules and Google** | 6–8 | how fast AI gets cheaper, context windows, benchmarks that still mean something, the EU AI Act and other rules, Google's AI stack | ≈ 1.25 h |
+| **C — Reference** | 9 | what still wins, common pitfalls, review questions, key takeaways | as needed |
 
-</details>
+Read the snapshot tables for the names and numbers, then the bullets that say what they mean for you: those outlast the digits. If a vendor's page disagrees with a table here, trust the vendor's page. Skip the **Go deeper** and **Recap card** boxes on a first read; use Part C to revise.
 
-### Hello world — turning the dial
+### Where this chapter fits
 
-<details>
-<summary><strong>Read as text</strong> — two API calls with the effort dial set to high (OpenAI and Anthropic)</summary>
+| Chapter | Question it answers | Covers |
+|---|---|---|
+| [Ch 17 — How LLMs Work](#content/17_llm) | How does it work inside? | tokens, the Transformer, generation, training, reasoning models, model families |
+| [Ch 17b — Building with LLMs](#content/17b_llm_applications) | How do I build with it? | calling, prompting, context, RAG, tools, fine-tuning, evals, guardrails |
+| [Ch 17c — LLM Systems](#content/17c_llm_systems) | How do I run it at scale? | serving, batching, caching, quantisation, measuring models |
+| [Ch 18 — AI Agents and Tool Use](#content/18_ai_agents) | How does an agent work? | the loop, tools, MCP, A2A, patterns, multi-agent, computer use, memory |
+| [Ch 18b — Agents in Production](#content/18b_agents_in_production) | How do I run agents safely? | failure modes, agent security, agent evals, human approval, sandboxing |
+| [Ch 18c — Agentic Factories](#content/18c_agentic_factories) | How do I run many agents as a production line? | stations, fix loops, human control, test gaming, metrics, scale |
+| [Ch 19 — AI Frameworks and SDKs](#content/19_ai_frameworks) | Which tools do I build with? | LangChain and LangGraph, vendor agent SDKs, observability |
+| [Ch 19b — Hands-on Lab](#content/19b_hands_on_lab) | How do I design and build it, step by step? | the IT-help assistant in TypeScript, then a PR-review agent and four more agent designs |
+| **Ch 20 — The 2026 AI Landscape** (this one) | What is current? | today's models, prices, agents, benchmarks, regulation, Google's stack |
 
-Both blocks need an API key, so run them locally. OpenAI recommends the **Responses API** for reasoning models (Chat Completions still works, but not for function calling with GPT-6 Astra or 6.1 Sol).
+### What you need first
 
-```python
-# Runs locally: pip install openai; needs OPENAI_API_KEY
-from openai import OpenAI
+- **[Ch 17](#content/17_llm):** tokens and the context window (Ch 17 §2.2, §4.5), model families and open weights (Ch 17 §6.2), mixture of experts (Ch 17 §7.6) and how reasoning models are trained (Ch 17 §5.6).
+- **[Ch 17b](#content/17b_llm_applications):** what a call costs, and how to choose a tier and route between models (Ch 17b §1); how to use reasoning effort in an app (Ch 17b §2.3).
+- **[Ch 18](#content/18_ai_agents):** the agent loop (Ch 18 §1) and how computer-use agents work (Ch 18 §7), before the agent snapshots in §4.
 
-client = OpenAI()
-response = client.responses.create(
-    model="gpt-6.1-sol",              # verified model id, Nov 2026
-    reasoning={"effort": "high"},     # model-dependent: none ... max
-    input="Prove that the square root of 2 is irrational.",
-)
-print(response.output_text)
-print(response.usage.output_tokens_details.reasoning_tokens, "hidden reasoning tokens billed")
-```
+### What you'll be able to do
 
-```python
-# Runs locally: pip install anthropic; needs ANTHROPIC_API_KEY
-import anthropic
+1. Name the December 2026 frontier line-up by lab and tier, with prices, and say which tier fits which job.
+2. Compare the reasoning-effort settings of each vendor, and say when more thinking pays for itself.
+3. Choose between open-weight and closed models by licence, memory and the quality gap.
+4. Read a coding-agent or computer-use score correctly: which version, which harness, which effort, which metric.
+5. Say what image, video, voice and on-device models can do now, and when the edge beats the cloud.
+6. Explain why the price of a fixed capability keeps falling while bills rise, and how big context windows really are.
+7. Cite the EU AI Act timeline and the other rules that apply, and describe Google's 2026 AI stack.
+8. Stay current: re-check a snapshot, and re-run your own evals whenever a new model ships.
 
-client = anthropic.Anthropic()
-message = client.messages.create(
-    model="claude-opus-5-5",
-    max_tokens=16000,                     # hard cap on thinking + answer together
-    output_config={"effort": "high"},     # low / medium (Opus 5.5 default) / high / xhigh / max
-    messages=[{"role": "user", "content": (
-        "Seat 8 guests A-H at a round table: A next to B, C not next to D, "
-        "E directly opposite F. Give one valid seating.")}],
-)
-for block in message.content:
-    if block.type == "text":
-        print(block.text)
-```
+## Contents
 
-</details>
-
-### When reasoning helps vs hurts
-
-<details>
-<summary><strong>Read as text</strong> — when to turn the effort up, and the cost trap</summary>
-
-| Turn the effort up | Keep it low (or off) |
+| Section | Topics |
 |---|---|
-| Maths, formal logic, theorem-style problems | Simple Q&A, trivia, lookup |
-| Multi-step planning ("design X given constraints") | Creative writing, brainstorming |
-| Hard code generation and long agentic coding | High-throughput classification |
-| Scientific analysis with multiple hypotheses | Real-time voice (latency-bound) |
-| Debugging legacy code | Bulk extraction from clean structured input |
-
-**The cost trap.** Thinking tokens are billed as output, so a high-effort call is often 10–50× the price of a quick one. Whether that pays depends on what a wrong answer costs you. The program below prices one call both ways on a mid-tier model, then adds the cost of a person fixing each wrong answer.
-
-</details>
-
-```python
-# When does a reasoning model pay? Cost per task = API cost + (1 - accuracy) x cost of fixing a wrong answer
-P_IN, P_OUT = 2.00, 10.00   # USD per 1M tokens: a mid-tier list price (Claude Sonnet 5.5, Nov 2026)
-FIX_COST = 0.50             # USD: a person spends a few minutes fixing one wrong answer (assumption)
-
-def call_cost(in_tok, out_tok):
-    return (in_tok * P_IN + out_tok * P_OUT) / 1_000_000
-
-normal = call_cost(500, 300)               # answer straight away
-reasoning = call_cost(500, 8_000 + 300)    # 8,000 hidden thinking tokens, then the same answer
-ratio = reasoning / normal
-print(f"normal call    : {normal:.4f} USD")
-print(f"reasoning call : {reasoning:.4f} USD ({ratio:.0f}x the normal call)")
-assert 10 <= ratio <= 50                   # the '10-50x' rule of thumb
-
-# Accuracies below are illustrative assumptions, not measurements
-tasks = {"hard multi-step maths": (0.30, 0.80), "easy lookup": (0.95, 0.96)}
-for name, (acc_normal, acc_reason) in tasks.items():
-    total_normal = normal + (1 - acc_normal) * FIX_COST
-    total_reason = reasoning + (1 - acc_reason) * FIX_COST
-    winner = "reasoning" if total_reason < total_normal else "normal"
-    print(f"{name:21s}: normal {total_normal:.3f} | reasoning {total_reason:.3f} -> {winner} wins")
-```
-
-**Output:**
-
-```
-normal call    : 0.0040 USD
-reasoning call : 0.0840 USD (21x the normal call)
-hard multi-step maths: normal 0.354 | reasoning 0.184 -> reasoning wins
-easy lookup          : normal 0.029 | reasoning 0.104 -> normal wins
-```
-
-<details>
-<summary><strong>Read as text</strong> — continued: what the numbers show</summary>
-
-Reading it: the reasoning call is 21× dearer, yet on the hard task it halves the total cost because it removes most of the expensive human fixes. On the easy task the extra 1 point of accuracy is not worth 21× — keep the dial low.
-
-</details>
+| **Part A — Models and Capabilities** | *≈ 1.75 h* |
+| 1 · Frontier Models Today | 1.1 Which frontier models lead in December 2026? · 1.2 How do you pick a model for a job? |
+| 2 · Reasoning Models | 2.1 Where does the reasoning dial stand by vendor? |
+| 3 · Open Weights | 3.1 Which open-weight models matter, and when do you pick one? |
+| 4 · Coding and Computer-Use Agents | 4.1 Where do coding agents stand? · 4.2 How far has computer use come? |
+| 5 · Multimodal and On-Device AI | 5.1 What can image, video and voice models do now? · 5.2 What runs on devices, and when is edge better? |
+| **Part B — Economics, Rules and Google** | *≈ 1.25 h* |
+| 6 · Cost, Context and Benchmarks | 6.1 How fast is AI getting cheaper? · 6.2 How big are context windows now, and does it matter? · 6.3 Which benchmarks still mean something? |
+| 7 · Regulation and Responsible AI | 7.1 What does the EU AI Act require, and when? · 7.2 What other rules and principles should you know? |
+| 8 · Google's AI Stack | 8.1 What is in Google's 2026 AI stack? |
+| **Part C — Reference** | *look things up, revise* |
+| 9 · Quick Reference | 9.1 What's not new — and still wins? · 9.2 Pitfalls: what do people get wrong? · 9.3 Review questions: can you answer these? · 9.4 Key takeaways: what must you remember? |
 
 ---
 
-## 20.3 The Open-Weight Race
+# Part A — Models and Capabilities
 
-![Infographic of the open-weight race: paired bar charts of 4-bit memory and compute per token for Kimi K3, DeepSeek V4-Pro, Qwen3.5 397B and dense Gemma 4 31B (Qwen needs 13x Gemma's memory but 0.55x its compute), the memory and compute formulas, a licence table (MIT, Apache 2.0, custom), and when to pick open versus closed weights](diagrams/land20_info_open_weight_race_ai.png)
+Which models lead, how they think, which ones you can download and how far agents have come: each as a dated snapshot, with what it means for your design.
+
+## 1 · Frontier Models Today
+
+Three labs sell most frontier tokens, each in three price tiers, and the leaders swap places every few weeks. Learn the shape and the prices; look up the names when you need them.
+
+### 1.1 Which frontier models lead in December 2026?
+
+**In short:** OpenAI, Anthropic and Google each sell a top, a mid and a small tier, at near-identical prices per tier. As of 3 December 2026 the newest flagships are **GPT-6.2 Astra** (17 November), **Claude Fable 5.2** (9 November) and **Gemini 4 Carbon** (open to all since 10 November). No single model leads every benchmark.
+
+![A three-by-three grid of closed frontier models as of 3 December 2026, prices in USD per million tokens, input then output. Top tier: GPT-6.2 Astra 8 and 40; Claude Fable 5.2 8 and 40, and Claude Opus 5.5 4 and 20; Gemini 4 Carbon 4 and 20. Mid tier: GPT-6.2 Sol 2 and 10; Claude Sonnet 5.5 2 and 10; Gemini 4 Neon 3 and 15, and Gemini 4 Hydrogen 1.50 and 7.50. Small tier: GPT-6 Luna 0.10 and 0.50; Claude Haiku 5.5 0.10 and 0.50; Gemini 3.5 Flash-Lite 0.30 and 2.50. Gemini 4 Argon is deprecated and routes to Carbon from 15 December. The IT-help assistant's cost per day: top USD 136, mid USD 34, small USD 1.70; top is 80 times small within a lab, and the labs' mid tiers are within 2 times.](diagrams/ls20_s1_lineup.svg)
+
+*Three labs, three tiers. The tier moves the bill 80×; the lab moves it far less.*
+
+- **Three tiers per lab:** top for the hardest work, mid as the everyday default, small for high-volume simple jobs. What each tier is for: [Ch 17b §1.3](#content/17b_llm_applications).
+- **New in November:** GPT-6.2 Astra and Sol replaced GPT-6 Astra and GPT-6.1 Sol; Gemini 4 Hydrogen (12 November) and Neon (18 November) filled Google's mid tier.
+- **Gemini 4 Argon is deprecated:** from 15 December its API calls route to Carbon, at Carbon's price.
+- **Price spread is inside each lab:** GPT-6.2 Astra costs 80× GPT-6 Luna per token, while the three labs' mid tiers are within 2× of each other.
+- **Context has converged:** about 1M tokens on every model in the figure. SpaceXSI's Grok 4.7 (USD 2 in, 6 out) stops at 500K.
+- **Releases are staged:** models strong at cyber-attack reach vetted defenders first. Gemini 4 Carbon did (28 October) before going public; Claude Mythos 5.2, the same model as Fable 5.2, and OpenAI's GPT-6 Cyber stay restricted.
+- **Why it matters:** the tier you pick sets most of the bill; the lab mostly sets the ecosystem, the cloud and the data terms.
+- **Rule of thumb:** choose the tier first, then test the labs' models in that tier on your own evals.
+
+**Example —** the IT-help assistant (2,000 questions a day, 7,000 tokens in and 300 out, [Ch 17b §1.2](#content/17b_llm_applications)) on each tier:
+
+| Tier (models) | Per question | Per day | Per month (30 days) |
+|---|---|---|---|
+| Top (GPT-6.2 Astra, Claude Fable 5.2) | 0.056 + 0.012 = USD 0.068 | USD 136 | USD 4,080 |
+| Mid (GPT-6.2 Sol, Claude Sonnet 5.5) | 0.014 + 0.003 = USD 0.017 | USD 34 | USD 1,020 |
+| Small (GPT-6 Luna, Claude Haiku 5.5) | 0.0007 + 0.00015 = USD 0.00085 | USD 1.70 | USD 51 |
+
+Who leads depends on the test, as of 3 December 2026:
+
+| Leaderboard (what it measures) | Leader | Next |
+|---|---|---|
+| Artificial Analysis Intelligence Index (a blend of benchmarks) | Claude Fable 5.2, 65 | GPT-6.2 Astra and Gemini 4 Neon, 62 |
+| ARC-AGI-3, Standard harness (unfamiliar interactive games, learned on the fly) | Claude Fable 5.2, 81.2% | GPT-6.2 Astra, 70.3% |
+| Terminal-Bench 4.1, single models (coding agents, §4.1) | Claude Opus 5.5 and Fable 5.2, 65.8% | Gemini 4 Carbon, 64.5% |
+| Arena text (crowd votes on chat answers) | Gemini 4 Carbon | — |
+
+> **Gotchas**
+> - Old prices linger in slides: GPT-6 Astra's USD 10 in, 50 out and Argon's launch price of USD 2 in, 10 out are both gone.
+> - Argon "still works" until 15 December, then automatically becomes Carbon, which may think longer: re-check effort, output caps and timeouts.
+> - Long prompts cost more: OpenAI doubles the input price above 272K tokens, Grok 4.7 above 200K, and Haiku 5.5's 0.10 holds only up to 100K.
+> - A lead of one to three points is usually inside the error bars (§6.3).
+> - Mythos 5.2 is not a stronger tier: it is the same model as Fable 5.2, offered to verified organisations with fewer cyber and biology safeguards.
+
+> **30-second answer:** "In December 2026 the flagships are GPT-6.2 Astra, Claude Fable 5.2 and Gemini 4 Carbon. Each lab adds a mid tier near USD 2 in, 10 out and a small tier near 0.10 in, 0.50 out. No model wins everything, so I pick the tier, then test on my evals."
 
 <details>
-<summary><strong>Read as text</strong> — weights you can download, and MoE memory vs compute</summary>
+<summary><strong>Go deeper</strong> — every model with its API name, date and context · where the numbers come from</summary>
 
-**Simple explanation.** "Open weights" means you can download the model file and run it on your own machines — no per-token bill, and your data never leaves your network. The catch is that you now pay for the GPUs, and the licence decides what you may do with it. Almost every open flagship is a **sparse Mixture-of-Experts (MoE)**: a giant total parameter count, with only a small slice of "experts" used for each token ([Ch 17 §4.8](#content/17_llm)).
+**The closed line-up, checked 3 December 2026** (USD per million tokens, standard tier, short prompts; the same prices as [Ch 17b §12.1](#content/17b_llm_applications), which adds cached-input prices and API field names):
 
-> **Maths in one line:** `weight memory ≈ total parameters × bytes per weight`, while `compute per token ≈ 2 × active parameters` — an MoE model needs memory for all of its experts but pays compute only for the few it uses.
+| Lab | Model · API name | Released | Context | Input | Output |
+|---|---|---|---|---|---|
+| OpenAI | GPT-6.2 Astra · `gpt-6.2-astra` | 17 Nov 2026 | 1,050,000 | 8 | 40 |
+| OpenAI | GPT-6.2 Sol · `gpt-6.2-sol` | 17 Nov 2026 | 1,050,000 | 2 | 10 |
+| OpenAI | GPT-6.1 Terra · `gpt-6.1-terra` | 26 Oct 2026 | 1,050,000 | 1 | 5 |
+| OpenAI | GPT-6 Luna · `gpt-6-luna` | 22 Sep 2026 | 1,050,000 | 0.10 | 0.50 |
+| Anthropic | Claude Fable 5.2 · `claude-fable-5-2` | 9 Nov 2026 | 1M | 8 | 40 |
+| Anthropic | Claude Opus 5.5 · `claude-opus-5-5` | 22 Sep 2026 | 1M | 4 | 20 |
+| Anthropic | Claude Sonnet 5.5 · `claude-sonnet-5-5` | 28 Sep 2026 | 1M | 2 | 10 |
+| Anthropic | Claude Haiku 5.5 · `claude-haiku-5-5` | 7 Oct 2026 | 1M | 0.10 | 0.50 |
+| Google | Gemini 4 Carbon · `gemini-4-carbon` | 10 Nov 2026 (for all) | 1M | 4 | 20 |
+| Google | Gemini 4 Neon · `gemini-4-neon` | 18 Nov 2026 | 1M | 3 | 15 |
+| Google | Gemini 4 Hydrogen · `gemini-4-hydrogen` | 12 Nov 2026 | 1M | 1.50 | 7.50 |
+| Google | Gemini 3.5 Flash-Lite · `gemini-3.5-flash-lite` | 21 Jul 2026 | 1M | 0.30 | 2.50 |
+| SpaceXSI | Grok 4.7 · `grok-4.7` | 21 Sep 2026 | 500,000 | 2 | 6 |
+
+- **Starting points the vendors suggest:** OpenAI, GPT-6.2 Astra (Sol to balance cost); Anthropic, Claude Opus 5.5 (Fable 5.2 for the most demanding work); Google calls Gemini 4 Hydrogen its everyday model and Carbon its strongest reasoning model.
+- **Fable and Mythos:** the same underlying model. Fable carries strong cyber and biology safeguards and is open to all; verified security and life-science organisations can apply for Mythos. Both offer an optional fast mode (up to 2.5× faster) at USD 16 in, 80 out.
+- **Gemini 4 Carbon's and Argon's shared launch price** (USD 2 in, 10 out) ended on 30 November; both now cost USD 4 in, 20 out. Google warns that Carbon "can spend more thinking tokens" than Argon on complex tasks.
+- **Batch processing** costs half at OpenAI, Anthropic and Google; Grok's batch discount is 20%.
+- **Also on the market:** Meta's Muse models through its own API, Alibaba's Qwen-Max tiers through Qwen Cloud, and open-weight models from several labs (§3.1).
+
+**Sources:** the OpenAI, Anthropic, Google and SpaceXSI model and pricing pages; the Gemini API release notes (Carbon 10 November, Hydrogen 12 November, Neon 18 November, Argon's deprecation 1 December); artificialanalysis.ai, arcprize.org and tbench.ai leaderboards; Arena's text ranking as reported by leaderboard trackers. All checked 3 December 2026.
 
 </details>
 
-### Snapshot — notable open-weight models (verified 5 Nov 2026)
+### 1.2 How do you pick a model for a job?
+
+**In short:** Start from the job, not the leaderboard. Ask whether the data may leave your network, how hard the task is and how often it runs; then take the cheapest tier that passes **your own evals**. The method is in [Ch 17b §1.3](#content/17b_llm_applications); here are December 2026's names for each branch.
+
+```mermaid
+flowchart TD
+  J["A new job"] --> Q1{"Must data stay<br/>in-house or on device?"}
+  Q1 -->|"yes"| O["Open weights, self-hosted,<br/>or on-device (§3.1, §5.2)"]
+  Q1 -->|"no"| Q2{"Simple task<br/>at high volume?"}
+  Q2 -->|"yes"| S["Small tier,<br/>low effort"]
+  Q2 -->|"no"| Q3{"Hard reasoning or<br/>long agentic work?"}
+  Q3 -->|"yes"| T["Top tier,<br/>effort raised"]
+  Q3 -->|"no"| M["Mid tier, low effort:<br/>the default"]
+```
+
+*Three questions pick the tier. Your evals pick the model inside it.*
+
+| Job | First choice, as of December 2026 | Why |
+|---|---|---|
+| Chat, RAG answers, everyday tool use | mid tier at low effort: GPT-6.2 Sol, Claude Sonnet 5.5, Gemini 4 Hydrogen | good enough for most features at USD 2 in, 10 out or less |
+| Classify, extract, route at high volume | small tier: GPT-6 Luna, Claude Haiku 5.5, Gemini 3.5 Flash-Lite | 0.10–0.30 in; fast |
+| Multi-file code, long agentic tasks | Claude Opus 5.5, GPT-6.2 Sol or Astra, Gemini 4 Carbon, inside an agent harness | the harness matters as much as the model (§4.1) |
+| The hardest reasoning and research | top tier, effort raised: GPT-6.2 Astra, Claude Fable 5.2, Gemini 4 Carbon | pay only where a wrong answer costs more than the tokens |
+| Data must stay in-house, or huge volume | self-hosted open weights: Qwen3.8, DeepSeek V4, gpt-oss, Gemma 4 | GPU cost instead of token cost (§3.1) |
+| On a phone, offline | on-device: Gemini Nano, Gemma 4 E2B or E4B | latency, privacy, no network (§5.2) |
+| A whole set of long documents | retrieve first; a 1M-token model only when everything must be read | long prompts cost more and recall drops ([Ch 17b §3.1](#content/17b_llm_applications), §6.2) |
+| An app with no API | a computer-use tool in a sandbox | slow and costly; call an API if one exists (§4.2) |
+| Real-time voice, images, video | a speech-to-speech or media model | products change fast; keep them behind your own interface (§5.1) |
+
+- **The default:** prototype on a mid tier at low or medium effort. Move work down a tier where evals pass and up where they fail.
+- **Route, don't pick one:** a small model for easy requests and a bigger one for the rest beats any single model on cost. GitHub's Copilot Fusion now does this inside a product (§4.1).
+- **Keep a second vendor** behind your own interface: Google gave 14 days' notice before Argon's calls moved to Carbon, and Jules, Google's coding agent, closes on 31 December 2026.
+- **When a new model ships,** run your golden set on it, re-tune the prompts, and compare **cost per correct answer**, not price per token.
+- **Why it matters:** a wrong pick costs either quality (too small) or up to 80× the bill (too big).
+- **Rule of thumb:** the cheapest tier that passes your evals, with a tested fallback.
+
+**Example —** the IT-help assistant may send data to a cloud API and gets 2,000 questions a day. A mid tier costs USD 34 a day. A cascade sends every question to Claude Haiku 5.5 first (USD 0.00085) and the 20% that fail the check on to Sonnet 5.5: 0.00085 + 0.20 × 0.017 = USD 0.00425 a question, **USD 8.50 a day**, 75% less, if the evals hold. Self-hosting loses here: 2,000 questions leave a GPU idle most of the day.
+
+> **Gotchas**
+> - Picking by leaderboard rank: your help-desk articles are on no leaderboard.
+> - One vendor, no fallback: deprecations now arrive with two weeks' notice.
+> - Price per token is not cost per task: a model that thinks longer or needs retries can cost more overall.
+> - The top tier everywhere "to be safe" multiplies the bill 4× to 80× for little gain on easy questions.
+> - Self-hosting at low volume: GPUs bill by the hour, busy or idle (§3.1).
+
+> **30-second answer:** "I start from the job: can the data leave, how hard is it, how often? Most features fit a mid tier at low effort; easy bulk work goes small, the hardest goes top. I take the cheapest that passes my evals, keep a second vendor, and re-test new models."
 
 <details>
-<summary><strong>Read as text</strong> — the Nov 2026 open models, their sizes, licences and the 4-month gap</summary>
+<summary><strong>Go deeper</strong> — how to keep up with new models · what to say in an interview</summary>
 
-Sources: the Hugging Face model cards and the labs' release posts; the full family history is in [Ch 17 §4.6](#content/17_llm).
+**A habit that keeps you current** (the "how do you keep up with AI?" question):
+
+| Habit | How often | Why |
+|---|---|---|
+| Read the release notes and deprecation pages of the APIs you use | weekly | models are added, re-priced and retired at short notice |
+| Re-run your golden set on each new model in your tier | per release | public scores rarely predict your task |
+| Follow one or two leaderboards that publish their method and intervals | monthly | trends, not decimals |
+| Build a small prototype with something new | monthly | first-hand limits beat headlines |
+| Share a one-page write-up with your team | per experiment | others reuse what you learned |
+
+**In an interview,** describe the habit, then give one concrete recent example of your own, with its date and result. A template: "When GPT-6.2 Sol shipped on 17 November, I ran our 150-case golden set on it and compared it with our current model at the same price; here is what we kept, and why." Name the result, not just the model.
+
+</details>
+
+### Check yourself
+
+<details>
+<summary><strong>Q1 · Your service calls <code>gemini-4-argon</code>. What happens on 15 December 2026, and what do you check before then?</strong></summary>
+
+Its API calls start routing to Gemini 4 Carbon, billed at Carbon's rate (USD 4 in, 20 out, the same as Argon's price since 1 December). Carbon can think longer on hard requests, so check the thinking level, the output cap and client timeouts, and re-run your golden set. Better still, switch the model name yourself on a day you choose.
+
+</details>
+
+<details>
+<summary><strong>Q2 · A manager wants the IT-help assistant on Claude Fable 5.2 instead of Sonnet 5.5 "for quality". What does it cost, and what do you ask?</strong></summary>
+
+At 7,000 tokens in and 300 out, the cost per question rises from USD 0.017 to USD 0.068: USD 34 to USD 136 a day, about USD 4,080 a month instead of 1,020. Ask which golden-set cases fail on Sonnet today; if only the hard 20% do, route those to a top model and keep the rest on the mid tier.
+
+</details>
+
+<details>
+<summary><strong>Q3 · A colleague says "GPT-6.2 Astra is the best model". How do you answer?</strong></summary>
+
+Best at what, measured how? As of 3 December 2026 Claude Fable 5.2 leads the Artificial Analysis index and ARC-AGI-3 with the Standard harness, Gemini 4 Carbon leads Arena's text ranking, and a router leads Terminal-Bench. "Best" depends on the task, the harness, the effort and the price, so test on your own evals.
+
+</details>
+
+<details>
+<summary><strong>Q4 · Your evals say one model is clearly best. Why keep a second vendor wired in?</strong></summary>
+
+Models are deprecated, re-priced and rate-limited at short notice, and outages happen. With your own interface, a second model that already passes the golden set, and a switch you have tested, a vendor change takes hours, not weeks.
+
+</details>
+
+## 2 · Reasoning Models
+
+Every flagship now thinks before it answers, and you choose how hard with an effort setting. How reasoning models are trained is in [Ch 17 §5.6](#content/17_llm), why thinking longer helps in [Ch 17 §10.1](#content/17_llm) and how to use effort in an app in [Ch 17b §2.3](#content/17b_llm_applications); here is each vendor's dial.
+
+### 2.1 Where does the reasoning dial stand by vendor?
+
+**In short:** OpenAI, Anthropic, Google and SpaceXSI all sell the same idea, a dial from "think a little" to "think a lot", under different names, levels and defaults. Thinking tokens are billed as output, so every step up the dial is paid at the model's output price.
+
+![Grouped bar chart of ARC-AGI-3 scores with the Standard harness, checked 3 December 2026, for GPT-6.2 Sol (USD 2 in, 10 out) and GPT-6.2 Astra (USD 8 in, 40 out) at five reasoning efforts. Sol: low 8.2%, medium 22.1%, high 31.1%, xhigh 40.1%, max 54.9%. Astra: low 38.7%, medium 44.0%, high 58.0%, xhigh 56.5%, max 70.3%. Notes: Sol at max beats Astra at low and medium at a quarter of the token price; Astra scores lower at xhigh than at high; effort alone moves Sol from 8% to 55%.](diagrams/ls20_s2_effort_sweep.svg)
+
+*Same family, five settings: effort moves the score as much as the model does.*
+
+**The dial by vendor, as of 3 December 2026:**
+
+| Vendor (API) | Where you set it | Levels | Default |
+|---|---|---|---|
+| OpenAI (Responses API) | `reasoning.effort` | `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`, by model. GPT-6.2 Astra and Sol: `low` to `max` only; GPT-6.1 Terra and GPT-6 Luna also `none` | `medium` on GPT-6 Luna; for GPT-6.2 OpenAI says start at `medium` |
+| Anthropic (Messages API) | `output_config.effort`; thinking is adaptive, always on for Fable 5.2 and Opus 5.5 | `low`, `medium`, `high`, `xhigh`, `max` | `high`; `medium` on Opus 5.5 and Haiku 5.5 |
+| Google (Gemini API) | `thinking_level` | Gemini 4 Neon and Hydrogen: `low` to `xhigh`; Gemini 4 Carbon: `low` to `high`; Gemini 3.5 Flash-Lite adds `minimal` | `high` on Neon and Hydrogen; `medium` on Carbon; `minimal` on 3.5 Flash-Lite |
+| SpaceXSI (Grok API) | reasoning effort on Grok 4.7 | `low`, `medium`, `high`, `xhigh` | `high` |
+
+- **Same idea, different scales:** the levels don't line up across vendors. `high` is Gemini 4 Carbon's maximum, Claude's default and OpenAI's middle.
+- **Thinking can't always be switched off:** GPT-6.2 rejects `none`, Gemini 4 has no `minimal`, and thinking is always on for Claude Fable 5.2 and Opus 5.5. For near-zero thinking, use GPT-6 Luna, GPT-6.1 Terra or Gemini 3.5 Flash-Lite.
+- **Effort is a signal, not a budget:** at any level the model spends less on easy prompts and more on hard ones; the output cap still limits thinking plus answer.
+- **New dials keep arriving:** OpenAI's `reasoning.mode` set to `pro` (GPT-5.6 and later) makes the model do more work per answer, billed as extra tokens at the normal rates.
+- **Why it matters:** effort moves quality and cost as much as the choice of model: GPT-6.2 Sol scores 8.2% at low effort and 54.9% at max.
+- **Rule of thumb:** sweep every level on your own evals with a large output cap, then keep the lowest that meets your bar (Google's own advice).
+
+**Example —** a hard IT-help question, "VPN error 809 after the update", with 7,000 tokens in, 8,000 thinking tokens and a 300-token answer (8,300 output tokens):
+
+| Model (USD per million, in / out) | Input | Output | Total |
+|---|---|---|---|
+| GPT-6 Luna (0.10 / 0.50) | 0.0007 | 0.00415 | USD 0.0049 |
+| GPT-6.2 Sol (2 / 10) | 0.014 | 0.083 | USD 0.097 |
+| Gemini 4 Carbon (4 / 20) | 0.028 | 0.166 | USD 0.194 |
+| GPT-6.2 Astra (8 / 40) | 0.056 | 0.332 | USD 0.388 |
+
+Thinking is 86% of Sol's bill here (0.083 of 0.097). At high effort the output price dominates, so try a cheaper model at a higher setting before a dearer one at a lower setting.
+
+> **Gotchas**
+> - Comparing "high" across vendors: one vendor's high is another's medium or maximum. Compare at matched cost, or sweep both.
+> - Trusting defaults: Claude and Gemini 4 Neon and Hydrogen default to `high`, which spends more tokens than you may expect.
+> - More is not always better: GPT-6.2 Astra scored lower at `xhigh` (56.5%) than at `high` (58.0%) on ARC-AGI-3.
+> - A model swap changes thinking: calls moved from Gemini 4 Argon to Carbon may think longer at the same setting.
+> - A score without its effort level is half a fact: leaderboards now list it per row (§4.1).
+
+> **30-second answer:** "Every flagship has an effort dial: reasoning.effort at OpenAI, output_config.effort at Anthropic, thinking_level at Google. Levels and defaults differ; some can't switch thinking off. Thinking bills as output, so I sweep the levels on my evals and keep the lowest that passes; a cheaper model at higher effort often wins."
+
+<details>
+<summary><strong>Go deeper</strong> — the two models compared per level · where the numbers come from</summary>
+
+**Cheaper model, higher effort.** On ARC-AGI-3 with the Standard harness, GPT-6.2 Sol at `max` (54.9%) beats GPT-6.2 Astra at `low` (38.7%) and `medium` (44.0%), at a quarter of the price per token. Sol at `max` may think much longer than Astra at `medium`, so compare **cost per solved task** on your own evals, not price per token. ARC Prize notes that Sol's coverage is partial: 8 of its ARC-AGI-3 games were still incomplete.
+
+**What the levels mean, in the vendors' words:**
+
+| Level | OpenAI suggests it for | Anthropic suggests it for |
+|---|---|---|
+| `low` | tool use, planning, chat, execution-oriented coding | simple tasks and sub-agents that need speed and low cost |
+| `medium` | the default for most work, including agentic coding | agentic tasks that balance speed, cost and quality |
+| `high` | hard debugging, deep planning | complex reasoning and difficult coding |
+| `xhigh` | long research and review runs, only where evals show a gain | long agentic and coding runs, over 30 minutes |
+| `max` | the hardest tasks, if `xhigh` falls short | the deepest reasoning; slower and costlier for a small gain |
+
+**Sources:** OpenAI's reasoning guide, model pages and "Using GPT-6.2" guide; Anthropic's effort and models-overview pages; Google's Gemini thinking guide and release notes; SpaceXSI's Grok 4.7 model page; arcprize.org results for GPT-6.2 Sol and Astra. All checked 3 December 2026. Serving reasoning models at scale (long hidden decode, thinking budgets): [Ch 17c §5.2](#content/17c_llm_systems). Whether the visible reasoning is honest: [Ch 17 §9.6](#content/17_llm).
+
+</details>
+
+<details>
+<summary><strong>Recap card</strong> — one-page summary</summary>
+
+![Infographic "The Reasoning Dial": hidden thinking tokens buy accuracy and are billed as output. A normal call versus a call with 8,000 hidden thinking tokens before a 300-token answer; a low-to-max effort knob with the parameter names reasoning (OpenAI), output_config (Anthropic) and thinking_level (Gemini); the formula cost = input × p_in + (thinking + answer) × p_out; worked numbers at USD 2 in and 10 out where a reasoning call costs 21 times a normal one but wins on hard maths once a wrong answer's fixing cost is counted (0.184 vs 0.354 USD) and loses on easy lookups (0.104 vs 0.029 USD); turn it up for maths, planning and hard code, keep it low for lookups, creative writing, real-time voice and bulk classification; trap: the visible reasoning is a summary, not a guaranteed honest explanation.](diagrams/land20_info_reasoning_dial_ai.png)
+
+</details>
+
+### Check yourself
+
+<details>
+<summary><strong>Q1 · For a latency-critical classifier you set <code>reasoning.effort</code> to <code>none</code> on GPT-6.2 Sol. What happens, and what do you do instead?</strong></summary>
+
+The API rejects the request: GPT-6.2 Astra and Sol don't accept `none`. Use `low` on GPT-6.2 Sol, or move the classifier to GPT-6 Luna or GPT-6.1 Terra, which accept `none` and are cheaper anyway.
+
+</details>
+
+<details>
+<summary><strong>Q2 · Your bill on Gemini 4 Hydrogen is higher than you budgeted. What is the likely cause?</strong></summary>
+
+Hydrogen thinks at `high` by default, and thinking is billed as output at USD 7.50 per million tokens. Sweep `low`, `medium` and `high` on your golden set and keep the lowest level that holds quality; set a large enough output cap so answers aren't cut off.
+
+</details>
+
+<details>
+<summary><strong>Q3 · On ARC-AGI-3, GPT-6.2 Sol at max scores 54.9% and GPT-6.2 Astra at medium 44.0%. Which do you choose?</strong></summary>
+
+Neither from the table alone. Sol is a quarter of the price per token but at `max` it may think far longer, so compare the cost per solved task, and the latency, on your own evals. The lesson is to test a cheaper model at higher effort before paying for a bigger one.
+
+</details>
+
+<details>
+<summary><strong>Q4 · Why is "Claude at high versus Gemini 4 Carbon at high" not a fair comparison?</strong></summary>
+
+The scales differ: `high` is Claude's default, with `xhigh` and `max` above it, but it is Carbon's highest setting. Compare the two at matched cost or latency, or sweep both dials and compare their best points.
+
+</details>
+
+## 3 · Open Weights
+
+Open-weight models can be downloaded and run on your own hardware. As of December 2026 the best of them trail the closed frontier by months, not years, and most of the strongest come from Chinese labs.
+
+### 3.1 Which open-weight models matter, and when do you pick one?
+
+**In short:** The leading open-weight models are huge mixture-of-experts (MoE) models from Moonshot, Alibaba, DeepSeek, Z.ai, Meta and Mistral, plus smaller permissive ones such as gpt-oss, Gemma 4 and Qwen3.8-27B. Pick open weights for privacy, very high volume or deep customisation; pick a closed API for the newest capability and zero operations.
+
+**Snapshot — notable open-weight models, checked 3 December 2026 on their Hugging Face model cards:**
 
 | Model (lab) | Released | Total / active parameters | Context | Licence |
 |---|---|---|---|---|
-| **Kimi K3 / K3.1 Pro** (Moonshot AI) | Jul 2026 / Oct 23, 2026 | 2.8T / 104B — among the largest open releases so far | 1M | Kimi K3 (and K3.1 Pro) License — custom |
-| **DeepSeek V4-Pro / V4-Flash** | Apr 2026 | 1.6T / 49B; 284B / 13B | 1M | MIT |
-| **DeepSeek V4.1 Flash** | Sep 10, 2026 (update Oct 17) | 552B backbone; 8B active in prefill, 16B in decode | 1M | MIT |
-| **Mistral Large 4** (Mistral AI) | Oct 2026 | 1.05T / 52B, plus a 1.6B vision encoder | 1M | Mistral Ecosystem Open Weight License (modified MIT; model-as-a-service providers need a commercial licence) |
-| **Muse Spark Open** (Meta) | Oct 15, 2026 | 816B / 42B, natively multimodal | 1M | Muse Model License |
-| **GLM-5 / GLM-5.3** (Z.ai) | Feb / Aug 2026 | 744B / 40B (GLM-5; 5.3 is a post-trained update) | 200K (GLM-5) | MIT for GLM-5; GLM-5.3 has its own licence — check the card |
-| **Qwen 3.5 / 3.6** (Alibaba) | Feb / Apr 2026 | 397B / 17B flagship, sizes down to 0.8B | see card | Apache 2.0 (check each card) |
-| **Llama 4 Scout / Maverick** (Meta) | Apr 2025 | 109B / 17B; 400B / 17B | 10M advertised; 1M | Llama 4 Community Licence |
-| **gpt-oss-120b / 20b** (OpenAI) | Aug 2025 | 117B / 5.1B; 21B / 3.6B | 128K | Apache 2.0 |
-| **Gemma 4** (Google) | Apr 2026 | E2B, E4B, 12B, 26B MoE, 31B dense | 128K–256K | Apache 2.0 |
+| Kimi K3.1 Pro (Moonshot AI) | Oct 2026 | 2.8T / 104B, shipped in 4-bit | 1M | custom |
+| Qwen3.8-2.4T-A95B (Alibaba) | Aug 2026 | 2.4T / 95B | 262K, up to ≈ 1M | custom (Qwen3.8-Max licence) |
+| Qwen3.8-27B (Alibaba) | Aug 2026 | 27B dense | 262K, up to 1M | Apache 2.0 |
+| DeepSeek V4-Pro / V4-Flash | Apr 2026 | 1.6T / 49B; 284B / 13B | 1M | MIT |
+| DeepSeek V4.1 Flash | Sep 2026 | 552B backbone; 8B active in prefill, 16B in decode | 1M | MIT |
+| GLM-5.3 (Z.ai) | Aug 2026 | ≈ 750B MoE | 1M in Z.ai's tests | custom |
+| Muse Spark Open (Meta) | 15 Oct 2026 | 816B / 42B, text, image, audio and video in | 1M | custom (Muse Model License) |
+| Mistral Large 4 (Mistral AI) | Oct 2026 | 1T / 49B (52B with embeddings) | 1M | modified MIT; selling it as a hosted service needs a commercial licence |
+| gpt-oss-120b / 20b (OpenAI) | Aug 2025 | 117B / 5.1B; 21B / 3.6B | 131K | Apache 2.0 |
+| Gemma 4 (Google) | Apr 2026 | five sizes, E2B to 31B dense, incl. a 26B MoE | 128K–256K | Apache 2.0 |
 
-**The shape (this part does not date).** The strongest open models now come mostly from Chinese labs (Moonshot, Z.ai, DeepSeek, Alibaba), with Meta's Muse Spark Open and Mistral Large 4 the main Western releases. [Ch 17](#content/17_llm) cites Epoch AI (May 2026): the best open models trail the best closed ones by **about 4 months** on average, and the gap re-opens each time a new closed flagship ships. Llama 4 (April 2025) is still Meta's latest *Llama*; Meta's newer work ships under the Muse name.
+- **The gap is months:** Epoch AI found the best open models trailed the best closed ones by about **4 months** on average (January–May 2026), and warned the gap may be understated because open models do worse on private tests.
+- **On today's leaderboards:** Kimi K3.1 Pro is 6 points behind the best single model on Terminal-Bench 4.1 (59.7% vs 65.8%, §4.1), but 18 behind on the Artificial Analysis index (47 vs 65).
+- **MoE saves compute, not memory:** you store every parameter but compute with the active ones ([Ch 17 §6.2](#content/17_llm), [Ch 17 §7.6](#content/17_llm)).
+- **Open weights is not open source:** the training data and code are almost never published.
+- **Why it matters:** with open weights your data never leaves your network and there is no per-token bill, but you pay for the GPUs, the operations and a licence review.
+- **Rule of thumb:** check the licence, then the memory, then run your own evals.
 
-The program below turns the "Maths in one line" into numbers: how many 80 GB GPUs each model needs just to hold its weights at 4 bits, and how much compute each generated token costs.
+**Example —** IT-help with a new rule: "help-desk data must not leave our network".
+
+| Option | Memory for the weights | Hardware | Verdict |
+|---|---|---|---|
+| Mid-tier API (GPT-6.2 Sol) | — | none | USD 34 a day, but breaks the rule |
+| Qwen3.8-27B at 16-bit | 27.8B × 2 bytes ≈ 56 GB | one 80 GB GPU, ≈ 24 GB left for the KV cache | fits, Apache 2.0: run the 150-case golden set first |
+| Kimi K3.1 Pro at its native 4-bit | 2.8T × 0.5 bytes ≈ 1.4 TB | at least 18 × 80 GB GPUs before the cache | far too big for 2,000 questions a day |
+
+> **Gotchas**
+> - Same family, different licences: Qwen3.8-27B is Apache 2.0, but the 2.4T flagship has its own licence.
+> - "Open" can still restrict use: selling Mistral Large 4 as a hosted service needs a commercial licence, and Llama 4's licence adds conditions for very large companies.
+> - The model card's scores are the lab's own runs, with its own harness: check an independent leaderboard (§4.1).
+> - Released weights can't be recalled; labs add safety post-training before release (Meta did for Muse Spark Open), but your own guardrails still apply ([Ch 17b §11.3](#content/17b_llm_applications)).
+> - Self-hosting at low volume: the GPU bills by the hour, busy or idle.
+
+> **30-second answer:** "As of December 2026 the best open-weight models, Kimi K3.1 Pro, Qwen3.8, DeepSeek V4, GLM-5.3, Muse Spark Open, Mistral Large 4, are giant MoEs about four months behind the closed frontier. I pick them for privacy, volume or fine-tuning; I check the licence, then the memory, then my evals."
+
+<details>
+<summary><strong>Go deeper</strong> — when open weights win · more open models · sizing the hardware</summary>
+
+**When each side wins:**
+
+| Pick open weights when… | Pick a closed API when… |
+|---|---|
+| data must stay in your network or country (health, finance, defence, sovereign cloud) | you need the newest reasoning and the most reliable agents |
+| volume is huge and steady, so busy GPUs beat a per-token bill | traffic is low or spiky, so a GPU would sit idle |
+| you need to fine-tune deeply, distil, or inspect the model | you want zero operations and managed safety filters |
+| you must run offline or at the edge (§5.2) | you need image, voice or video output from one vendor (§5.1) |
+
+A middle route: many clouds host open and closed models with regional processing and no-training terms ([Ch 17b §1.3](#content/17b_llm_applications)), which often satisfies "data must not leave" without running GPUs yourself.
+
+**Other open models:** Meta's Llama 4 Scout and Maverick (April 2025) are still its latest *Llama*; Meta's newer open model is Muse Spark Open. Thinking Machines released Inkling 2 Mini and Small under Apache 2.0 in November 2026. Kimi K3 (July 2026) is the base of K3.1 Pro.
+
+**Sizing the hardware:** weights need about total parameters × bytes per weight, plus room for the KV cache. How many GPUs, and which ones: [Ch 17c §3.2](#content/17c_llm_systems); quantisation: [Ch 17c §4.1](#content/17c_llm_systems).
+
+**Sources:** the Hugging Face model cards and API metadata for each model; Epoch AI, "Open models lag state-of-the-art closed models by 4 months" (29 May 2026); tbench.ai and artificialanalysis.ai. All checked 3 December 2026.
 
 </details>
 
-```python
-# Memory follows TOTAL parameters, compute follows ACTIVE ones (sizes from the Nov 2026 model cards)
-import math
-
-models = {                      # name: (total params, active params), in billions
-    "Kimi K3": (2800, 104),
-    "DeepSeek V4-Pro": (1600, 49),
-    "Muse Spark Open": (816, 42),
-    "Qwen3.5-397B-A17B": (397, 17),
-    "gpt-oss-120b": (117, 5.1),
-    "Gemma 4 31B (dense)": (31, 31),
-}
-GPU_GB = 80                     # one H100-class GPU
-
-print(f"{'model':20s} {'BF16 GB':>8s} {'4-bit GB':>9s} {'GPUs@4bit':>10s} {'GFLOP/token':>12s}")
-for name, (total, active) in models.items():
-    gb_bf16 = total * 2         # 2 bytes per weight
-    gb_int4 = total * 0.5       # 0.5 bytes per weight (weights only, no KV cache)
-    gpus = math.ceil(gb_int4 / GPU_GB)
-    gflops = 2 * active         # ~2 FLOPs per active parameter per generated token
-    print(f"{name:20s} {gb_bf16:8.0f} {gb_int4:9.1f} {gpus:10d} {gflops:12.1f}")
-
-qwen, gemma = models["Qwen3.5-397B-A17B"], models["Gemma 4 31B (dense)"]
-assert qwen[0] > gemma[0] and qwen[1] < gemma[1]   # 13x the memory, about half the compute
-print(f"Qwen3.5 stores {qwen[0] / gemma[0]:.0f}x Gemma's weights but does {qwen[1] / gemma[1]:.2f}x its compute per token")
-```
-
-**Output:**
-
-```
-model                 BF16 GB  4-bit GB  GPUs@4bit  GFLOP/token
-Kimi K3                  5600    1400.0         18        208.0
-DeepSeek V4-Pro          3200     800.0         10         98.0
-Muse Spark Open          1632     408.0          6         84.0
-Qwen3.5-397B-A17B         794     198.5          3         34.0
-gpt-oss-120b              234      58.5          1         10.2
-Gemma 4 31B (dense)        62      15.5          1         62.0
-Qwen3.5 stores 13x Gemma's weights but does 0.55x its compute per token
-```
-
 <details>
-<summary><strong>Read as text</strong> — continued: why the 397B model is cheaper per token than the 31B one</summary>
+<summary><strong>Recap card</strong> — one-page summary</summary>
 
-The surprise in the last line is the whole MoE story: the 397B model is **cheaper to run per token** than the 31B dense one, but it needs three GPUs just to *hold*. Real deployments also need room for the KV cache ([Ch 17c §1.2](#content/17c_llm_systems)).
+![Infographic "The Open-Weight Race", as of November 2026: memory follows total parameters and compute follows active ones. Paired bars for 4-bit weights on 80 GB GPUs: Kimi K3 (2.8T total, 104B active) 1,400 GB on 18 GPUs and 208 GFLOP per token; DeepSeek V4-Pro (1.6T, 49B) 800 GB on 10 GPUs and 98 GFLOP; Qwen3.5 (397B, 17B) 198.5 GB on 3 GPUs and 34 GFLOP; dense Gemma 4 31B 15.5 GB on 1 GPU and 62 GFLOP, so Qwen needs 13 times Gemma's memory but 0.55 times its compute. A licence table: MIT for DeepSeek V4 and V4.1; Apache 2.0 for Qwen 3.5, gpt-oss and Gemma 4; custom for Kimi K3, Mistral Large 4 and Muse Spark Open. Open trails closed by about 4 months (Epoch AI, May 2026). Pick open weights for privacy, bulk inference and deep fine-tuning; pick closed for top agent reliability and zero operations. Trap: open weights are not open source.](diagrams/land20_info_open_weight_race_ai.png)
 
 </details>
 
-### Why it matters in interviews
+### Check yourself
 
 <details>
-<summary><strong>Read as text</strong> — cost, licences and quality</summary>
+<summary><strong>Q1 · Legal approves "Qwen3.8" because "Qwen is Apache 2.0". What do you check?</strong></summary>
 
-1. **Cost & sovereignty** — self-host on TPUs or GPUs, no per-token bill, data never leaves your VPC.
-2. **Licences differ** — MIT and Apache 2.0 (DeepSeek, GLM-5, Qwen, gpt-oss, Gemma 4) are permissive; Llama 4, Muse, Kimi K3, GLM-5.3 and Mistral Large 4 use their own licences with conditions. "Open weights" is not "open source": the training data is almost never released.
-3. **Quality** — a few months behind the closed frontier is good enough for many production tasks, especially after fine-tuning on your own data.
+Which Qwen3.8 model. Qwen3.8-27B is Apache 2.0, but the 2.4T-A95B flagship ships under its own Qwen3.8-Max licence. Read the licence on each model card you deploy, not the family's reputation.
 
 </details>
 
-### When to pick open-weight
-
 <details>
-<summary><strong>Read as text</strong> — when open weights win, and when closed ones do</summary>
+<summary><strong>Q2 · Kimi K3.1 Pro activates only 104B parameters per token. Why does it still need at least 18 GPUs of 80 GB?</strong></summary>
 
-- Privacy-critical workloads (health, finance, defence, sovereign cloud).
-- Bulk inference where token cost dominates (classification and extraction at very high volume).
-- You need to fine-tune deeply, distil, or inspect the model.
-- Research where reproducibility matters.
-
-When to pick **closed-weight**: top-end agent reliability, the newest reasoning frontier, polished computer use, or when you want zero ops.
+Memory follows the total, not the active count: all 2.8T parameters must be loaded, about 1.4 TB at 4 bits, which is 17.5 GPUs' worth before any KV cache. The 104B active parameters set the compute per token, not the memory.
 
 </details>
 
----
-
-## 20.4 Coding Agents — The 2026 Headline Story
-
-> **Coding agent**: an LLM-powered system that reads a codebase, plans changes, edits files, runs tests, and iterates — autonomously or with a human in the loop. The category that took over developer tooling in 2025–2026.
-
-![Infographic of coding agents in 2026: agent score as a function of model, harness, effort and task set; a timeline from Devin at about 14 percent (Mar 2024) through SWE-bench Verified (Aug 2024), its retirement (Feb 2026) and SWE-bench Pro's retracted recommendation (Jul 2026); the Terminal-Bench 4.0 leaderboard of 28 Oct 2026 (Claude Opus 5.5 with Claude Code 64.8 percent); and the ARC-AGI-3 harness effect, 54.8 vs 99.9 percent for the same model](diagrams/land20_info_coding_agents_ai.png)
-
 <details>
-<summary><strong>Read as text</strong> — a tireless junior developer: model plus harness</summary>
+<summary><strong>Q3 · A colleague says "it's open source, so we can do anything with it". How do you reply?</strong></summary>
 
-**Simple explanation.** A coding agent is a junior developer that never gets tired: give it a ticket, it reads the repo, writes a patch, runs the tests, and tries again until they pass. Two things decide how good it is — the **model** (the brain) and the **harness** (the tools, prompts and loop around it; [Ch 18 §18.4](#content/18_ai_agents)).
-
-> **Maths in one line:** `agent score = f(model, harness, effort, task set)` — change any one of the four and the "same model" gets a different number, so a score without its harness and date is not a fact.
+It is open weights: you can download and run it, but the training data and code are usually not public, and the licence sets the terms. Custom licences can restrict use: Mistral Large 4's, for example, requires a commercial licence to sell it as a hosted service.
 
 </details>
 
-### How the race was measured — and why the scoreboard keeps changing
+<details>
+<summary><strong>Q4 · The IT-help data must stay in the EU, not necessarily on your own servers. Do you need open weights?</strong></summary>
+
+Not necessarily. Cloud platforms offer closed and open models with regional processing and no training on your data, which may satisfy the rule with no GPUs to run. Self-host only if the rule says "our network", the volume keeps GPUs busy, or you need to fine-tune deeply.
+
+</details>
+
+## 4 · Coding and Computer-Use Agents
+
+Coding agents are the biggest commercial use of agents in 2026, and computer-use agents now beat people on short desktop tasks. How agents work is in [Ch 18](#content/18_ai_agents); here are the products and the scores, and how to read them.
+
+### 4.1 Where do coding agents stand?
+
+**In short:** A coding agent is a model inside a **harness** (its tools, prompts and loop; [Ch 18 §1.4](#content/18_ai_agents)) that edits a repo, runs the tests and tries again, so a score belongs to the pair. As of 3 December 2026 the best single models tie on Terminal-Bench 4.1, a router over several models tops the board, and SWE-bench numbers are no longer trusted.
+
+![Horizontal bar chart of the Terminal-Bench 4.1 leaderboard on tbench.ai, checked 3 December 2026: each bar is a model in its agent harness at its highest tested effort, with a 95% interval and the cost of the leaderboard run. Copilot Fusion, a router, in GitHub Copilot 71.2% (USD 2.0 thousand); Claude Opus 5.5 in Claude Code 65.8% (USD 4.7 thousand); Claude Fable 5.2 in Claude Code 65.8% (USD 16.5 thousand); Gemini 4 Carbon in Antigravity CLI 64.5% (USD 1.4 thousand); Claude Sonnet 5.5 in Claude Code 63.9% (USD 7.3 thousand); GPT-6.2 Astra in Codex 62.1% (USD 1.4 thousand); GPT-6.2 Sol in Codex 61.5% (USD 0.3 thousand); Kimi K3.1 Pro, open weights, in Claude Code 59.7% (USD 1.1 thousand); Grok 4.7 in Grok Build 38.8% (USD 3.7 thousand). Ranks two to seven overlap, a statistical tie; Fable 5.2 matches Opus 5.5 at 3.5 times the cost.](diagrams/ls20_s4_terminal_bench.svg)
+
+*A router tops the board; the best single models tie; the same score can cost 3.5× more.*
+
+- **Score = model + harness + effort + task set:** change one and the number moves. On ARC-AGI-3, GPT-6.2 Astra at high effort scores 58.0% in the Standard harness and 99.8% in one that keeps its reasoning between steps.
+- **Terminal-Bench 4.1** (9 November 2026) is what vendors quote now: real terminal tasks, with verifiers hardened against reward hacking.
+- **A router tops the board:** GitHub's **Copilot Fusion** picks models per step; it can have one draft and others critique. At 71.2% it is 5.4 points above the best single model, though the two 95% intervals just touch.
+- **SWE-bench is no longer the yardstick:** OpenAI dropped SWE-bench Verified in February 2026 (flawed tests, memorised fixes) for SWE-bench Pro, then in July found about 30% of Pro's tasks broken and withdrew that advice.
+- **Why it matters:** the harness and effort can move a score more than switching models, and the run cost differs more than the score.
+- **Rule of thumb:** quote model, harness, effort, benchmark version and date, or don't quote.
+
+**Example —** your team picks a coding agent. Six single models sit inside each other's intervals, so the leaderboard can't choose for you. Run a two-week bake-off on 50 of your own closed tickets with three tied entries that span the price range: GPT-6.2 Sol (USD 0.3k for its leaderboard run), Gemini 4 Carbon (USD 1.4k) and Claude Opus 5.5 (USD 4.7k). Measure merged pull requests, review rework and cost per merged change.
+
+> **Gotchas**
+> - Mixing sources: Moonshot's card reports 65.7% on Terminal-Bench 4.0 for Kimi K3.1 Pro; the official 4.1 board lists 59.7%. Quote the leaderboard.
+> - Cheaper per token is not cheaper per task: Sonnet 5.5's run used 19.4B tokens to Opus 5.5's 8.0B, and cost more.
+> - Citing SWE-bench Verified scores as current.
+> - Measuring an agent by lines of code: track cycle time, rework, defects and adoption instead.
+> - Pull-request text and linked issues are untrusted input to the agent ([Ch 18b §1.2](#content/18b_agents_in_production)).
+
+Companies now run these agents as **factories**, from issue to merged PR; who runs them and their published numbers are in [Ch 18c §4.3](#content/18c_agentic_factories).
+
+> **30-second answer:** "A coding agent is a model in a harness, so scores belong to the pair. In December 2026, Claude Opus 5.5 and Fable 5.2 tie at 65.8% on Terminal-Bench 4.1, a Copilot router tops it at 71.2%, and SWE-bench Verified is retired. I'd test the top few on our tickets."
 
 <details>
-<summary><strong>Read as text</strong> — from Devin and SWE-bench to Terminal-Bench 4.0, 2024–2026</summary>
+<summary><strong>Go deeper</strong> — the tools · how the scoreboard changed · why scores rose · measuring impact</summary>
+
+**The tools, as of December 2026.** They come in two shapes: **interactive** (in your editor or terminal, you watch) and **delegated** (a cloud agent works on a ticket and opens a pull request you review). Both keep a person reviewing the change.
+
+| Tool (maker) | Form | Note |
+|---|---|---|
+| Claude Code (Anthropic) | terminal agent; also desktop, IDE, web, Slack and GitHub | the harness behind the top single-model rows |
+| Codex (OpenAI) | CLI, IDE extension and cloud tasks; part of the ChatGPT desktop app since July 2026 | GPT-6.2-native |
+| GitHub Copilot | IDE, Copilot CLI, the Copilot app and a cloud agent that opens pull requests | models from several vendors; the Copilot Fusion router |
+| Grok Build (SpaceXSI; was Cursor) | desktop app (the former Cursor IDE) and a terminal app | SpaceX bought Cursor in August; renamed 30 November 2026; tag `@Build` instead of `@Cursor` from 7 December |
+| Antigravity 2.0 and Antigravity CLI (Google) | agent-first IDE and terminal agent | replaced Gemini CLI on individual plans (18 June 2026); the Jules cloud agent closes on 31 December 2026 |
+| Devin and Devin Desktop (Cognition) | cloud agent for delegated tickets, and an IDE | Windsurf was renamed Devin Desktop on 2 June 2026 |
+
+**How the scoreboard changed:**
 
 | When | What happened |
 |---|---|
-| Mar 2024 | Devin solved about 14% of (a sample of) the original **SWE-bench** — real GitHub issues, judged by the project's own tests |
-| Aug 2024 | **SWE-bench Verified**: 500 human-checked tasks; the best system scored about 33% at launch |
-| Feb 2026 | OpenAI **stopped reporting Verified**: at least 59% of the hard tasks it audited had flawed tests, and every frontier model it tried could reproduce some gold patches from memory (contamination). State of the art had crept only from 74.9% to 80.9% in six months. It recommended **SWE-bench Pro** |
-| Jul 2026 | OpenAI audited SWE-bench Pro's 731 public tasks (frontier scores had jumped from 23.3% to 80.3% in eight months), estimated **~30% of tasks are broken**, and **retracted** its recommendation |
-| Nov 2026 | Vendors report **Terminal-Bench 4.0** plus newer coding suites (DeepSWE, FrontierCode, SWE-Marathon); on 9 Nov tbench.ai moved to **4.1** — the same tasks with hardened verifiers. Treat each as one noisy signal (§20.13) |
+| Aug 2024 | OpenAI publishes SWE-bench Verified: 500 human-checked GitHub issues |
+| 23 Feb 2026 | OpenAI stops reporting it: in 138 hard tasks it audited, 59.4% had flawed tests, and every frontier model tested could reproduce some original fixes. Top scores had crept from 74.9% to 80.9% in six months. It recommends SWE-bench Pro |
+| 8 Jul 2026 | OpenAI audits Pro's 731 public tasks (top scores up from 23.3% to 80.3% in eight months), estimates about 30% broken, and retracts its advice. Scale AI's benchmark is not withdrawn |
+| 9 Nov 2026 | Terminal-Bench 4.1: the 4.0 tasks with hardened verifiers; regrading moved scores only within their old intervals |
+
+**Why scores rose, and why to be careful.** Better base models, more thinking per step, better harnesses (file tools, test runners, memory) and reinforcement learning on agent runs all pushed scores up. Contamination, broken tests and harness effects pushed reported numbers up further. Agent benchmarks in general: [Ch 18b §2.3](#content/18b_agents_in_production); benchmark status: §6.3.
+
+**Measuring impact in your team:** a pilot with a control group; track pull-request cycle time, the share of agent changes merged without rework, defects and rollbacks traced to agent changes, cost per merged change, and adoption. A PR-review agent, built and evaluated step by step: [Ch 19b §10](#content/19b_hands_on_lab).
+
+**Sources:** tbench.ai leaderboard and Terminal-Bench 4.1 notes; OpenAI, "Why SWE-bench Verified no longer measures frontier coding capabilities" (23 Feb 2026) and "Separating signal from noise in coding evaluations" (8 Jul 2026); arcprize.org; GitHub's Copilot Fusion docs; grok.com news (30 Nov 2026); Google's Developers Blog and Jules changelog; Devin docs. All checked 3 December 2026.
 
 </details>
 
-### Snapshot — Terminal-Bench 4.0 (verified 5 Nov 2026)
+### 4.2 How far has computer use come?
 
-<details>
-<summary><strong>Read as text</strong> — the 28 Oct 2026 leaderboard and how to read it</summary>
+**In short:** On short desktop tasks, agents now beat people: the top verified score on OSWorld-Verified is 90.2%, against about 72% for humans. On long, realistic workflows they still fail more often than not: the best official run on OSWorld 2.0 completes 44.3% of tasks. How the loop works and how to secure it: [Ch 18 §7](#content/18_ai_agents).
 
-Terminal-Bench gives an agent hard, real command-line tasks (66 tasks in 4.0, 5 trials each, so one task is worth about 1.5 points). The numbers below are the benchmark owner's leaderboard at tbench.ai (snapshot of 28 Oct 2026) — **model + harness**, at the highest effort tested.
+![Two bar charts, as of 3 December 2026. Short desktop tasks on OSWorld (369 tasks, about 30 tool calls each): best model at launch in April 2024 12%, people about 72%, top verified entry on OSWorld-Verified 90%. Long workflows on OSWorld 2.0 (108 tasks, a median 1.6 hours for a person, about 318 tool calls): in the June 2026 paper the best agent completed 20.6% (54.8% partial score); on the leaderboard updated 1 December 2026 the best official run completed 44.3% (77.7% partial). Note: ask which OSWorld, which metric, which task release, how many steps, and whether the run is official.](diagrams/ls20_s4_osworld.svg)
 
-```
-   Terminal-Bench 4.0 — tbench.ai leaderboard, 28 Oct 2026
+*Short tasks are solved; long workflows are not. Always ask which OSWorld and which metric.*
 
-   Claude Opus 5.5   · Claude Code      ████████████████████████████████   64.8%
-   Claude Sonnet 5.5 · Claude Code      ███████████████████████████████    61.8%
-   GPT-6 Astra       · Codex            █████████████████████████████      58.2%
-   GPT-6.1 Sol       · Codex            █████████████████████████████      58.2%
-   Claude Fable 5.1  · Claude Code      █████████████████████████████      57.9%
-   GLM-5.3 (open)    · Claude Code      █████████████████████              41.8%
-   Gemini 3.8 Flash  · mini-SWE-agent   ██████████                         19.1%
-```
+- **Three OSWorlds:** OSWorld (2024, 369 tasks), OSWorld-Verified (July 2025, the same tasks repaired) and **OSWorld 2.0** (June 2026, 108 long workflows that take a person a median 1.6 hours).
+- **Short tasks are saturated:** the top verified entry is an agent framework at 90.2%; the best plain model, Claude Fable 5, scores 86.0%. Self-reported runs claim up to 93.5%.
+- **Long workflows are not:** the OSWorld 2.0 paper's best agent completed 20.6%. The leaderboard's best official run (Claude Opus 5 at max effort, 500 steps, updated 1 December 2026) completes 44.3%, with a 77.7% partial score.
+- **Why long tasks fail:** agents lose track of constraints, miss information that arrives mid-task, guess instead of asking, and skip checking their work (the OSWorld 2.0 authors). Small per-step errors compound ([Ch 18 §1.3](#content/18_ai_agents)).
+- **Why it matters:** computer use is ready for short, supervised, low-risk tasks, not for hour-long workflows nobody watches.
+- **Rule of thumb:** an API first, the accessibility tree next, pixels last ([Ch 18 §7.1](#content/18_ai_agents)).
 
-Read it like an engineer: the top five are within about 7 points, three of them are statistically tied, the best open-weight entry is about 23 points behind, and a model run in a generic harness (Gemini 3.8 Flash in mini-SWE-agent) is not comparable with one run in its own vendor's agent. (Claude Fable 5.2, released 9 Nov 2026, postdates this snapshot — the Fable row is 5.1.)
+**Where computer use runs, as of December 2026:**
 
-**Update, 11 Nov 2026 — Terminal-Bench 4.1 is now current.** tbench.ai now headlines **4.1** (released 9 Nov 2026): the same tasks as 4.0, with verifiers hardened against reward hacking and false negatives. The team re-graded the saved 4.0 runs — about 1% of trials changed score, and all 35 entries stayed inside their 4.0 95% intervals — so the picture above barely changes. Claude Opus 5.5 + Claude Code leads 4.1 at 65.8% ([announcement](https://www.tbench.ai/news/terminal-bench-4-1), [leaderboard](https://www.tbench.ai/)).
-
-</details>
-
-### The dev-tool landscape (Nov 2026)
-
-<details>
-<summary><strong>Read as text</strong> — the tools, their form factors, and copilots vs delegated agents</summary>
-
-| Tool (maker) | Form factor | Best for |
+| Form | Examples | Who controls the machine |
 |---|---|---|
-| **Claude Code** (Anthropic) | Terminal agent, plus desktop and web apps | Long multi-file changes, agentic loops |
-| **Codex** (OpenAI) | CLI, IDE extension, cloud tasks, desktop app | GPT-6-native workflows |
-| **Cursor** (SpaceX; Anysphere until Aug 2026) | AI-native IDE (a VS Code fork) | Inline edits, codebase-aware chat, agent mode across vendors' models |
-| **GitHub Copilot** | IDE extension + a cloud coding agent that opens pull requests | Broad enterprise rollout, several vendors' models |
-| **Antigravity 2.0 · Antigravity CLI** (Google) | Agent-first IDE and agent manager · terminal agent (replaced Gemini CLI for individual accounts in Jun 2026; the Jules cloud agent closes on 31 Dec 2026) | Gemini-native workflows |
-| **Devin · Devin Desktop** (Cognition) | Async cloud agent · IDE (formerly Windsurf, renamed Jun 2026) | Delegated tickets |
-| **Kiro** (AWS) · **Grok Build** (SpaceXSI) | Spec-driven IDE · terminal agent | AWS-centred and Grok-native work |
+| An API tool; your code runs the loop | Anthropic's computer-use toolset, OpenAI's computer-use tool in the Responses API, Gemini's Computer Use tool (browser, mobile and desktop) | you: your VM, logs and network rules |
+| An agent in an assistant app | ChatGPT Work (its own cloud computer, or your desktop); Gemini Agent, which took over Project Mariner (shut 4 May 2026) | the vendor's cloud machine, or your desktop |
+| An agent in your own browser | Claude in Chrome (generally available 26 August 2026; acts without step-by-step approval, behind a safety classifier); Chrome's auto browse | your signed-in sessions: the highest injection risk |
+| Inside coding agents | Grok Build agents drive desktop apps, locally or on cloud VMs (30 November 2026) | a developer's machine or a cloud VM |
+| Specialised open models | Holo3-35B-A3B (H Company), 82.6% on OSWorld-Verified | self-hosted |
 
-The trend: coding split into **interactive copilots** (tight feedback loops in the editor) and **delegated agents** (hand over a ticket, review the pull request). Both keep a human in the review loop — the moment trust breaks, productivity collapses ([Ch 18b §18.13](#content/18b_agents_in_production)).
+**Example —** the IT-help team wants to automate laptop refunds: a 40-minute workflow across three legacy portals. At a best long-workflow completion rate of 44%, more than half would need a person, so keep it manual. Automate the short warranty lookup in one portal instead, with a confirmation before anything is submitted: a 25-step portal task costs about USD 0.35 ([Ch 18 §7.2](#content/18_ai_agents)).
 
-</details>
+> **Gotchas**
+> - Quoting a partial score as a completion rate: the best run's 77.7% partial score is a 44.3% completion rate.
+> - Comparing task releases: Claude Opus 5 at max completed 31.4% on OSWorld 2.0's August release and 44.3% on release 2.1.
+> - Trusting self-reports: 93.5% is self-reported; the top verified entry is 90.2%.
+> - Extrapolating: Claude Opus 5.5, GPT-6.2 and Gemini 4 have no official OSWorld 2.0 run yet.
+> - A browser agent in your everyday profile can reach every account you are signed in to ([Ch 18b §1.2](#content/18b_agents_in_production)).
 
-### Hello world — letting Claude Code edit your repo
-
-<details>
-<summary><strong>Read as text</strong> — install Claude Code and hand it a task</summary>
-
-```bash
-# Install (native installer, Nov 2026). Windows PowerShell: irm https://claude.ai/install.ps1 | iex
-curl -fsSL https://claude.ai/install.sh | bash
-
-# In your repo
-claude
-
-# Then ask:
-> Add tests for src/auth/login.ts and run them
-# Claude reads the file, writes tests, runs `npm test`, fixes failures, shows the diff.
-```
-
-</details>
-
-### Interview angle
+> **30-second answer:** "Computer-use agents beat people on short desktop tasks, about 90% on OSWorld-Verified against 72% for humans. On long workflows the best official OSWorld 2.0 run completes 44%. I use it for short, supervised, sandboxed tasks, call an API when one exists, and ask which OSWorld and which metric."
 
 <details>
-<summary><strong>Read as text</strong> — why scores rose, and why to be careful with them</summary>
+<summary><strong>Go deeper</strong> — the three OSWorlds in numbers · where the numbers come from</summary>
 
-Expect *"How would you build a coding agent?"* or *"Why did coding scores jump so fast — and can you trust them?"*. A strong answer has two halves.
-
-**Why scores rose:** (1) better base models, (2) test-time compute for planning across files, (3) better harnesses — file tools, test runners, diff review, memory across long sessions, (4) reinforcement learning on agentic traces.
-
-**Why to be careful:** (5) contamination and broken tests (Verified retired, Pro contested), and (6) harness effects. A clean, verified example of (6): on ARC-AGI-3 the ARC Prize team ran GPT-6 Astra at the same "high" effort in two harnesses and got **54.8%** with their Standard harness and **99.9%** with a Provider Adapter that keeps the model's reasoning state between steps. Same model, nearly double the score — agent quality is model *plus* harness.
-
-</details>
-
----
-
-## 20.5 Multimodal Generation — Images, Video, Voice
-
-![Infographic of image, video and voice generation as of Nov 2026: three columns of products (gpt-image-2, Nano Banana, FLUX.2; Gemini Omni Flash 3-10 s clips at up to 4K and 24 fps, Veo 3.1 with audio, Sora discontinued; Realtime API, Gemini 3.8 Live, ElevenLabs), the voice shift from a 2.8-5.4 s chained pipeline to one end-to-end model at about 320 ms, a pick-by-need table and common mix-ups](diagrams/land20_info_multimodal_generation_ai.png)
-
-<details>
-<summary><strong>Read as text</strong> — makers vs readers, and the key numbers</summary>
-
-**Simple explanation.** Generation models turn a description into a picture, a video clip or a voice. They are separate products from the chat models that *read* images and video ([Ch 17 §4.9](#content/17_llm)) — a model that understands a video is not the one that makes it. The lesson of 2026: these products are **young and short-lived**, so build behind an abstraction you can re-point.
-
-> **Key numbers:** today's video models make clips of seconds, not minutes (Google's Gemini Omni Flash: 3–10 s, up to 4K, 24 frames per second), and end-to-end voice models answer in a few hundred milliseconds (GPT-4o averaged about 320 ms in 2024) instead of the 2.8–5.4 s average of ChatGPT's earlier speech-to-text → LLM → text-to-speech chain.
-
-</details>
-
-### Snapshot — generation products (verified 5 Nov 2026)
-
-<details>
-<summary><strong>Read as text</strong> — image, video and voice products as of Nov 2026, and the production rule</summary>
-
-| Modality | Product (maker) | Status, Nov 2026 |
-|---|---|---|
-| Image | **gpt-image-2** (OpenAI) | Released Apr 21, 2026 (snapshot `gpt-image-2-2026-04-21`); generation and editing in the API |
-| Image | **Nano Banana Pro / Nano Banana 2 / 2.1** (Google's Gemini image models) | Generation and multi-turn editing in the Gemini API |
-| Image | **FLUX.2** (Black Forest Labs) | Open weights: FLUX.2 [dev] 32B (Nov 2025, non-commercial licence) and small, fast [klein] models (the 4B ones are Apache 2.0) |
-| Image | Midjourney · Stable Diffusion 3.5 | Aesthetic-first product · open-weight workhorse — check current versions |
-| Video | **Gemini Omni Flash** (Google, `gemini-omni-1.1-flash`) | Text, image or video in → a 3–10 s video; conversational editing; stable since Aug 2026 |
-| Video | **Veo 3.1** (Google) | Native audio; generally available on Gemini Enterprise Agent Platform; its Gemini API preview shut down Oct 22, 2026 |
-| Video | **Sora** (OpenAI) | **Discontinued** — the app on Apr 26, 2026 and the API on Sep 24, 2026, about a year after Sora 2 launched |
-| Video | Kling (Kuaishou) · Runway · Seedance (ByteDance) | Strong competitors — check current versions |
-| Voice | **OpenAI Realtime API / GPT-Live-1** | Speech-to-speech; GPT-Live-1 voice sessions billed per second |
-| Voice | **Gemini 3.8 Live** (Google) | Default Live API model for low-latency voice agents |
-| Voice | **ElevenLabs** | Production voice agents and text-to-speech |
-
-**Production rule of thumb**: hosted APIs for quality and safety filters; open weights (FLUX.2, Stable Diffusion) when you need self-hosting or customisation (LoRA, ControlNet).
-
-</details>
-
-### Voice — the architecture shift
-
-<details>
-<summary><strong>Read as text</strong> — chained pipeline vs one end-to-end model, and the vendor-risk answer</summary>
-
-The shift: early voice assistants chained `speech-to-text → LLM → text-to-speech` — high latency, and the tone of voice was lost at the text step. Current voice models are **one model end-to-end**: they hear tone, can be interrupted naturally, and reply in a few hundred milliseconds. That is what makes phone-based AI agents usable.
-
-**Interview angle:** "Our product depends on a video model — what's your risk plan?" Name the Sora shutdown, then answer: an internal interface over two vendors, stored prompts and seeds so you can regenerate, and an eval set to re-qualify a replacement model in days.
-
-</details>
-
----
-
-## 20.6 Computer-Use Agents
-
-> **Computer-use agent**: an AI that drives a real computer — looking at the screen, moving a mouse, typing, clicking — to complete tasks intended for humans (filling forms, navigating browsers, operating apps).
-
-![Infographic of computer-use agents: the screenshot, decide, click or type, new screenshot loop; task success = p_step to the power of steps with bars for 1, 10 and 30 steps (99, 90 and 74 percent); OSWorld scores from about 12 percent in 2024 to 86.1 percent on OSWorld-Verified and 20.6 percent completion on OSWorld 2.0; and worked costs of 0.631 USD for 30 steps and 18.546 USD for 300 steps (0.188 and 2.443 USD with caching)](diagrams/land20_info_computer_use_ai.png)
-
-<details>
-<summary><strong>Read as text</strong> — the screenshot intern, and why long tasks fail</summary>
-
-**Simple explanation.** Picture an intern who can only see your screen through photos and can only act by telling you "click here, type this". Every step is: take a screenshot, think, do one action, take a new screenshot. That makes it universal — it works on any app, even ones with no API — and also slow and fragile. *How* the loop works (screenshots, coordinates, the tool's request and response shape) is taught in [Ch 18 §18.6](#content/18_ai_agents); this section covers the products, the scores and where it fits.
-
-> **Maths in one line:** `task success ≈ p_step ^ steps` — at 99% per step, a 30-step task still fails about one time in four (0.99^30 ≈ 0.74), which is why long desktop workflows are so much harder than short ones.
-
-</details>
-
-### How far the scores moved — and which OSWorld a number comes from
-
-<details>
-<summary><strong>Read as text</strong> — three OSWorld versions, their baselines and how to read a score</summary>
-
-OSWorld is the standard test: real desktop apps in a virtual machine, with a script that checks whether the task was really done. There are now three versions, and a score means little until you know which one.
-
-| Version | What it contains | Human baseline | Scores |
+| Version | Tasks | Human baseline | Best result, checked 3 December 2026 |
 |---|---|---|---|
-| **OSWorld** (Apr 2024) | 369 tasks across Ubuntu, Windows and macOS apps | about 72% | Best model at launch: about 12% |
-| **OSWorld-Verified** (Jul 2025) | The same suite with broken tasks repaired | about 72% (from the original paper) | Best reported, Nov 2026: 86.1% (Qwen3.8 Max); most top rows are vendor self-reports |
-| **OSWorld 2.0** (Jun 2026) | 108 long-horizon workflows; humans need a median of about 1.6 hours each; an agent makes about 318 tool calls per task, against about 30 in the original | — | In the paper, the best agent (Claude Opus 4.8) **completed 20.6%** of tasks, with a **54.8% partial score**, at 500 steps |
+| OSWorld (April 2024) | 369 desktop tasks across Ubuntu, Windows and macOS apps | 72.4% | 12.2% at launch |
+| OSWorld-Verified (July 2025) | the same tasks with broken ones repaired | about 72% | 90.2% verified (an agent framework, July 2026); 86.0% for a plain model (Claude Fable 5, August 2026); 93.5% self-reported (an agent framework on Claude Opus 5) |
+| OSWorld 2.0 (June 2026) | 108 long workflows; about 318 tool calls each, against about 30 in the original | — | paper: 20.6% completed, 54.8% partial (Claude Opus 4.8, 500 steps). Leaderboard, release 2.1: 44.3% completed, 77.7% partial (Claude Opus 5, max effort, official); 44.4% self-reported by NVIDIA's open computer agent on Claude Opus 5.5 |
 
-Reading it: on short tasks (OSWorld-Verified) agents now beat the ~72% human baseline, so that benchmark is close to saturated. On whole professional workflows (OSWorld 2.0) they still fail about four times out of five — the paper says they lose track of constraints, miss information that arrives mid-task and skip verification. Watch the metric too: vendors often quote the *partial* score (GPT-6 Astra: 72.6% partial on a later OSWorld 2.0 task set), which is not comparable with a *completion* rate.
+- **Effort matters here too:** on OSWorld 2.0 release 2.1, Claude Opus 5 completed 33.0% at medium effort and 44.3% at max.
+- **Safety tools from vendors:** Gemini's Computer Use tool can scan screenshots for hidden instructions on request; Claude in Chrome checks each action with a classifier. Both are extra layers, not guarantees ([Ch 18 §7.2](#content/18_ai_agents)).
+- **Cost and speed per step**, and how to cut them: [Ch 18 §7.2](#content/18_ai_agents).
+
+**Sources:** OSWorld and OSWorld-Verified results sheets (os-world.github.io); the OSWorld 2.0 site, paper and official results file (updated 1 December 2026); Anthropic, OpenAI and Google computer-use docs; Anthropic's Claude in Chrome announcement (26 Aug 2026); Google's Project Mariner notice; OpenAI's ChatGPT Work announcement (9 Jul 2026); grok.com news (30 Nov 2026). All checked 3 December 2026.
 
 </details>
 
-### Snapshot — computer-use products (verified 5 Nov 2026)
+### Check yourself
 
 <details>
-<summary><strong>Read as text</strong> — four form factors and who controls the machine</summary>
+<summary><strong>Q1 · A vendor's slide says its agent "solves 82% of SWE-bench Verified". What do you say?</strong></summary>
 
-| Form factor | Examples | Who controls the machine |
+That benchmark is retired: OpenAI stopped reporting it in February 2026 because many tests are flawed and models have seen the fixes. Ask for a current, independently run score with its harness, effort and date (Terminal-Bench 4.1, say), and run the agent on your own tickets.
+
+</details>
+
+<details>
+<summary><strong>Q2 · Claude Opus 5.5 scores 65.8% ± 3.1 and Claude Sonnet 5.5 63.9% ± 3.0 on Terminal-Bench 4.1. Which is better for your team?</strong></summary>
+
+The intervals overlap, so the leaderboard can't tell. Sonnet is half the price per token, but its leaderboard run used 19.4B tokens to Opus's 8.0B and cost more (USD 7.3k against 4.7k). Compare cost per merged change on your own tickets.
+
+</details>
+
+<details>
+<summary><strong>Q3 · A start-up claims "77% on OSWorld 2.0". Which four questions do you ask?</strong></summary>
+
+Completion rate or partial score? Which task release? How many steps? Official run or self-reported? A 77% partial score matches the best official run, whose completion rate is 44%.
+
+</details>
+
+<details>
+<summary><strong>Q4 · Why can Copilot Fusion score above every single model on Terminal-Bench?</strong></summary>
+
+It is a system, not a model: it routes each step to a suitable model and can have one model draft while others critique, like the cascades in [Ch 17b §1.3](#content/17b_llm_applications). Its score belongs to the router, its models and its harness together.
+
+</details>
+
+## 5 · Multimodal and On-Device AI
+
+Models now make pictures, video and speech, and small ones run on phones and laptops with no network. Both markets change every few months, so learn the shapes, date every name and build behind your own interface.
+
+### 5.1 What can image, video and voice models do now?
+
+**In short:** **Generation models** turn a description into an image, a short video clip with sound, or live speech. They are separate products from the chat models that *read* images and video ([Ch 17 §7.7](#content/17_llm)), and they get renamed, repriced or shut down within a year, so put them behind an interface you can re-point.
+
+```mermaid
+flowchart TD
+  A[Speech in] --> B[Speech to text] --> C[LLM] --> D[Text to speech] --> E[Reply]
+  F[Speech in] --> G[One voice model] --> H[Reply]
+```
+
+*Top: the old chain of three models took 2.8–5.4 s on average in ChatGPT's first voice mode and lost the tone of voice. Bottom: one end-to-end model hears tone, can be interrupted and answers in a few hundred milliseconds (GPT-4o averaged 320 ms in 2024).*
+
+- **Read vs make:** a multimodal chat model such as Gemini 4 *understands* a screenshot or a video; a generator such as Veo *makes* one. Different products, prices and failure modes.
+- **Images:** text to picture, plus editing by instruction that changes one part and keeps the rest (the same character, product or logo across edits). Open weights (FLUX.2) when you must self-host or fine-tune with LoRA.
+- **Video:** clips of seconds, not minutes, now with native sound; longer scenes are built by extending a clip. Conversational editing ("make it dusk") is the 2026 feature.
+- **Voice:** a **full-duplex** model listens and speaks at the same time, so users can interrupt and it can say "mhm". The new pattern is a fast voice front end that hands hard questions to a reasoning model in the background (GPT-Live-1 works this way).
+- **Why it matters:** latency decides whether a voice agent feels human; vendor churn decides whether your feature survives. OpenAI's Sora API shut on 24 September 2026, about a year after Sora 2 launched.
+- **Rule of thumb:** a hosted API for quality and safety filters, open weights for control, and always your own interface over two vendors, with prompts and seeds stored so you can regenerate.
+
+**Example —** the IT-help assistant adds a phone line. Voice is billed per minute, chat per token, so cap call length, not just tokens:
+
+| Channel | Volume per day | Unit price (December 2026) | Cost per day |
+|---|---|---|---|
+| Chat (text) | 2,000 questions | USD 0.017 a question ([Ch 17b §1.2](#content/17b_llm_applications)) | USD 34 |
+| Phone, voice layer only | 200 calls × 4 min = 800 min | USD 0.05 a minute (GPT-Live-1) | USD 40, plus the reasoning model's tokens |
+
+**Snapshot — generation products, as of December 2026** (checked 4 December 2026):
+
+| Modality | Products | Notes |
 |---|---|---|
-| **API tool** — your code runs the loop | Anthropic's computer-use tool; OpenAI's computer-use tool (Responses API); Google's Gemini computer-use model | You: your sandboxed VM, your logs, your network rules |
-| **Agent inside an assistant app** | ChatGPT agent; Gemini Agent (it absorbed Project Mariner, which Google shut down on May 4, 2026) | The vendor's cloud browser or VM |
-| **Agent inside your own browser** | Claude for Chrome; Chrome's auto-browse (Gemini) | Your logged-in sessions — the highest prompt-injection risk ([Ch 18b §18.14](#content/18b_agents_in_production)) |
-| **Specialised open models** | H Company's Holo3 and Tencent's UI-Mate (both on the OSWorld-Verified leaderboard) | Self-hosted |
+| Image | GPT-Image-2.6 Flare and Sunburst (OpenAI, 4 November 2026); Nano Banana 2.1 (`gemini-nano-banana-2.1`, Google); FLUX.2 (Black Forest Labs) | FLUX.2 [dev] is 32B, non-commercial licence; the 4B [klein] models are Apache 2.0 |
+| Video | Gemini Omni 1.2 Flash (`gemini-omni-1.2-flash`); Veo 3.1 (Google) | Omni: up to 15 s with audio, conversational editing; 1.1 requests route to 1.2 from 3 December 2026. Veo 3.1: 4–8 s clips at up to 4K, generally available on Gemini Enterprise Agent Platform; its Gemini API preview shut on 22 October 2026 |
+| Video, closed | Sora (OpenAI) | Discontinued: the app on 26 April 2026, the API on 24 September 2026 |
+| Voice | GPT-Live-1 (OpenAI API since 10 September 2026); Gemini 4 Live (`gemini-4-live`); ElevenLabs | GPT-Live-1: full duplex, USD 0.05 a minute for the voice layer. Gemini 4 Live: 70 languages, barge-in, tool use |
 
-</details>
+> **Gotchas**
+> - Quoting a generation product without a date: Sora, Veo 3.1's API preview and Omni 1.1 all changed in 2026 alone.
+> - Confusing a generator with a reader: Veo makes video; Gemini 4 reads it. Different system designs.
+> - Chaining speech-to-text, an LLM and text-to-speech for a live agent: seconds of lag, and the tone of voice is lost at the text step.
+> - Pricing only the voice layer: the reasoning model behind it bills tokens too.
+> - Shipping generated media unlabelled: EU deepfake labelling and machine-readable marking apply (§7.1).
 
-### Where computer-use fits — and where it doesn't
+> **30-second answer:** "Generation models make images, short video clips with sound, and live speech; they are separate from the models that read media. Voice moved from a three-model chain taking seconds to one full-duplex model answering in a few hundred milliseconds. These products churn — Sora's API shut in 2026 — so I wrap them behind my own interface over two vendors."
 
 <details>
-<summary><strong>Read as text</strong> — right fit vs wrong fit, and why cost grows faster than steps</summary>
+<summary><strong>Go deeper</strong> — the vendor-risk plan · provenance · media tokens</summary>
 
-| Right fit | Wrong fit |
+**"Our product depends on a video model. What is your risk plan?"** Name the Sora shutdown, then four moves:
+
+| Move | Why |
 |---|---|
-| Legacy software with no API | High-QPS production traffic |
-| One-off automation across many apps | Latency-sensitive UX (seconds per click) |
-| QA-automating a flaky internal tool | Anything with a public API (use the API) |
-| Internal back-office data entry | Anything where mis-clicks have high blast radius |
+| Your own interface over two vendors | switching becomes a config change, not a rewrite |
+| Store prompts, seeds and reference images | you can regenerate assets on the new model |
+| An eval set of 50–100 prompts with pass criteria | re-qualify a replacement in days, not weeks |
+| Watch deprecation pages and set alerts | Google gave four weeks for Omni 1.1 → 1.2; OpenAI gave six months for Sora's API |
 
-**Cost & speed.** Each step sends a fresh screenshot plus the growing history to the model, so cost grows faster than the number of steps. The program below prices a short 30-step task and an OSWorld 2.0-length task (about 300 steps) on a mid-tier model, with and without prompt caching, and compares them with one ordinary API call.
+**Provenance.** Vendors now watermark what they generate: since 31 July 2026 OpenAI adds SynthID watermarks to supported GPT-Live audio and offers an API to check them. China has required visible and metadata labels on AI-generated content since 1 September 2025 (§7.2).
 
-</details>
-
-```python
-# Cost and time of a computer-use task vs one API call (token sizes are illustrative assumptions)
-P_IN, P_OUT, P_CACHE = 2.00, 10.00, 0.10   # USD per 1M tokens: mid-tier list price; cache read = 5% of input
-SYSTEM, SHOT, ACTION, OUT = 3_000, 1_500, 150, 200   # tokens: tools+rules, one screenshot, one past action, reply
-KEEP_SHOTS, SEC_PER_STEP = 3, 3.0                     # keep the last 3 screenshots; ~3 s per step
-
-def task(steps, cached):
-    cost = 0.0
-    for t in range(1, steps + 1):
-        prompt = SYSTEM + min(t, KEEP_SHOTS) * SHOT + (t - 1) * ACTION
-        new = SHOT + ACTION if cached and t > 1 else prompt     # idealised: all but the newest part is a cache hit
-        cost += (new * P_IN + (prompt - new) * P_CACHE + OUT * P_OUT) / 1e6
-    return cost, steps * SEC_PER_STEP / 60
-
-api_call = (1_000 * P_IN + 200 * P_OUT) / 1e6
-print(f"one API call         : {api_call:.4f} USD, under a second")
-for steps in (30, 300):          # a short desktop task vs an OSWorld 2.0-style workflow (~300 tool calls)
-    for cached in (False, True):
-        cost, minutes = task(steps, cached)
-        label = "with cache" if cached else "no cache"
-        print(f"{steps:3d} steps, {label:10s}: {cost:7.3f} USD, {minutes:4.1f} min, {cost / api_call:6.0f}x one API call")
-
-per_day = task(30, True)[0] * 10 * 86_400        # 10 tasks per second, all day
-print(f"30-step tasks at 10 per second: {per_day:,.0f} USD per day")
-assert task(300, True)[0] < task(300, False)[0] / 5   # caching cuts the long task by more than 5x
-```
-
-**Output:**
-
-```
-one API call         : 0.0040 USD, under a second
- 30 steps, no cache  :   0.631 USD,  1.5 min,    158x one API call
- 30 steps, with cache:   0.188 USD,  1.5 min,     47x one API call
-300 steps, no cache  :  18.546 USD, 15.0 min,   4636x one API call
-300 steps, with cache:   2.443 USD, 15.0 min,    611x one API call
-30-step tasks at 10 per second: 162,467 USD per day
-```
-
-<details>
-<summary><strong>Read as text</strong> — continued: what the costs mean</summary>
-
-Reading it: a short task costs tens of cents and a minute or two — fine for a workflow a person runs ten times a day, ruinous at ten times a second. Prompt caching ([Ch 17c](#content/17c_llm_systems)) cuts the long task about 8×, because almost all of each prompt repeats the previous one. If the app has an API, one API call is hundreds of times cheaper and far more reliable.
+**Media tokens.** When a model *reads* media, every frame costs tokens: the Gemini API counts 263 tokens per second of video, so an hour of video nearly fills a 1M-token window ([Ch 17 §7.7](#content/17_llm)). Sample fewer frames and crop before you send.
 
 </details>
 
----
+### 5.2 What runs on devices, and when is edge better?
 
-## 20.7 On-Device AI & Quantization
+**In short:** Phones and laptops now run language models of about 2–4 billion active parameters on their AI chip, with no network. Run on the device for privacy, real-time response, offline use and zero cost per call; send the hard cases to a cloud model.
 
-> **On-device AI**: running ML models locally on phones, laptops, or edge devices instead of in the cloud — trading model size for privacy, latency, cost, and offline availability.
+```mermaid
+flowchart TD
+  R[Request] --> D[On-device model]
+  D --> Q{Confident?}
+  Q -- yes --> A[Answer on device]
+  Q -- no --> C[Cloud model]
+  C --> B[Answer]
+```
 
-![Infographic of on-device AI: memory = params x bits / 8 with shrinking bars for a 7B model (FP32 28 GB, FP16 14 GB, INT8 7 GB, INT4 3.5 GB fits on a phone), a local-first cascade that escalates unsure requests to a cloud model, a Nov 2026 table of what ships (Gemini Nano via AICore, Apple AFM 3 Core with Private Cloud Compute, Phi Silica on Copilot+ PCs, Gemma 4 and Llama 3.2), and when device or cloud wins](diagrams/land20_info_on_device_ai.png)
+*Local-first: most requests never leave the device, and only the hard tail pays for a cloud model. Apple (device, then Private Cloud Compute) and Android (Gemini Nano, then cloud Gemini) both work this way.*
 
-<details>
-<summary><strong>Read as text</strong> — fitting a model on a phone, and the memory formula</summary>
+- **What makes it fit:** fewer bits per weight and models built small. Weight memory = parameters × bits ÷ 8, so a 3B model at 4 bits needs about 1.5 GB. How quantisation works and what it costs in quality: [Ch 17c §4.1](#content/17c_llm_systems).
+- **The NPU** (neural processing unit, the phone's or laptop's AI chip) runs the model at low power; on the CPU the same model is slower and drains the battery.
+- **Small language models (SLMs, about 1–8B):** narrow but cheap. On a well-scoped job (classify, extract, route, summarise a known format) a fine-tuned 3B model often matches a frontier model.
+- **Sparse on the device:** Apple's AFM 3 Core Advanced keeps its 20B parameters in flash storage and loads only the 1–4B a request needs into memory. What counts is what must sit in memory, not the total.
+- **Edge wins:** private data (health, finance, messages), real-time features (autocomplete, dictation), offline use, billions of calls.
+- **Cloud wins:** frontier reasoning, long context, live data, media generation.
+- **Why it matters:** an on-device answer costs you nothing per call and never leaves the phone, a privacy argument and a cost argument at once.
+- **Rule of thumb:** go local-first when the task is narrow and private, and measure the 4-bit quality drop on your own eval before you ship.
 
-**Simple explanation.** A phone has a few gigabytes of memory to spare and a battery to protect, so it cannot hold a frontier model. Two moves make a useful model fit: store each weight in fewer bits (**quantization**), and start from a model that is small to begin with (**small language models**, below). The NPU — the phone's or laptop's AI accelerator — then runs it without the network.
+**Example —** which models fit a phone with about 4 GB of memory to spare? Weights only, at 4 bits:
 
-> **Maths in one line:** `weight memory = parameters × bits per weight ÷ 8` — a 7B model needs 7 × 32 ÷ 8 = 28 GB in FP32 but 7 × 4 ÷ 8 = 3.5 GB in INT4, an 8× saving that moves it from a server to a phone.
+| Model | Held in memory | Weights | Fits? |
+|---|---|---|---|
+| AFM 3 Core (Apple) | 3B, dense | ≈ 1.5 GB | yes |
+| Gemma 4 E2B (Google, open) | small "effective 2B" model, 2- and 4-bit weights | under 1.5 GB in LiteRT-LM | yes |
+| A 7B dense model | 7B | 3.5 GB | barely: no room left for the KV cache or other apps |
+| AFM 3 Core Advanced (Apple) | 1–4B active of 20B; the rest stays in flash | small slice in memory | yes, on Apple's newest chips |
+| Gemma 4 31B | 31B, dense | 15.5 GB | no: a laptop or workstation |
 
-</details>
+**Snapshot — what ships on devices, as of December 2026:**
 
-### Snapshot — what ships on devices (verified 5 Nov 2026)
-
-<details>
-<summary><strong>Read as text</strong> — Gemini Nano, Apple AFM 3, Phi Silica and open weights</summary>
-
-| Platform | On-device model | Notes |
+| Platform | On-device model | How apps reach it |
 |---|---|---|
-| **Android** (Pixel and other flagships) | **Gemini Nano**, run by the AICore system service | Apps use it through the ML Kit GenAI APIs; **Gemini Nano 4** was in developer preview at Google I/O (May 2026), for flagship phones later in 2026 |
-| **Apple** (iOS, macOS) | **Apple Foundation Models, 3rd generation** (Jun 2026): AFM 3 Core (~3B dense) and AFM 3 Core Advanced (natively multimodal) | Built in collaboration with Google; apps call it through the Foundation Models framework, and larger requests go to Apple's Private Cloud Compute |
-| **Windows** (Copilot+ PCs) | **Phi Silica**, a small Phi model tuned for the NPU | Exposed to apps through Windows APIs |
-| **Open weights** | Gemma 4 E2B / E4B, small Qwen 3.5 sizes, Llama 3.2 1B / 3B | Run them with llama.cpp (GGUF), MLX on Apple silicon, or LiteRT-LM on Android |
+| Android | Gemini Nano, run by the AICore system service; Nano 4 is built on Gemma 4, and Pixel 11's Tensor G6 runs the latest Nano | ML Kit GenAI APIs (Prompt API) |
+| Apple | Apple Foundation Models, 3rd generation (June 2026, built with Google): AFM 3 Core and AFM 3 Core Advanced (natively multimodal) | Foundation Models framework; bigger requests go to Private Cloud Compute (a 32K-token server model with reasoning) |
+| Windows | Phi Silica on Copilot+ PC NPUs (a GPU version downloads on demand) | Windows AI APIs; LoRA adapters; speculative decoding on the NPU |
+| Open weights | Gemma 4 E2B and E4B (text, image and audio in), Llama 3.2 1B and 3B | llama.cpp (GGUF), MLX on Apple silicon, LiteRT-LM on Android, web and small boards |
 
-</details>
+> **Gotchas**
+> - A phone's "8 GB" is not 8 GB for your model: the OS, other apps and the KV cache share it.
+> - 4-bit loss depends on the task: long reasoning and maths degrade first.
+> - Quoting a sparse model's total parameters as its memory need, or its active parameters as its storage need.
+> - Not every phone has a capable NPU: plan a cloud fallback or a feature flag for older devices.
+> - "On-device" isn't private if you log the prompts to your own server.
 
-### Quantization — the enabler
-
-<details>
-<summary><strong>Read as text</strong> — bits per weight, memory for a 7B model and the 4-bit methods</summary>
-
-> **Quantization**: reducing the numerical precision of weights (32-bit floats → 4-bit ints) to shrink memory and speed up inference, with minimal accuracy loss.
-
-```
-   Memory for a 7B-parameter model (weights only):
-
-   FP32 (full)    32 bits/weight   ──>   28 GB
-   FP16 / BF16    16 bits/weight   ──>   14 GB
-   INT8            8 bits/weight   ──>    7 GB
-   INT4            4 bits/weight   ──>    3.5 GB   ← fits on a phone
-```
-
-Well-calibrated 4-bit methods (**GPTQ**, **AWQ**, and the **GGUF** formats of llama.cpp) usually cost only a small accuracy drop on standard benchmarks, but the loss varies by model and task — long reasoning and maths suffer first — so measure it on your own eval. How weight-only and weight-and-activation quantization work, and which serving phase each one speeds up, is in [Ch 17c §3.1](#content/17c_llm_systems). Tools: `bitsandbytes` (load 4-bit for QLoRA fine-tuning), llama.cpp + GGUF (CPU and edge), Apple's **MLX** (Apple silicon), LiteRT-LM (Android).
-
-</details>
-
-### Hello world — load a 4-bit quantized model
+> **30-second answer:** "Phones and laptops run 2–4B-class models — Gemini Nano, Apple's AFM 3 Core, Phi Silica — at 4 bits on the NPU. I go local-first for private, real-time or offline tasks and narrow jobs where a small fine-tuned model is enough, escalate the hard tail to the cloud, and measure the quantisation loss on my own eval."
 
 <details>
-<summary><strong>Read as text</strong> — loading a model in 4-bit with bitsandbytes</summary>
+<summary><strong>Go deeper</strong> — edge or cloud, side by side · the SLM argument</summary>
 
-```python
-# Runs locally: pip install transformers accelerate bitsandbytes; needs an NVIDIA GPU
-from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
-
-MODEL_ID = "Qwen/Qwen3-8B"   # any causal LM on the Hugging Face Hub works the same way
-bnb = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype="bfloat16")
-
-tok = AutoTokenizer.from_pretrained(MODEL_ID)
-model = AutoModelForCausalLM.from_pretrained(MODEL_ID, quantization_config=bnb, device_map="auto")
-print(f"weights in memory: {model.get_memory_footprint() / 1e9:.1f} GB")   # roughly a quarter to a third of BF16
-
-inputs = tok("The capital of France is", return_tensors="pt").to(model.device)
-print(tok.decode(model.generate(**inputs, max_new_tokens=20)[0], skip_special_tokens=True))
-```
-
-</details>
-
-### Edge vs cloud decision
-
-<details>
-<summary><strong>Read as text</strong> — when the device wins and when the cloud does</summary>
-
-| Pick on-device | Pick cloud |
-|---|---|
-| Privacy-critical (health, finance, personal context) | Need the largest model / latest frontier |
-| Latency-critical (autocomplete, real-time UX) | Multi-step reasoning beyond on-device capacity |
-| Billions of queries (zero marginal cost) | Live external data lookups |
-| Offline / spotty connectivity | Computer-use, video gen, multimodal beyond text+image |
-
-</details>
-
----
-
-### Small language models (SLMs) — the other half of on-device ★★
-
-<details>
-<summary><strong>Read as text</strong> — start small, and the local-first cascade</summary>
-
-Quantization shrinks a big model. The complementary move is to **start smaller**: a 1–8B model purpose-built for a narrow job.
-
-| | Frontier model | SLM (1–8B) |
+| | Frontier model in the cloud | SLM on the device (1–8B) |
 |---|---|---|
-| Where it runs | Datacentre GPU | Phone, laptop, edge device, CPU |
-| Cost per call | Cents | Effectively zero after deployment |
-| Latency | Network round trip | Local, no network |
-| Privacy | Data leaves the device | **Data never leaves** |
-| Breadth | General | Narrow — and often *better* on that narrow task after fine-tuning |
+| Where it runs | data-centre GPUs or TPUs | phone, laptop, edge board, CPU |
+| Cost per call | cents | nothing after deployment |
+| Latency | a network round trip | local, no network |
+| Privacy | data leaves the device | data stays on it |
+| Breadth | general | narrow, and often better on that narrow task after fine-tuning |
 
-**The insight interviewers want:** on a well-scoped task — classification, extraction, routing, summarising a known format — a fine-tuned 3B model frequently matches a frontier model at a fraction of the cost and latency, because you are not paying for general capability you never use. This is the same argument as distillation ([Ch 17c §3.4](#content/17c_llm_systems)), applied at model-selection time.
+**Why a small model can match a big one.** On a narrow task you don't pay for general skill you never use. It is the same argument as distillation ([Ch 17c §4.4](#content/17c_llm_systems)), applied when you choose the model. The local-first cascade is usually a bigger cost win than any single serving optimisation: most traffic never reaches your bill.
 
-**The 2026 pattern is a cascade:** a small local model handles the common case and escalates only what it cannot confidently answer to a frontier model. Most traffic never leaves the device; the hard tail gets the expensive model. Apple's split between on-device models and Private Cloud Compute, and Android's "Gemini Nano first, cloud Gemini as fallback" hybrid inference, are this pattern. It is usually a bigger cost win than any single optimisation.
+**Small-board numbers** (Google, April 2026): Gemma 4 E2B on a Raspberry Pi 5's CPU prefills 133 and decodes 7.6 tokens a second; on a Qualcomm Dragonwing IQ8's NPU, 3,700 and 31. The NPU is what makes edge AI usable.
+
+</details>
+
+### Check yourself
+
+<details>
+<summary><strong>Q1 · A product manager wants a live phone agent built as speech-to-text, then your LLM, then text-to-speech. What do you say?</strong></summary>
+
+It works for voicemail-style replies, not live calls: the chain added seconds of lag (2.8–5.4 s on average in ChatGPT's first voice mode) and loses the caller's tone. Use one full-duplex voice model that hears tone and handles interruptions, and let it hand hard questions to a reasoning model in the background. Budget both the per-minute voice layer and the reasoning model's tokens (§5.1).
+
+</details>
+
+<details>
+<summary><strong>Q2 · Your app generates training videos with one vendor's model. The vendor announces a shutdown in six months. What should already be in place?</strong></summary>
+
+Your own interface over two vendors, stored prompts, seeds and reference images, and an eval set of prompts with pass criteria, so you can re-qualify a replacement in days. Sora's API went this way in September 2026, six months after notice (§5.1).
+
+</details>
+
+<details>
+<summary><strong>Q3 · Will a 7B dense model at 4 bits run well on a phone with 4 GB of memory free?</strong></summary>
+
+Barely. The weights alone take 7 × 4 ÷ 8 = 3.5 GB, leaving almost nothing for the KV cache or other apps. Choose a 2–4B model built for devices (Gemini Nano, AFM 3 Core, Gemma 4 E2B), or a sparse design that keeps most weights in flash (§5.2).
+
+</details>
+
+<details>
+<summary><strong>Q4 · When is on-device the right call, and when is it wrong?</strong></summary>
+
+Right for private data, real-time features, offline use and very high volume on narrow tasks, where a small fine-tuned model is enough and each call costs nothing. Wrong for frontier reasoning, long context, live data or media generation. The usual answer is both: local first, cloud for the hard tail (§5.2).
 
 </details>
 
 ---
 
-## 20.8 The Cost Trajectory
+# Part B — Economics, Rules and Google
 
-![Infographic of the AI cost trajectory: a fixed capability got 1,000x cheaper in 3 years (60 to 0.06 USD per 1M tokens, a16z) and about 12.7x cheaper per year (Epoch AI), yet one workload of 1M requests a month costs 400 USD on GPT-6 Luna versus 40,000 USD on GPT-6 Astra, and turning a Claude Sonnet 5.5 chat into a 30-call agent raises the bill from 8,000 to 1,320,000 USD a month (165x)](diagrams/land20_info_cost_trajectory_ai.png)
+What AI costs and how fast that changes, how much a model can read, which scores to trust, the rules you must follow, and the stack Google builds.
+
+## 6 · Cost, Context and Benchmarks
+
+Three numbers move every month: the price of a capability, the size of the context window and the top benchmark scores. Learn which way each one moves and why, and quote any figure with its date.
+
+### 6.1 How fast is AI getting cheaper?
+
+**In short:** The price of a *fixed* level of capability falls about 13× a year. The price of the *best* model barely moves, and each feature now uses far more tokens, so bills often rise while prices fall.
+
+![Four horizontal bars of cost per day for the IT-help assistant at USD 2 in and USD 10 out per million tokens: chat today USD 34; the same assistant as an agent making 8 calls of 12,000 input and 300 output tokens per question, USD 432; the chat a year later, USD 2.68; the agent a year later, USD 34. Notes: a fixed capability gets 47% cheaper every quarter, so 12.7 times cheaper a year (Epoch AI, September 2026), and GPT-3-level text fell from USD 60 to 0.06 per million tokens between 2021 and 2024 (a16z). The agent costs 2,000 × 8 × (12,000 × 2 + 300 × 10) ÷ 1,000,000 = USD 432 a day, 12.7 times the chat: a whole year of price decline spent on one redesign.](diagrams/ls20_s6_cost_paradox.svg)
+
+*A year of price decline turns USD 34 into USD 2.68; one agent redesign turns it into USD 432. Do both and you are back at USD 34.*
+
+- **Fixed capability, falling price:** GPT-3-level quality went from USD 60 to USD 0.06 per million tokens in three years, about 10× a year (a16z, "LLMflation", November 2024).
+- **The 2026 measure:** Epoch AI (22 September 2026) finds the price of reaching a fixed benchmark score falls about 47% a quarter. Four quarters compound: $(1 / 0.53)^4 \approx 12.7$, so about 13× a year.
+- **Fastest at the frontier:** just after a level becomes state of the art its price falls about 75× a year; two years later, about 4.7× a year.
+- **The top price stays high:** frontier tiers still list at USD 4–8 per million input tokens and USD 20–40 output (December 2026, [Ch 17b §12.1](#content/17b_llm_applications)).
+- **Tokens per task grow faster:** thinking tokens billed as output (§2.1), long contexts (§6.2), agents making many calls per task.
+- **Why it matters:** designs too costly in 2023 (agent loops, rerankers, multi-agent review) are routine now, and tomorrow's will be too. But one redesign can spend a year of decline.
+- **Rule of thumb:** design for cheaper tokens, budget for many more of them, and pull the levers you control first: a cheaper tier, caching, batch.
+
+**Example —** the IT-help assistant: 2,000 questions a day, 7,000 tokens in and 300 out per question. On today's list prices:
+
+| Tier, December 2026 (USD per million, in / out) | Input per day | Output per day | Total per day |
+|---|---|---|---|
+| Small: GPT-6 Luna or Claude Haiku 5.5 (0.10 / 0.50) | 14M × 0.10 = 1.40 | 0.6M × 0.50 = 0.30 | USD 1.70 |
+| Mid: GPT-6.2 Sol or Claude Sonnet 5.5 (2 / 10) | 28 | 6 | USD 34 |
+| Frontier: GPT-6.2 Astra or Claude Fable 5.2 (8 / 40) | 112 | 24 | USD 136 |
+
+The frontier tier costs 80× the small one. Rebuild the mid-tier chat as an agent making 8 calls of about 12,000 input and 300 output tokens per question, and the day costs USD 432: 12.7×, exactly one year of decline.
+
+> **Gotchas**
+> - "Prices fall 10× a year, so our bill will too." The price per token for the same quality falls; your tokens per task rise.
+> - The studies track the cheapest model that reaches a score, not your workload, and Epoch warns against reading them as exact. Switching models still costs eval work.
+> - Comparing list prices and ignoring effort: at high effort a reasoning model can emit many times the output tokens.
+> - Waiting for prices to fall instead of using batch (half price), cached input (5–10% of the input price) and a cheaper tier today.
+
+> **30-second answer:** "A fixed capability gets about 13× cheaper a year — Epoch measured 47% a quarter — but frontier models still cost USD 4–8 per million input tokens, and features use far more tokens. Turning IT-help's chat into an 8-call agent costs 12.7× more, a whole year of decline. So I route easy traffic down, cache and batch."
 
 <details>
-<summary><strong>Read as text</strong> — a fixed capability gets cheaper, the best model does not, and the decline formula</summary>
-
-**Simple explanation.** Two prices move in opposite ways. The price of a *fixed* level of capability collapses — what needed the best model three years ago now runs on a cheap tier for a tiny fraction of the cost. The price of the *best* model stays roughly flat (the top tiers in §20.1 still list at 8–10 input / 40–50 output USD per 1M tokens — Claude Fable 5.2's 20% cut in Nov 2026 was a trim, not a collapse), and the number of tokens each feature uses keeps growing. Good system design uses both facts.
-
-> **Maths in one line:** `price after t years = price today × (1 − q)^(4t)` with `q ≈ 0.47` per quarter (Epoch AI, Sep 2026) — about 13× cheaper per year for the same benchmark performance.
-
-</details>
-
-### Snapshot — how fast a fixed capability got cheaper (verified 5 Nov 2026)
-
-<details>
-<summary><strong>Read as text</strong> — three price-decline studies, their caveats and why your bill still grew</summary>
+<summary><strong>Go deeper</strong> — the three studies · the formula</summary>
 
 | Study | What was held fixed | Price drop |
 |---|---|---|
-| a16z, "LLMflation" (Nov 2024) | GPT-3-level quality (MMLU 42): GPT-3 in Nov 2021 vs Llama 3.2 3B in Nov 2024 | 60 → 0.06 USD per 1M tokens: about 1,000× in 3 years, ≈ 10× per year |
-| a16z, same post | GPT-4-level quality (MMLU 83), Mar 2023 → Nov 2024 | about 62× |
-| Epoch AI, "The plunging price of thought" (Sep 2026) | Fixed scores on five maths, science and game benchmarks, 2023–2026 | about 47% per quarter ≈ 13× per year (slower on game puzzles, faster on maths) |
+| a16z, "LLMflation" (November 2024) | GPT-3-level quality (MMLU 42): GPT-3 in November 2021 vs Llama 3.2 3B in November 2024 | USD 60 → 0.06 per million tokens: about 1,000× in 3 years |
+| a16z, same post | GPT-4-level quality (MMLU 83), March 2023 → November 2024 | about 62× |
+| Epoch AI, "The plunging price of thought" (22 September 2026) | fixed scores on five maths, science and game benchmarks, 2023–2026 | about 47% a quarter ≈ 13× a year; slower on game puzzles (7–10× a year), faster on maths (16–19× a year) |
 
-These measure the cheapest model that reaches a score, not what customers pay for real work — users do not always switch to the cheapest adequate model, and a benchmark score is an imperfect stand-in for useful work. Epoch itself says the numbers should not be read as exact.
+**The formula.** Price after t years = price today × 0.53^(4t). After three years that is about 1 ÷ 2,000 of today's price, against a16z's 1,000× in three years. Treat both as trends, not forecasts for your workload.
 
-**Why it matters for system design.** Architectures that were uneconomic in 2022 (agentic loops calling the LLM 30 times for one task, RAG with reranker + hybrid search, multi-agent debates) are routine in 2026. Tomorrow's affordable architecture is in the same direction.
-
-**Why your bill still went up.** Per-token prices for a given capability fell, but tokens per task grew faster — long context, reasoning models billing thinking tokens as output (§20.2), agents making tens of calls per task. The program shows both effects: the compounding decline, then one fixed workload priced on today's tiers, then the same users served by an agent.
+**Why the bill still grows.** Reasoning models bill thinking as output ([Ch 17b §2.3](#content/17b_llm_applications)), and agents re-send a growing context on every call. The agent cost formula lives in [Ch 18 §6.1](#content/18_ai_agents); the cost levers in [Ch 17b §1.2](#content/17b_llm_applications) and [§3.2](#content/17b_llm_applications).
 
 </details>
 
-```python
-# Price of a FIXED capability falls fast; your bill depends on how many tokens you use
-quarterly_drop = 0.47                          # Epoch AI (Sep 2026): ~47% cheaper every quarter
-per_year = 1 / (1 - quarterly_drop) ** 4       # four quarters compounded
-print(f"47% per quarter = {per_year:.1f}x cheaper per year, {per_year ** 3:,.0f}x over 3 years")
-print(f"a16z 'LLMflation' (2024): 10x per year = {10 ** 3:,}x over 3 years")
-assert 12 < per_year < 14
+### 6.2 How big are context windows now, and does it matter?
 
-# One workload priced on today's tiers (USD per 1M tokens, list prices checked 5 Nov 2026)
-tiers = {"GPT-6 Luna": (0.10, 0.50), "Gemini 3.8 Flash": (0.75, 3.75),
-         "Claude Sonnet 5.5": (2.00, 10.00), "Claude Opus 5.5": (4.00, 20.00), "GPT-6 Astra": (10.00, 50.00)}
-REQUESTS, IN_TOK, OUT_TOK = 1_000_000, 2_000, 400       # per month, per request
+**In short:** Frontier APIs hold about a million tokens, and many charge more past a threshold. A big window lets you send a whole contract or code base once; it doesn't make the model read every page well, and it doesn't replace retrieval for repeated questions ([Ch 17b §3.1](#content/17b_llm_applications)).
 
-def monthly(p_in, p_out, calls_per_request=1, in_tok=IN_TOK):
-    return REQUESTS * calls_per_request * (in_tok * p_in + OUT_TOK * p_out) / 1e6
+- **One budget:** system prompt, history, documents, tool results and the answer all share the window ([Ch 17 §4.5](#content/17_llm)).
+- **About 1M is standard:** OpenAI's GPT-6.2 (1.05M), every current Claude model (1M), Gemini 4 (1M) and DeepSeek V4 (1M). Grok 4.7 has 256K standard and 500K long.
+- **Thresholds change the price:** OpenAI doubles the input rate above 272K tokens and the Grok API from 200K; Claude Haiku 5.5 rises above 100K; Claude Sonnet, Opus and Fable and Gemini 4 stay flat.
+- **Window is not max input:** GPT-6.2 Astra's 1.05M includes room for 128K of output, so input stops at 922K.
+- **Advertised is not effective:** Llama 4 Scout advertises 10M but was trained at 256K. Facts in the middle of a long prompt, and questions that link several facts, degrade well before the limit ([Ch 17 §7.5](#content/17_llm)).
+- **Long output too:** Gemini 4 can write up to 1M tokens in one reply; Claude and GPT-6.2 cap a reply at 128K.
+- **Why it matters:** the window decides what you *can* send; price, latency and recall decide what you *should*.
+- **Rule of thumb:** long context for one-off whole-document jobs; RAG for repeated questions over a large or changing corpus. Test at the length you will really use.
 
-for name, (p_in, p_out) in tiers.items():
-    print(f"{name:18s}: {monthly(p_in, p_out):>10,.0f} USD per month")
+**Example —** one review of a 400,000-token code base. The same tokens cost 8× more on one model than another, mostly because of thresholds:
 
-# Same users, but the feature becomes an agent: 30 calls per request, 20,000 input tokens each
-chat = monthly(*tiers["Claude Sonnet 5.5"])
-agent = monthly(*tiers["Claude Sonnet 5.5"], calls_per_request=30, in_tok=20_000)
-print(f"chat -> agent on Sonnet 5.5: {chat:,.0f} -> {agent:,.0f} USD ({agent / chat:.0f}x)")
-```
-
-**Output:**
-
-```
-47% per quarter = 12.7x cheaper per year, 2,036x over 3 years
-a16z 'LLMflation' (2024): 10x per year = 1,000x over 3 years
-GPT-6 Luna        :        400 USD per month
-Gemini 3.8 Flash  :      3,000 USD per month
-Claude Sonnet 5.5 :      8,000 USD per month
-Claude Opus 5.5   :     16,000 USD per month
-GPT-6 Astra       :     40,000 USD per month
-chat -> agent on Sonnet 5.5: 8,000 -> 1,320,000 USD (165x)
-```
-
-<details>
-<summary><strong>Read as text</strong> — continued: routing, agents and the 165× bill</summary>
-
-Reading it: the same million requests cost 100× more on the top tier than on the cheap tier, so routing easy traffic down is the first lever. And turning a chat feature into a 30-call agent multiplies the bill by 165× — more than a whole year of price decline wins back. Caching, routing and batch discounts are the counter-moves ([Ch 17b §13](#content/17b_llm_applications)).
-
-</details>
-
----
-
-## 20.9 The Long-Context Era
-
-![Infographic of long context and context engineering: window growth from 4K tokens in 2022 to about 1M in 2024 and 10M advertised in 2025, a U-shaped lost-in-the-middle accuracy curve, a six-layer support-agent context stack that drops old summarised turns first, a Nov 2026 table of context windows (GPT-6 1.05M, Claude and Gemini 1M, Grok 4.7 500K), the cost of filling 1M tokens at 2 USD per 1M, and when long context or RAG wins](diagrams/land20_info_long_context_and_context_engineering_ai.png)
-
-<details>
-<summary><strong>Read as text</strong> — the model's desk, the token formula and how the window grew</summary>
-
-**Simple explanation.** The context window is the model's desk: everything it can look at while answering — instructions, documents, history, tool output and the answer it is writing. Desks grew from a few pages to whole libraries, but a bigger desk does not mean the model reads every page carefully. *Why* long context is hard (attention cost, KV-cache memory, training at length, lost-in-the-middle) and how models stretch the window are taught in [Ch 17 §2.7](#content/17_llm); this section gives the current sizes and the practical choice between long context and retrieval.
-
-> **Maths in one line:** `tokens ≈ English characters ÷ 4`, and input cost grows with every token you send — filling a 1M-token window at 2 USD per 1M input tokens costs about 2 dollars per call before caching.
-
-How the window grew: **4K (ChatGPT, 2022) → 8K / 32K (GPT-4, 2023) → 100K–200K (Claude 2 / 2.1, 2023) → 1M (Gemini 1.5 Pro, 2024; 2M later that year) → 10M advertised (Llama 4 Scout, 2025) → about 1M standard on frontier APIs (2026)**.
-
-</details>
-
-### Snapshot — context windows (verified 5 Nov 2026)
-
-<details>
-<summary><strong>Read as text</strong> — context sizes by model, and lost-in-the-middle</summary>
-
-| Model | Context window |
-|---|---|
-| GPT-6 Astra, 6.1 Sol, 6.1 Terra, 6 Luna | 1.05M (standard rate under 272K) |
-| Claude Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5 | 1M (Haiku 5.5 charges more above 100K) |
-| Gemini 4 Argon, Gemini 3.8 Flash | 1M |
-| Grok 4.7 | 500K (higher rate above 200K) |
-| Open: DeepSeek V4 / V4.1, Kimi K3, Mistral Large 4, Muse Spark Open | 1M |
-| Llama 4 Scout | 10M advertised — effective length is much shorter |
-
-**Lost-in-the-middle still exists.** Accuracy is best for material at the start and end of a long prompt and dips in the middle, and multi-hop tests show models degrading well before their limit. A 1M-token window is a canvas, not an invitation to paint every pixel.
-
-</details>
-
-### What you actually need to know
-
-<details>
-<summary><strong>Read as text</strong> — tokens, one shared budget, overflow and caching</summary>
-
-- **Tokens ≠ words.** ~4 chars/token in English; code and non-English tokenize worse.
-- **Everything counts.** System prompt + history + retrieved docs + tool outputs + the response being generated all share one budget.
-- **Going over fails.** The API rejects a request that is too long; chat apps quietly drop or compact older turns.
-- **Prompt caching** makes a long repeated prefix cheap on later calls (cached reads cost about 90–97.5% less at OpenAI, Anthropic and Google list prices) — the biggest cost lever after model choice ([Ch 17c](#content/17c_llm_systems)).
-
-</details>
-
-### When to use long context vs RAG
-
-<details>
-<summary><strong>Read as text</strong> — when long context or RAG wins, and why to use both</summary>
-
-| Long-context wins | RAG wins |
-|---|---|
-| One-shot analysis of a single big document (a contract, a paper) | Querying a knowledge base of thousands of docs |
-| Few-shot examples that are large | When freshness matters (docs change daily) |
-| Conversation memory inside a session | Per-user data with ACLs |
-| Code analysis over a whole repo | When precision retrieval beats stuffing |
-
-The 2026 best practice is to **use both**: retrieve 20–50 chunks with hybrid search and a reranker, and let a large window hold them while the model does the final reasoning. The "throw bigger context at it" reflex still loses to selective retrieval on most production workloads — on cost, freshness and citations.
-
-</details>
-
----
-
-## 20.10 Context Engineering — The 2026 Skill
-
-<details>
-<summary><strong>Read as text</strong> — from prompt to context engineering, and a support-agent context stack</summary>
-
-> **Context engineering**: the systematic design of everything a model sees at inference — system prompt, retrieved docs (RAG), tool outputs, conversation history, structured memory, layout — to maximise task quality.
-
-If 2024 was about prompt engineering, 2026 is about context engineering. The wording of the user's prompt is one slice of the window; the system prompt, retrieved documents, tool results, history and memory decide most of an application's quality. The home section — the context stack, the techniques (retrieval, summarisation, tool-result truncation, memory, caching, structured tags, deferred tool loading) and token budgets — is [Ch 18 §18.9](#content/18_ai_agents).
-
-**Interview angle** — *"Design the context for a customer support agent."* Walk the stack from top to bottom:
-
-1. **System prompt**: persona, escalation policy, tone rules, tool specs.
-2. **Retrieved articles**: hybrid search over the knowledge base for the user's question.
-3. **Tools**: order lookup, refund processor, account status.
-4. **History**: the full current conversation; earlier conversations summarised.
-5. **Memory**: customer preferences, past issues.
-6. **User message**: the current turn.
-7. **Budget rule**: when the window fills, drop summarised old turns first; never drop the policies or the current conversation; wrap each source in its own tags.
-
-</details>
-
----
-
-## 20.11 Responsible AI & Regulation
-
-![Infographic of the EU AI Act timeline as amended by the 2026 AI Omnibus: bans from 2 Feb 2025, GPAI duties from 2 Aug 2025, general application and GPAI fines from 2 Aug 2026, content marking for older systems 2 Dec 2026, legacy GPAI models 2 Aug 2027, and high-risk rules moved to 2 Dec 2027 (Annex III) and 2 Aug 2028 (products); the top fine max of EUR 35M or 7 percent of turnover; GPAI duties; and the status in the US, California, UK and China](diagrams/land20_info_eu_ai_act_regulation_ai.png)
-
-<details>
-<summary><strong>Read as text</strong> — safety becomes law</summary>
-
-Safety stopped being optional in 2024; in 2026 parts of it are law.
-
-</details>
-
-### Alignment techniques (interview must-knows)
-
-<details>
-<summary><strong>Read as text</strong> — RLHF, Constitutional AI, DPO, RLAIF, RLVR and red-teaming in one line each</summary>
-
-These are taught step by step in [Ch 17 §3.4–3.5c](#content/17_llm); here is the one-line version of each.
-
-| Technique | How it works |
-|---|---|
-| **RLHF** | Humans rank outputs → train a reward model → fine-tune the LLM with PPO to maximise reward |
-| **Constitutional AI** | Model self-critiques against written principles, no per-example human labelling |
-| **DPO** (Direct Preference Optimization) | Skip the reward model — directly optimise on (chosen, rejected) preference pairs |
-| **RLAIF** | AI-generated feedback replaces human feedback for scale |
-| **RLVR / GRPO** | Reward from a program that checks the answer (unit tests, a maths checker) — how reasoning models are trained |
-| **Red-teaming** | Adversarial testing (manual + automated) before any major release |
-
-</details>
-
-### The EU AI Act — the dates interviewers test you on
-
-<details>
-<summary><strong>Read as text</strong> — risk tiers, staged dates and the fine formula</summary>
-
-**Simple explanation.** The EU AI Act sorts AI by risk. A few uses are banned outright; "high-risk" uses (hiring, credit, education, medical devices…) need risk management, documentation and human oversight; chatbots and deepfakes must say what they are; and the makers of general-purpose models (GPAI — the foundation models in §20.1) must document them. The rules switch on in stages, and in 2026 the **AI Omnibus** amended the Act and pushed the high-risk dates back.
-
-> **Maths in one line:** `top fine = max(€35M, 7% × worldwide annual turnover)` for a banned practice — for a company with €100B turnover that is €7B, so the percentage, not the fixed amount, is what bites for big tech (GPAI breaches: up to €15M or 3%).
-
-</details>
-
-### Snapshot — EU AI Act timeline (verified 5 Nov 2026)
-
-<details>
-<summary><strong>Read as text</strong> — the dates as amended by the AI Omnibus, and what else it changed</summary>
-
-Source: the AI Act (Regulation (EU) 2024/1689) as amended by the AI Omnibus, which entered into force on 27 July 2026.
-
-| Date | What applies |
-|---|---|
-| 1 Aug 2024 | The Act enters into force |
-| 2 Feb 2025 | **Banned practices** — e.g. social scoring, untargeted scraping of face images, emotion recognition at work or school, most real-time remote biometric identification in public by police |
-| 2 Aug 2025 | **GPAI model providers**: technical documentation, a public summary of training content, a copyright policy; models with systemic risk (presumed above 10²⁵ training FLOPs) also need evaluations, incident reporting and cybersecurity. A voluntary GPAI Code of Practice (Jul 2025) shows one way to comply |
-| 2 Aug 2026 | **General application**: transparency duties (tell people they are talking to an AI, label deepfakes), and the Commission's power to fine GPAI providers |
-| 2 Dec 2026 | Marking AI-generated content becomes mandatory for systems already on the market before 2 Aug 2026 (postponed by the Omnibus) |
-| 2 Aug 2027 | GPAI models placed on the market before 2 Aug 2025 must comply |
-| 2 Dec 2027 | **High-risk systems in Annex III** (hiring, credit scoring, education, law enforcement…) — delayed by the Omnibus |
-| 2 Aug 2028 | **High-risk AI inside regulated products** (Annex I: machinery, toys, lifts, medical devices…) — delayed by the Omnibus |
-
-The Omnibus (Regulation (EU) 2026/1744, in force 27 Jul 2026) also added two bans — AI systems that generate non-consensual intimate images or child sexual abuse material — which apply from 2 Dec 2026, extended some small-company relief to small mid-caps, and gave the EU AI Office more oversight of systems built on general-purpose models. If you build foundation models, deploy them in the EU, or sell to EU customers, these dates apply to you — check the current text before quoting them.
-
-</details>
-
-### Snapshot — other rules to know (verified 5 Nov 2026)
-
-<details>
-<summary><strong>Read as text</strong> — the US, California, UK, China and industry</summary>
-
-| Where | Status, Nov 2026 |
-|---|---|
-| **US — federal** | No general federal AI statute. Policy runs through executive action: the July 2025 AI Action Plan and Executive Order 14365 (Dec 2025), which seeks a national framework that pre-empts state AI laws — as of late October 2026 it had not displaced any state law |
-| **US — states** | California's SB 53 (Transparency in Frontier AI Act) has applied since 1 Jan 2026: large frontier developers publish a safety framework and transparency reports, report critical safety incidents, and protect whistle-blowers. Colorado repealed its AI Act before it took effect (14 May 2026) and replaced it with a narrower automated-decision transparency law (SB 26-189) due on 1 Jan 2027 |
-| **UK** | The AI Security Institute (renamed from AI Safety Institute in Feb 2025) runs pre-deployment tests of frontier models with the labs' cooperation |
-| **China** | Generative AI services must file with the Cyberspace Administration of China (CAC); labels on AI-generated content have been required since 1 Sep 2025 |
-| **Industry** | Frontier Model Forum — founded in 2023 by Anthropic, Google, Microsoft and OpenAI (Amazon and Meta joined in 2024) — shares safety practices; most labs also publish their own frontier-safety frameworks |
-
-</details>
-
-### Google's AI Principles — 2018 (historical) and the 2025 revision
-
-<details>
-<summary><strong>Read as text</strong> — the 2018 list and the 2025 revision</summary>
-
-The original **2018** principles (widely cited for years):
-
-1. Be socially beneficial.
-2. Avoid creating or reinforcing unfair bias.
-3. Be built and tested for safety.
-4. Be accountable to people.
-5. Incorporate privacy by design.
-6. Uphold high standards of scientific excellence.
-7. Be available for uses that align with these principles.
-
-The 2018 list also included explicit **"AI we will not pursue"** pledges — notably not building AI for weapons or for surveillance violating internationally accepted norms.
-
-> **Feb 2025 revision.** Google rewrote its AI Principles, **removing** those explicit pledges against weapons and surveillance. The framing shifted toward pursuing AI "where the overall likely benefits substantially exceed the foreseeable risks," consistent with international law and human rights. In interviews, treat the 7-point list above as historical and cite the 2025 benefit-vs-risk framing as current.
-
-</details>
-
----
-
-## 20.12 Google's 2026 AI Stack
-
-![Infographic of Google's 2026 AI stack in three layers: models (Gemini 4 Argon, 3.8 Flash, Nano, 3.8 Live, Omni Flash and Veo 3.1, Gemma 4), the Gemini Enterprise Agent Platform that replaced Vertex AI in Apr 2026 (ADK, Agent Studio, Agent Runtime with Memory Bank, Model Garden with 200+ models), and TPU7x Ironwood chips (4,614 FP8 TFLOPS, 192 GiB HBM, 7.38 TB/s, 9,216-chip pods = 42.5 exaFLOPS), with FP8 bars for v5p 459, Trillium 918 and Ironwood 4,614 TFLOPS](diagrams/land20_info_google_stack_ai.png)
-
-<details>
-<summary><strong>Read as text</strong> — three layers that only Google owns end to end</summary>
-
-If you're interviewing for an AI Engineer role at Google, you must know this stack — they invented half of it. The same stack, from a builder's angle, is in [Ch 19 §19.12](#content/19_ai_frameworks); TPUs and JAX in depth are in [Ch 29](#content/29_gpus_tpus_infrastructure) and [Ch 30](#content/30_google_ml_ecosystem).
-
-**Simple explanation.** Google is the only lab that owns all three layers: the **models** (Gemini, Gemma), the **platform** you build and run agents on (Gemini Enterprise Agent Platform, the successor to Vertex AI), and the **chips** underneath (TPUs). Interviewers like candidates who can say which layer a question is about.
-
-</details>
-
-### Snapshot — models (verified 5 Nov 2026)
-
-| Tier | Model | Use case |
-|---|---|---|
-| Top | **Gemini 4 Argon** (`gemini-4-argon`) — sparse MoE; text, image, audio and video in; up to 1M tokens | Hardest reasoning, coding and agent work |
-| Top, limited | **Gemini 4 Carbon** | Strongest model; staged rollout, starting with vetted cyber defenders |
-| Workhorse | **Gemini 3.8 Flash** | High-throughput production default |
-| Cheapest | **Gemini 3.5 Flash-Lite** | Bulk classification and extraction |
-| On-device | **Gemini Nano** (Nano 4 in preview) | Android, through AICore (§20.7) |
-| Real-time | **Gemini 3.8 Live** | Low-latency voice and video agents |
-| Generation | **Gemini Omni Flash** and **Veo 3.1** (video), **Nano Banana** models (images), **Lyria** (music) | Media generation (§20.5) |
-| Open weights | **Gemma 4** | Self-hosting, on-device, fine-tuning |
-
-### Platform — Gemini Enterprise Agent Platform
-
-At **Google Cloud Next (22 April 2026)** Google launched the **Gemini Enterprise Agent Platform** as "the evolution of Vertex AI": all Vertex AI services and new features now ship through it. Employees reach the agents through the separate **Gemini Enterprise app**. The parts an interviewer expects you to name:
-
-| Component | Role |
-|---|---|
-| **Agent Development Kit (ADK)** | Open-source, code-first agent framework (Python, Go, Java, TypeScript); hello world in [Ch 19 §19.12](#content/19_ai_frameworks) |
-| **Agent Studio** | Low-code, visual agent builder |
-| **Agent Runtime** + **Memory Bank** | Managed runtime for long-running agents that keep state for days (the re-engineered successor to Agent Engine), with persistent long-term memory |
-| **Agent Identity, Registry, Gateway** | Governance: every agent gets an identity, is registered, and goes through a policy gateway |
-| **Agent Simulation, Evaluation, Observability** | Test agents before release and trace them in production |
-| **Model Garden** | 200+ models — Gemini, Gemma, and third-party models such as Claude |
-| **Pipelines, Feature Store** | The classic Vertex MLOps services, now delivered inside Agent Platform |
-| **A2A and MCP** | Supported protocols for agent-to-agent and agent-to-tool connections ([Ch 18 §18.3](#content/18_ai_agents)) |
-
-### Infrastructure — TPU7x "Ironwood"
-
-Ironwood is Google's seventh-generation TPU (Cloud name **TPU7x**), designed for both training and the inference-heavy reasoning era, and generally available on Google Cloud.
-
-> **Maths in one line:** `pod compute = chips × compute per chip` — 9,216 × 4,614 TFLOPS ≈ 42.5 exaFLOPS (FP8), the headline Ironwood number.
-
-| Spec (per chip unless noted) | TPU v5p | TPU v6e (Trillium) | **TPU7x (Ironwood)** |
+| Model (December 2026) | Window | Input rate at 400K (USD per million) | Input cost per call |
 |---|---|---|---|
-| Peak compute, FP8 (TFLOPS) | 459 | 918 | **4,614** |
-| Peak compute, BF16 (TFLOPS) | 459 | 918 | **2,307** |
-| HBM capacity (GiB) | 95 | 32 | **192** |
-| HBM bandwidth (TB/s) | 2.77 | 1.64 | **7.38** |
-| Chips per pod | 8,960 | 256 | **9,216** |
+| GPT-6.2 Sol | 1.05M | 2, doubled above 272K → 4 | USD 1.60 |
+| Grok 4.7 | 500K | 2, doubled from 200K on the API → 4 | USD 1.60 |
+| Claude Sonnet 5.5 | 1M | 2, flat | USD 0.80 |
+| Gemini 4 Hydrogen | 1M | 1.50, flat | USD 0.60 |
+| Claude Haiku 5.5 | 1M | 0.10, rising to 0.50 above 100K | USD 0.20 |
 
-Source: Google Cloud's TPU7x documentation (Nov 2026). Ironwood has about 10× the peak FP8 compute of v5p per chip and 6× Trillium's memory. The next generation, **TPU 8t** (training) and **TPU 8i** (serving), was announced in April 2026 and listed as "coming soon" in October 2026. Demand is a public signal of the inference build-out: in October 2025 Anthropic announced it would use up to **one million TPUs**, bringing well over a gigawatt of capacity online in 2026.
+Ask 50 questions about that code base and you resend it 50 times: cache the prefix ([Ch 17b §3.2](#content/17b_llm_applications)) or retrieve the relevant files.
 
-### Key papers from Google (interview-relevant)
+> **Gotchas**
+> - "It fits, so drop RAG": sending all 1,200 help-desk articles with every question costs over 150× more than retrieval ([Ch 17b §3.1](#content/17b_llm_applications)).
+> - Missing the surcharge threshold: on OpenAI one token past 272K reprices the whole request.
+> - Testing at 10K tokens and shipping at 500K.
+> - Burying the key instruction in the middle of a huge prompt; put it at the start and repeat it before the question.
 
-- *Attention Is All You Need* (2017) — the Transformer.
-- *BERT* (2018) — bidirectional pretraining.
-- *T5* (2019) — every task as text-to-text.
-- *Switch Transformer* (2021) — sparse mixture-of-experts at trillion-parameter scale.
-- *Chain-of-Thought Prompting* (2022) — step-by-step reasoning from prompting alone.
-- *Chinchilla* (DeepMind, 2022) — compute-optimal ratio of data to parameters.
-- *PaLM / PaLM 2* (2022–23) — scale, multilinguality, reasoning.
-- *Gemini technical reports and model cards* (2023–) — native multimodality, long context, sparse MoE.
-
----
-
-## 20.13 Benchmarks 2026 — What Saturated, What's New
-
-![Infographic of AI benchmarks as of Nov 2026: a map of saturated (MMLU, HumanEval, GSM8K, GPQA Diamond 96.4 percent), nearly saturated (FrontierMath Tiers 1-3 at 95.1 percent, Claude Fable 5.2, Epoch AI, 9 Nov 2026), retired or contested (SWE-bench Verified, SWE-bench Pro) and current benchmarks (Terminal-Bench 4.1 at 65.8 percent, OSWorld 2.0, HLE, ARC-AGI-3, Arena text at 1526 for Gemini 4 Carbon on 9 Nov 2026, AA Index); the 95 percent interval formula with overlapping Terminal-Bench 4.0 error bars from the 28 Oct 2026 snapshot (64.8 plus or minus 11.5 vs 58.2 plus or minus 11.9, a tie); the SWE-bench Verified honest ceiling of 83.6 percent; and five questions to ask of any score](diagrams/land20_info_benchmarks_ai.png)
+> **30-second answer:** "Frontier windows are about a million tokens — GPT-6.2, Claude, Gemini 4, DeepSeek V4 — with surcharges past thresholds such as OpenAI's 272K. A big window suits one-off whole-document work; for repeated questions RAG is cheaper, fresher and cites its sources. Effective length is shorter than advertised, so I test at real length."
 
 <details>
-<summary><strong>Read as text</strong> — exams that saturate, leak or break, and the error-bar formula</summary>
+<summary><strong>Go deeper</strong> — how windows grew · the snapshot with sources</summary>
 
-**Simple explanation.** A benchmark is an exam. When every top student scores 95%, the exam stops telling them apart — it is **saturated**. When the answers leak into the textbooks, scores stop meaning skill — it is **contaminated**. And when some questions are simply wrong, even a perfect student cannot pass them — the test is **broken**. In 2026 all three happened to famous benchmarks, so the skill interviewers look for is reading a score critically, not quoting it.
+**How windows grew:** 4K tokens (ChatGPT, 2022) → 8K–32K (GPT-4, 2023) → 100K–200K (Claude 2 and 2.1, 2023) → 1M (Gemini 1.5 Pro, 2024; 2M later that year) → 10M advertised (Llama 4 Scout, 2025) → about 1M standard on frontier APIs (2026).
 
-> **Maths in one line:** `95% interval ≈ ± 1.96 × √(p(1 − p) / n)` — on a 66-task benchmark a 65% score is uncertain by about ± 11 points, so most leaderboard gaps at the top are ties.
+| Model, as of December 2026 | Window | Price notes |
+|---|---|---|
+| GPT-6.2 Astra and Sol | 1,050,000 (Astra: up to 922,000 in, 128,000 out) | above 272K input: input and cache rates double, output × 1.5, for the whole request |
+| Claude Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5 | 1M in, 128K out | flat, except Haiku 5.5: USD 0.50 in and 2.50 out above 100K |
+| Gemini 4 Carbon, Neon, Hydrogen | 1M, shared by input and output | flat |
+| Gemini 3.5 Flash-Lite | 1M in, 64K out | flat |
+| Grok 4.7 | 256K standard, 500K long | 2× from 200K (API) |
+| DeepSeek V4 Pro and Flash (open, MIT) | 1M | your own GPUs |
+| Llama 4 Scout (open) | 10M advertised; trained at 256K | your own GPUs |
+
+*Sources: OpenAI, Anthropic, Google Gemini API, SpaceXSI and DeepSeek model pages and pricing pages; checked 4 December 2026.*
 
 </details>
 
-### Snapshot — the benchmark map (verified 5 Nov 2026)
+### 6.3 Which benchmarks still mean something?
+
+**In short:** Many famous benchmarks are **saturated** (every top model scores 90%+), **contaminated** (the answers leaked into training data) or **broken** (some tests are wrong). A handful still separate the frontier. Quote one with its version, harness, source and date, then run your own eval. How to read a score and its error bar: [Ch 17c §6.4](#content/17c_llm_systems).
+
+**Snapshot — the benchmark map, as of December 2026** (checked 4 December 2026):
 
 | Benchmark | Tests | Status | Top published score (source, date) |
 |---|---|---|---|
-| **MMLU, HumanEval, GSM8K** | School-level knowledge, short Python functions, grade-school maths | **Saturated** | Above 90% for years |
-| **GPQA Diamond** | 198 PhD-level science questions (experts score about 65%) | **Saturated** | 96.4% Gemini 4 Argon (Epoch AI hub, Sep 2026) |
-| **FrontierMath, Tiers 1–3** | Unpublished research-level maths | Nearly saturated | 95.1% Claude Fable 5.2 (Epoch AI hub, 9 Nov 2026); GPT-6 Astra and GPT-6.1 Sol 93.7%. The harder Tier 4 (about 40 problems) is topped out too: 100% for Fable 5.2 and GPT-6.1 Sol |
-| **ARC-AGI-2** | Abstract visual puzzles | Nearly saturated | 95.0% GPT-6 Astra at max effort (ARC Prize, Sep 2026) |
-| **Terminal-Bench 2.x** | Command-line agent tasks | Saturated — vendors moved to 3.0 and 4.x | about 90% on 2.1 in 2026 model cards |
-| **SWE-bench Verified** | 500 real GitHub fixes | **Retired** — flawed tests and contamination (OpenAI, Feb 2026) | High 80s, no longer meaningful |
-| **SWE-bench Pro** | Harder GitHub tasks (731 public) | **Contested** — ~30% of tasks broken; OpenAI retracted its recommendation (Jul 2026) | about 80% |
-| **OSWorld-Verified** | 369 desktop tasks | Nearly saturated — above the ~72% human baseline; mostly self-reported | 86.1% (Qwen3.8 Max) |
-| **Terminal-Bench 4.1** | 66 hard CLI tasks, model + harness (4.0's tasks with hardened verifiers, 9 Nov 2026) | **Current** — replaced 4.0; the regraded 4.0 entries all stayed inside their 95% intervals | 65.8% Claude Opus 5.5 + Claude Code ([tbench.ai](https://www.tbench.ai/), 11 Nov 2026); 64.8% on 4.0 (tbench.ai, 28 Oct 2026) |
-| **OSWorld 2.0** | 108 long-horizon desktop workflows | **Current** | 20.6% completed, Claude Opus 4.8 (paper); vendors quote partial scores (§20.6) |
-| **Humanity's Last Exam** | About 2,500 expert questions, 100+ subjects | **Current** | 54.8% GPT-6 Astra (Scale AI / CAIS leaderboard, Sep 2026); higher self-reported runs use tools |
-| **ARC-AGI-3** | Interactive game worlds the agent must explore | **Current** — score depends on the harness | GPT-6 Astra best: 62.7% Standard harness (max effort), 99.9% Provider Adapter harness (high effort); at high effort Standard gives 54.8% (ARC Prize, Sep 2026) |
-| **Arena (text)** | Crowd votes between two anonymous answers (Elo-style) | **Current** — measures preference, not correctness | 1526 Gemini 4 Carbon, 1522 Gemini 4 Argon — a statistical tie (arena.ai default view, 9 Nov 2026) |
-| **Artificial Analysis Intelligence Index v5.0** | Nine evaluations run independently (launched 27 Oct 2026) | **Current** | 59.4 Gemini 4 Carbon |
+| MMLU, HumanEval, GSM8K | school-level knowledge, short functions, grade-school maths | saturated | above 90% for years |
+| GPQA Diamond | 198 PhD-level science questions | saturated | 96.8%, shared by GPT-6.2 Astra and the fast Gemini 4 Hydrogen (Epoch AI hub, November 2026) |
+| ARC-AGI-2 | abstract visual puzzles | saturated | 95.8% GPT-6.2 Astra (ARC Prize, 17 November 2026) |
+| FrontierMath, Tiers 1–3 | 295 unpublished research-level maths problems | nearly saturated | 95% Claude Fable 5.2 (Epoch AI, 9 November 2026) |
+| SWE-bench Verified · SWE-bench Pro | real GitHub fixes | retired · contested (§4.1) | no longer meaningful |
+| Terminal-Bench 4.1 | 66 hard command-line tasks, model + harness | current | 71.2% GitHub Copilot Fusion Max, a router over several models; best single models 65.8%, Claude Opus 5.5 and Fable 5.2 (17 November 2026) |
+| OSWorld 2.0 | 108 long desktop workflows | current (§4.2) | low completion rates; vendors quote partial credit |
+| Humanity's Last Exam | about 2,500 expert questions | current, nearing its noise ceiling | successor HLE-Diamond released 22 September 2026 |
+| ARC-AGI-3 | interactive game worlds | current | 81.2% Claude Fable 5.2, standard harness (ARC Prize, 9 November 2026) |
+| Arena (text) | crowd votes between two anonymous answers | current: measures preference | 1527 Gemini 4 Carbon, 7 points ahead of Gemini 4 Argon (arena.ai, 22 November 2026) |
+| Artificial Analysis Intelligence Index v5.0.2 | nine evaluations run independently | current | 65 Claude Fable 5.2 at max effort; 62 GPT-6.2 Astra at max effort (Artificial Analysis, December 2026) |
 
-Benchmark mechanics — contamination, LLM-as-judge, perplexity, BLEU/ROUGE and Chatbot Arena's rating — are taught in [Ch 17c §4](#content/17c_llm_systems); agent evaluation is in [Ch 18b §18.12](#content/18b_agents_in_production).
+- **Saturated means no signal:** when a fast mid tier ties the flagship on GPQA Diamond, the test no longer separates them.
+- **Harness changes the score:** on ARC-AGI-3 GPT-6.2 Astra at max effort scores 70.3% in the standard harness and 100% with its provider's adapter. On Terminal-Bench a router beats every single model.
+- **Benchmarks get fixed:** Epoch corrected errors in 42% of FrontierMath problems in June 2026; Terminal-Bench 4.1 hardened 4.0's verifiers. Scores from different versions don't compare.
+- **Preference is not correctness:** Arena measures which answer people like, which rewards style and length.
+- **Composite indexes** average several independent evals: steadier than one test, but the mix changes with each version.
+- **Why it matters:** "MMLU says…" is a yellow flag in an interview; a dated, versioned, current benchmark plus your own eval is the strong answer.
+- **Rule of thumb:** when a model launches, re-run your own golden set before you believe any leaderboard.
 
-### How to read any score
+**Example —** is Copilot Fusion really ahead on Terminal-Bench 4.1? 71.2% vs 65.8% is 5.4 points, about 3.6 of the 66 tasks. The leaderboard's 95% intervals (about ±3 points, from repeated runs) only just overlap, so the lead is real but small. And on a different set of 66 tasks, sampling noise alone is about ±11 points, so don't expect the gap to carry over to your own tasks ([Ch 17c §6.4](#content/17c_llm_systems)).
+
+> **Gotchas**
+> - Citing MMLU, HumanEval, GPQA or SWE-bench Verified as a quality signal in 2026.
+> - Comparing scores across versions: Terminal-Bench 4.0 vs 4.1, OSWorld-Verified vs OSWorld 2.0.
+> - Treating a vendor's launch table like an independent run, or a score without its effort level and harness.
+> - Ranking models whose gap sits inside the error bar.
+
+> **30-second answer:** "Saturated tests — MMLU, GPQA, ARC-AGI-2 — no longer separate models, and SWE-bench Verified was retired. Current ones include Terminal-Bench 4.1, ARC-AGI-3, Humanity's Last Exam, Arena and the Artificial Analysis index. I quote version, harness, source and date, and then test on my own eval."
+
+### Check yourself
 
 <details>
-<summary><strong>Read as text</strong> — six questions to ask of any score</summary>
+<summary><strong>Q1 · Token prices for a fixed capability fall about 13× a year, yet your AI bill doubled. How?</strong></summary>
 
-1. **Which version and split?** Terminal-Bench 2.1 vs 4.0, OSWorld-Verified vs 2.0, HLE with or without tools — different exams.
-2. **Which harness and effort?** Agent scores are model + harness (§20.4); ARC-AGI-3 moved from 54.8% to 99.9% on harness alone.
-3. **Who ran it?** A vendor's launch table, or the benchmark owner / an independent evaluator?
-4. **How many tasks?** Small task sets give wide error bars — see the program below.
-5. **Is it still clean?** Public tasks leak into training data; old tests can be wrong.
-6. **When?** Say "as of <month, year>" every time.
-
-The program puts numbers on points 4 and 5: the error bar on Terminal-Bench 4.0, and the score ceiling that broken tests impose on SWE-bench Verified.
+Price per token for the *same* quality fell, but you used far more tokens: reasoning models bill thinking as output, contexts got longer, and features became agents making many calls. Rebuilding IT-help's USD 34-a-day chat as an 8-call agent costs USD 432 a day, 12.7×, a whole year of decline. Route easy traffic to cheaper tiers, cache and batch (§6.1).
 
 </details>
 
-```python
-# How much of a benchmark score is signal? (1) task-sampling noise, (2) broken tests cap the score
-import math
-
-N_TASKS = 66                                   # Terminal-Bench 4.0 has 66 tasks
-print(f"one task = {100 / N_TASKS:.1f} points")
-for p in (0.648, 0.582):                       # Opus 5.5 and GPT-6 Astra on the 4.0 leaderboard
-    half = 1.96 * math.sqrt(p * (1 - p) / N_TASKS)
-    print(f"score {p:.1%}: 95% interval from task sampling = +/- {100 * half:.1f} points")
-gap = 0.582 - 0.579                            # GPT-6 Astra vs Claude Fable 5.1
-print(f"Astra vs Fable 5.1 gap = {100 * gap:.1f} points = {gap * N_TASKS:.1f} of a task -> a tie")
-assert gap * N_TASKS < 1
-
-# SWE-bench Verified (OpenAI, Feb 2026): >= 59.4% of an audited 27.6% slice have tests that reject correct fixes
-flawed = 0.594 * 0.276
-ceiling = 1 - flawed                           # best score from correct-but-different code
-print(f"flawed tasks >= {flawed:.1%} of Verified -> honest ceiling <= {ceiling:.1%}")
-for score in (0.809, 0.876):                   # Feb 2026 state of the art; a high-80s score of the kind reported later
-    verdict = "above the ceiling -> needs passes on flawed tasks" if score > ceiling else "below the ceiling"
-    print(f"score {score:.1%}: {verdict}")
-assert 0.83 < ceiling < 0.84
-```
-
-**Output:**
-
-```
-one task = 1.5 points
-score 64.8%: 95% interval from task sampling = +/- 11.5 points
-score 58.2%: 95% interval from task sampling = +/- 11.9 points
-Astra vs Fable 5.1 gap = 0.3 points = 0.2 of a task -> a tie
-flawed tasks >= 16.4% of Verified -> honest ceiling <= 83.6%
-score 80.9%: below the ceiling
-score 87.6%: above the ceiling -> needs passes on flawed tasks
-```
-
 <details>
-<summary><strong>Read as text</strong> — continued: ties, ceilings and the yellow flag</summary>
+<summary><strong>Q2 · A 600,000-token document fits a 1M window. Why might one call still cost far more than you expect, or fail?</strong></summary>
 
-Reading it: the whole top five of Terminal-Bench 4.0 sits inside one error bar, so "who is first" is mostly noise. And once at least 16% of SWE-bench Verified's tasks have tests that reject correct fixes, a score in the high 80s needs passes on exactly those flawed tasks — one way is to reproduce a memorised gold patch, which is the contamination OpenAI reported.
-
-If a candidate cites *MMLU* or *HumanEval* as a quality signal in 2026, it is a yellow flag. Cite a current benchmark with its version, harness, source and date — and add your own eval on your own task.
+Thresholds: past 272K tokens OpenAI doubles the input rate for the whole request, and Grok 4.7's standard window is only 256K (500K long), so the document doesn't fit at all there. Some models cap input below the window (GPT-6.2 Astra: 922K of 1.05M). And recall in the middle of a long prompt is weaker than the window suggests (§6.2).
 
 </details>
 
----
+<details>
+<summary><strong>Q3 · A candidate says "Model X scores 97% on GPQA Diamond, so it's the best for science". What is wrong?</strong></summary>
 
-## 20.14 What's NOT New — and Still Wins
+GPQA Diamond is saturated: the top score is shared by a flagship and a fast mid tier, so it no longer separates models. Cite a current benchmark with its version, harness, source and date, such as FrontierMath or Humanity's Last Exam, and then measure on your own science tasks (§6.3).
 
-A useful counterweight to the hype cycle. Many production systems in 2026 still run **classical ML** because it's faster, cheaper, more debuggable, and good enough.
-![What's not new: classical ML still wins these production jobs](diagrams/land20x_classicalml_ai.png)
+</details>
 
-| Use case | Classical winner |
+<details>
+<summary><strong>Q4 · The same model scores 70.3% and 100% on ARC-AGI-3. Which is right?</strong></summary>
+
+Both: the first is the standard harness, the second the provider's own adapter. Agent scores belong to model + harness + effort, so compare only like with like, and design your own harness carefully, because it can move results as much as the model (§6.3, §4.1).
+
+</details>
+
+## 7 · Regulation and Responsible AI
+
+Parts of AI safety are now law, with dates and fines. The EU sets the strictest rules; elsewhere a mix of executive orders, state laws, testing institutes and company principles fills the gap.
+
+### 7.1 What does the EU AI Act require, and when?
+
+**In short:** The **EU AI Act** sorts AI by risk: a few uses are banned, **high-risk** uses need risk management and human oversight, chatbots and deepfakes must say what they are, and makers of **general-purpose AI (GPAI)** models must document them. It switches on in stages, and the 2026 **AI Omnibus** pushed the high-risk dates back.
+
+![Infographic "The EU AI Act timeline", as of November 2026: rules by risk, switched on in stages, high-risk delayed by the 2026 AI Omnibus (in force 27 July 2026). A timeline: 2 February 2025 bans apply; 2 August 2025 GPAI duties; 2 August 2026 general application and GPAI fines; 2 December 2026 content marking for older systems; 2 August 2027 GPAI models placed on the market before August 2025; 2 December 2027 high-risk rules for Annex III; 2 August 2028 high-risk AI in products. The top fine is the larger of EUR 35M or 7% of worldwide turnover: EUR 7B for a company with EUR 100B turnover. GPAI duties: technical documentation, a public summary of training content, a copyright policy; above 10^25 FLOPs also evaluations, incident reporting and cybersecurity. Elsewhere: US federal has no AI statute and Executive Order 14365 seeks pre-emption; California SB 53 in force since 1 January 2026; the UK AI Security Institute tests frontier models; China requires CAC filing and AI labels since 1 September 2025. Trap: saying high-risk rules apply from August 2026, the pre-Omnibus date.](diagrams/land20_info_eu_ai_act_regulation_ai.png)
+
+*The dates as amended by the AI Omnibus. Drawn in November 2026: the 2 December 2026 step has since taken effect, and it also brought two new bans.*
+
+- **Banned since 2 February 2025:** social scoring, untargeted scraping of face images, emotion recognition at work or school, and most real-time remote biometric identification in public by police. Since 2 December 2026, also AI that makes non-consensual sexual deepfakes or child sexual abuse material.
+- **GPAI providers, since 2 August 2025:** technical documentation, a public summary of training content and a copyright policy. Models presumed to carry **systemic risk** (trained with more than 10²⁵ FLOPs) also need evaluations, incident reporting and cybersecurity.
+- **Transparency, since 2 August 2026:** tell people they are talking to an AI, label deepfakes and mark generated content in a machine-readable way. Systems already on the market had until 2 December 2026 to add the marking.
+- **High-risk** (hiring, credit, education, law enforcement: Annex III) applies from 2 December 2027; AI inside regulated products (machinery, toys, medical devices: Annex I) from 2 August 2028.
+- **Fines:** for a banned practice, up to EUR 35M or 7% of worldwide turnover, whichever is higher; for GPAI breaches, up to EUR 15M or 3%.
+- **Who it covers:** anyone placing AI on the EU market, and providers abroad whose system's output is used in the EU.
+- **Why it matters:** the percentage bites big companies: 7% of EUR 100B turnover is EUR 7B.
+- **Rule of thumb:** classify each use case first. Most LLM features land in "transparency", until they start deciding things about people.
+
+**Example —** one company, four AI features:
+
+| Feature | Tier | Main duty | Applies from |
+|---|---|---|---|
+| IT-help assistant answers staff questions | transparency | tell users it is an AI | 2 August 2026 |
+| A generated safety-training video | transparency | label it as AI-made, machine-readable marking | 2 August 2026 |
+| The same model ranks job applicants' CVs | high-risk (Annex III, employment) | risk management, logging, human oversight, registration | 2 December 2027 |
+| Emotion detection on staff webcams | banned (workplace emotion recognition) | don't build it | 2 February 2025 |
+
+> **Gotchas**
+> - "High-risk rules apply from August 2026" is the pre-Omnibus date.
+> - The fine is a share of *worldwide* turnover, not EU revenue.
+> - Provider and deployer duties differ: building a model and using one in your product are different roles.
+> - Open-weight models get lighter documentation duties, unless they carry systemic risk.
+> - "We're not in the EU" doesn't help if the output is used there.
+
+> **30-second answer:** "The EU AI Act sorts AI by risk. Bans have applied since February 2025 and general-purpose model duties since August 2025: documentation, a training-data summary, a copyright policy, plus evaluations above 10²⁵ FLOPs. Transparency rules apply from August 2026. The 2026 AI Omnibus moved high-risk rules to December 2027 and August 2028. Top fines: EUR 35M or 7% of turnover."
+
+<details>
+<summary><strong>Go deeper</strong> — the full timeline · what the Omnibus changed</summary>
+
+| Date | What applies |
 |---|---|
-| Click-through-rate prediction at web scale | Gradient-boosted trees (XGBoost / LightGBM) |
-| Tabular fraud detection | XGBoost + feature engineering |
-| Recommender candidate generation | Two-tower retrieval + ANN |
-| Time-series forecasting | Prophet, classical statsmodels, lightweight transformers |
-| Search ranking | LambdaMART + neural rerankers, not LLMs |
+| 1 August 2024 | the Act enters into force (Regulation (EU) 2024/1689) |
+| 2 February 2025 | definitions, AI literacy and the bans |
+| 2 August 2025 | GPAI provider duties; national authorities and the EU AI Board in place. A voluntary GPAI Code of Practice (July 2025) shows one way to comply |
+| 2 August 2026 | most rules, including transparency (Article 50); enforcement starts, including the Commission's power to fine GPAI providers |
+| 2 December 2026 | bans on AI generating non-consensual sexual deepfakes and child sexual abuse material; deadline for marking content from systems already on the market |
+| 2 August 2027 | GPAI models placed on the market before 2 August 2025 must comply; each member state runs at least one regulatory sandbox |
+| 2 December 2027 | high-risk systems in Annex III |
+| 2 August 2028 | high-risk AI in products covered by Annex I |
 
-**Interview answer template**: "I'd start with the simplest classical approach that solves the problem, measure baseline quality, and only add an LLM where the marginal quality justifies the latency and cost." Jumping straight to "use a Transformer" is a red flag in interviews.
+**The AI Omnibus** (Regulation (EU) 2026/1744 of 8 July 2026, in force 27 July 2026) also extended small-company relief to small mid-caps, created an EU-level sandbox, allowed processing sensitive personal data to detect and correct bias, simplified AI-literacy and registration duties, and gave the EU AI Office more oversight of systems built on general-purpose models inside large platforms.
 
----
+*Sources: the European Commission's AI Act Service Desk timeline and "AI Omnibus enters into force" notice; the Council press release of 29 June 2026; checked 4 December 2026.*
 
-## 20.15 Decision Tree — Which Model for Which Job
+</details>
 
-![Infographic decision tree for which model to use for which job as of Nov 2026: ten task cards from mobile autocomplete (on-device Gemini Nano or Gemma 4) and high-QPS classification (Flash-Lite, GPT-6 Luna, Haiku 5.5) to multi-file code, PhD-level science, long documents, desktop automation, voice, images, video and self-hosted bulk inference, a default of a Flash, Sonnet or Luna tier at low effort, and six pitfalls such as high effort everywhere and no fallback vendor](diagrams/land20_info_model_choice_and_pitfalls_ai.png)
+### 7.2 What other rules and principles should you know?
 
-Model names below are a November 2026 snapshot; the branches are what you should remember. The same tree, kept in step with this one, is in the playbook ([P3](#content/00p_dl_llm_playbook)).
+**In short:** Outside the EU there is no single AI law. The US runs on an executive order and state laws, the UK on voluntary pre-release testing, and China on filing and labelling. Company principles and alignment training shape models before any law does.
 
-```
-   What's the task?
-        │
-        ├── Real-time mobile autocomplete          → On-device: Gemini Nano / Apple Foundation
-        │                                            Models / Gemma 4 E2B-E4B
-        │
-        ├── High-QPS classification at scale       → Cheap tier: Gemini 3.5 Flash-Lite / GPT-6 Luna /
-        │                                            Claude Haiku 5.5, or self-hosted open weights
-        │
-        ├── Complex code, multi-file changes       → Claude Opus 5.5 or GPT-6.1 Sol inside an agent
-        │                                            harness (Claude Code / Codex / Cursor)
-        │
-        ├── PhD-level science reasoning            → Top tier (GPT-6 Astra / Claude Fable 5.2 /
-        │                                            Gemini 4 Argon) with the effort dial turned up
-        │
-        ├── Long documents (≥1M tokens)            → Retrieve + chunk, or a ~1M-window model;
-        │                                            Scout's 10M is advertised, so test it
-        │
-        ├── Browser / desktop automation           → A computer-use tool in a sandboxed VM —
-        │                                            but call a real API if one exists
-        │
-        ├── Voice agent (real-time)                → OpenAI Realtime API / Gemini 3.8 Live /
-        │                                            ElevenLabs
-        │
-        ├── Image generation (production)          → gpt-image-2 / Nano Banana / FLUX.2 (self-host)
-        │
-        ├── Video with audio                       → Veo 3.1 or Gemini Omni Flash, behind your
-        │                                            own interface (§20.5)
-        │
-        ├── Privacy / sovereignty / bulk inference → Self-host DeepSeek V4.1 Flash / Qwen 3.5 /
-        │                                            gpt-oss
-        │
-        └── Sensitive health / finance on device   → On-device model with INT4 quantization
-```
+**Snapshot — other rules, as of December 2026:**
 
-**Default for prototyping**: a Flash / Sonnet / Luna-tier model (Gemini 3.x Flash, Claude Sonnet 5.5, GPT-6 Luna) — cheap, fast and good enough for almost everything. Start the effort dial low and raise it only on the cases your eval shows are hard.
+| Where | Status |
+|---|---|
+| US, federal | No general AI statute. Executive Order 14365 (11 December 2025) seeks a national framework that pre-empts state AI laws, but it binds federal agencies, not states or companies; its March 2026 proposal to Congress has not become law, and no state AI law had been struck down under it as of November 2026 |
+| California | SB 53, the frontier-AI transparency law, since 1 January 2026: developers training above 10²⁶ operations publish transparency reports and report critical safety incidents within 15 days; large ones (over USD 500M revenue) also publish a frontier-AI safety framework. Whistle-blowers are protected; fines reach USD 1M per violation |
+| Colorado | repealed its 2024 AI Act before it took effect; SB 26-189 (signed 14 May 2026) requires notice before automated consequential decisions, an explanation of adverse outcomes within 30 days and a path to human review, from 1 January 2027 |
+| UK | the AI Security Institute (renamed from AI Safety Institute in February 2025) tests frontier models before release, with the labs' cooperation |
+| China | generative AI services file with the Cyberspace Administration of China; visible and metadata labels on AI-generated content since 1 September 2025 |
+| Industry | the Frontier Model Forum (2023: Anthropic, Google, Microsoft, OpenAI; Amazon and Meta joined in 2024) shares safety practice; most labs publish their own frontier-safety frameworks |
 
----
+- **Google's AI Principles:** the 2018 list (seven aims, plus pledges not to build AI for weapons or for surveillance that breaks accepted norms) was rewritten in February 2025. The pledges were removed; the current framing is to pursue AI where the likely benefits substantially exceed the foreseeable risks, consistent with international law and human rights.
+- **Alignment comes first:** RLHF, Constitutional AI, DPO, RLAIF and RLVR train a model's behaviour before you deploy it; red-teaming tests it ([Ch 17 §5.5](#content/17_llm), [§5.6](#content/17_llm) and [§9](#content/17_llm)).
+- **Responsible AI in your app:** privacy, bias tests, transparency (citations, "this is an AI") and a human approving consequential actions ([Ch 17b §11.4](#content/17b_llm_applications)).
+- **Why it matters:** an interviewer expects you to know which rule binds the model maker and which binds you.
+- **Rule of thumb:** design to the strictest market you sell into, and keep the paper trail: model or system card, eval report, logs.
 
-## 20.16 What Goes Wrong (Pitfalls)
+**Example —** "We pre-screen job applicants with a frontier model, in Berlin and in Denver. What applies?"
+
+| Rule | Who it binds | What you must do | From |
+|---|---|---|---|
+| EU AI Act, Annex III (employment) | you, as provider or deployer | risk management, logging, human oversight, registration | 2 December 2027 |
+| Colorado SB 26-189 | you, as deployer | notice before use, explain rejections within 30 days, human review where reasonable | 1 January 2027 |
+| California SB 53 | the model's developer, not you | nothing directly; ask the vendor for its transparency report | already applies |
+
+> **Gotchas**
+> - Quoting Google's 2018 principles as current: say "revised in February 2025".
+> - Saying the US has "an AI Act", or that Executive Order 14365 has already overridden state laws.
+> - Reading SB 53 as a duty on app builders: it targets frontier-model developers.
+> - Treating the vendor's alignment training as your guardrail: your app still needs its own checks ([Ch 17b §11.3](#content/17b_llm_applications)).
+
+> **30-second answer:** "The US has no federal AI law: Executive Order 14365 pushes for pre-emption, but state laws such as California's SB 53 for frontier developers and Colorado's automated-decision law still apply. The UK tests models through its AI Security Institute; China requires filing and labels. Google revised its AI Principles in 2025 to a benefits-versus-risks test."
 
 <details>
-<summary><strong>Read as text</strong> — ten mistakes and what to do instead</summary>
+<summary><strong>Go deeper</strong> — alignment techniques in one line each · Google's 2018 list</summary>
 
-1. **Defaulting to high reasoning effort for everything.** Thinking tokens are billed as output; on simple tasks a high-effort call costs 10–50× more and adds latency without a quality gain (§20.2).
-2. **Citing saturated or retired benchmarks** (MMLU, HumanEval, GPQA Diamond, SWE-bench Verified) as if they still separate models. Cite a current one with its version, harness, source and date (§20.13).
-3. **Memorising leaderboard numbers.** They drift monthly. Memorise the *shape* of the field, not the digits.
-4. **Treating long context as a substitute for retrieval.** Lost-in-the-middle is real; selective retrieval + rerank usually wins.
-5. **Quoting the old EU AI Act dates.** GPAI duties have applied since 2 Aug 2025 and general application since 2 Aug 2026, but the 2026 AI Omnibus moved the high-risk rules to 2 Dec 2027 and 2 Aug 2028 — "high-risk from August 2026" is now wrong.
-6. **Picking computer-use for high-QPS production.** It's slow and fragile; APIs always win where they exist.
-7. **Skipping classical ML.** Gradient-boosted trees on tabular data still beat fine-tuned LLMs at a tiny fraction of the cost.
-8. **Ignoring the open-weight option.** For many workloads at scale, self-hosted DeepSeek, Qwen, gpt-oss or Mistral is cheaper and only months behind the frontier APIs.
-9. **Confusing video generation with video understanding.** A generator (Veo, Gemini Omni Flash) makes clips; a multimodal model (Gemini 4 Argon) *reads* video. Different products, different system designs.
-10. **Building on one product with no fallback.** Sora was shut down about a year after Sora 2 launched, Google closed Project Mariner, and Veo 3.1's Gemini API preview ended in October 2026. Put generation and agent vendors behind your own interface, and keep an eval set to re-qualify a replacement.
+| Technique | How it works |
+|---|---|
+| RLHF | people rank answers → train a reward model → fine-tune the LLM to maximise that reward (PPO) |
+| Constitutional AI | the model critiques and revises its own answers against written principles, with little per-example human labelling |
+| DPO | skips the reward model and trains directly on (preferred, rejected) answer pairs |
+| RLAIF | AI-generated preference labels replace human ones, for scale |
+| RLVR / GRPO | the reward comes from a program that checks the answer (unit tests, a maths checker): how reasoning models are trained |
+| Red-teaming | people and tools attack the model before release |
+
+Each is taught step by step in [Ch 17 §5.5–5.6 and §9](#content/17_llm).
+
+**Google's 2018 AI Principles** (historical): be socially beneficial; avoid creating or reinforcing unfair bias; be built and tested for safety; be accountable to people; incorporate privacy design principles; uphold high standards of scientific excellence; be made available for uses that accord with these principles.
+
+</details>
+
+### Check yourself
+
+<details>
+<summary><strong>Q1 · A colleague says "the EU's high-risk rules start in August 2026, so our CV-screening feature must comply now". Correct them.</strong></summary>
+
+That was the original date. The 2026 AI Omnibus moved Annex III high-risk rules, which include hiring, to 2 December 2027 (and high-risk AI inside products to 2 August 2028). What does apply already: the bans, GPAI duties for model providers, and transparency duties since 2 August 2026 (§7.1).
+
+</details>
+
+<details>
+<summary><strong>Q2 · What does a general-purpose model provider owe under the EU AI Act, and what extra applies above 10²⁵ FLOPs?</strong></summary>
+
+Since 2 August 2025: technical documentation, a public summary of training content and a copyright policy. Models presumed to carry systemic risk, trained with more than 10²⁵ FLOPs, also need evaluations, serious-incident reporting and cybersecurity. Fines for GPAI breaches reach EUR 15M or 3% of worldwide turnover (§7.1).
+
+</details>
+
+<details>
+<summary><strong>Q3 · Does California's SB 53 apply to a start-up that builds a chatbot on a vendor's frontier model?</strong></summary>
+
+Not directly: SB 53 binds frontier developers, meaning those who train models above 10²⁶ operations, with the heaviest duties on those with over USD 500M revenue. The start-up should ask its vendor for the transparency report, and check rules that do bind deployers, such as Colorado's automated-decision law or the EU AI Act (§7.2).
+
+</details>
+
+<details>
+<summary><strong>Q4 · An interviewer asks you to recite Google's AI Principles. What do you say?</strong></summary>
+
+Say that the 2018 list of seven aims, with explicit pledges against weapons and surveillance, was revised in February 2025: the pledges were removed and the framing became pursuing AI where likely benefits substantially exceed foreseeable risks, consistent with international law and human rights. Quote 2018 as history (§7.2).
+
+</details>
+
+## 8 · Google's AI Stack
+
+Google is the one company that builds all three layers of an AI system: the models, the platform you build and run agents on, and the chips underneath. Interviewers at Google expect you to name each layer and its parts.
+
+### 8.1 What is in Google's 2026 AI stack?
+
+**In short:** Three layers: **models** (Gemini 4, Gemini Nano, Gemma 4, media models), a **platform** to build, run and govern agents (Gemini Enterprise Agent Platform, Vertex AI's successor since 22 April 2026), and **chips** (TPU7x "Ironwood"). Name the layer first. Deep dive: [Ch 30](#content/30_google_ml_ecosystem).
+
+![Google's AI stack in three layers, December 2026. Layer 1, models: Gemini 4 Carbon, Neon and Hydrogen, from deepest reasoning to fastest; Gemini 3.5 Flash-Lite, the cheapest; Gemini Nano on device; Gemma 4 open weights; media models Nano Banana for images, Omni and Veo for video, Gemini 4 Live for voice and Lyria for music. Layer 2, the platform: Gemini Enterprise Agent Platform, formerly Vertex AI, since 22 April 2026, in four blocks: Build (ADK, Agent Studio, Model Garden with over 200 models), Run (Agent Runtime with sessions, Memory Bank and Agent Sandbox), Govern (Agent Identity, Registry, Gateway with Model Armor), Measure (Evaluation, Simulation, Observability); employees use the agents in the Gemini Enterprise app, and A2A and MCP are supported. Layer 3, chips: TPU7x Ironwood with 4,614 FP8 TFLOPS per chip, 192 GiB of HBM at 7.38 TB/s, and 9,216 chips a pod for about 42.5 exaFLOPS; TPU 8t for training and TPU 8i for serving were announced in April 2026.](diagrams/ls20_s8_google_stack.svg)
+
+*Models, platform, chips: Google owns all three, and most interview questions sit in one of them.*
+
+- **Models:** Gemini 4 Carbon (deep, long work), Neon (interactive coding) and Hydrogen (fast default) share one request format, window and tool set, so you can plan on Carbon and hand the edits to Hydrogen. Flash-Lite does bulk work; Nano runs on Android; Gemma 4 is open (Apache 2.0).
+- **Build:** the **Agent Development Kit (ADK)**, open source and code-first ([Ch 19 §4.3](#content/19_ai_frameworks)), or low-code **Agent Studio**, which exports to ADK. **Model Garden** offers 200+ models, Claude included.
+- **Run:** **Agent Runtime** (formerly Agent Engine) hosts agents that keep state for days, with **Memory Bank** for long-term memory and **Agent Sandbox** for model-written code.
+- **Govern and measure:** **Agent Identity** gives each agent its own permissions; **Agent Registry** lists agents, tools and MCP servers; **Agent Gateway** with **Model Armor** enforces policy. Evaluation, Simulation and Observability test and trace agents.
+- **Chips:** TPU7x Ironwood, the latest TPU on Google Cloud: 4,614 FP8 TFLOPS and 192 GiB per chip. TPU 8t and 8i were announced in April 2026. TPUs against GPUs: [Ch 29](#content/29_gpus_tpus_infrastructure).
+- **Why it matters:** "how would you build this on Google Cloud?" is a standard design question, and "Vertex AI" alone is now an out-of-date answer.
+- **Rule of thumb:** ADK to build, Agent Runtime to run, Agent Identity and Gateway to govern, the Gemini Enterprise app to reach employees.
+
+**Example —** the IT-help assistant on Google's stack:
+
+| Need | Google piece | Detail |
+|---|---|---|
+| Answer most questions | Gemini 4 Hydrogen | 14M × 1.50 + 0.6M × 7.50 = USD 25.50 a day at list price |
+| Hard cases | Gemini 4 Carbon | escalate when Hydrogen isn't confident ([Ch 17b §1.3](#content/17b_llm_applications)) |
+| Tools: ticket status, password reset | ADK agent, deployed to Agent Runtime | sessions and Memory Bank keep the conversation |
+| Only reset the caller's own password | Agent Identity, Agent Gateway | the agent's own identity, deny by default |
+| Block injected instructions in articles | Model Armor | screens inputs and outputs ([Ch 17b §11.3](#content/17b_llm_applications)) |
+| Run the 150-case golden set | Agent Evaluation, Simulation | before every release |
+
+**Snapshot — TPUs per chip, as of December 2026** (Google Cloud TPU7x documentation, updated 18 November 2026):
+
+| Spec | TPU v5p | TPU v6e (Trillium) | TPU7x (Ironwood) |
+|---|---|---|---|
+| Peak FP8 TFLOPS | 459 | 918 | 4,614 |
+| Peak BF16 TFLOPS | 459 | 918 | 2,307 |
+| HBM | 95 GiB | 32 GiB | 192 GiB |
+| HBM bandwidth | 2.77 TB/s | 1.64 TB/s | 7.38 TB/s |
+| Chips per pod | 8,960 | 256 | 9,216 |
+
+*Pod compute = chips × compute per chip = 9,216 × 4,614 TFLOPS ≈ 42.5 exaFLOPS (FP8): about 10× v5p's FP8 per chip and 6× Trillium's memory.*
+
+> **Gotchas**
+> - Saying only "Vertex AI": it ships as Gemini Enterprise Agent Platform. Old names survive in places, such as the ADK command-line target `agent_engine`.
+> - Quoting Gemini 4 Argon as current: it is deprecated, and its requests route to Carbon from 15 December 2026.
+> - Comparing chips at different precisions: Ironwood's 4,614 TFLOPS is FP8; its BF16 peak is half that. Peak is not delivered throughput.
+> - Mixing up Gemini Nano (closed, on device) and Gemma (open weights you run yourself).
+> - Assuming TensorFlow on Ironwood: TPU7x supports JAX and PyTorch, not TensorFlow.
+
+> **30-second answer:** "Google owns three layers. Models: Gemini 4 Carbon, Neon and Hydrogen, plus Flash-Lite, Nano, Gemma 4 and media models. Platform: Gemini Enterprise Agent Platform, Vertex AI's successor since April 2026 — ADK to build, Agent Runtime to run, Agent Identity and Gateway to govern. Chips: TPU7x Ironwood, 9,216 chips a pod, about 42.5 exaFLOPS FP8."
+
+<details>
+<summary><strong>Go deeper</strong> — Ironwood's design · who uses TPUs · Google papers to know</summary>
+
+**Ironwood's design.** Each TPU7x chip has two chiplets, each with one TensorCore, two SparseCores and 96 GiB of HBM, joined by a fast die-to-die link; JAX sees each chip as two devices. Chips link in 4 × 4 × 4 cubes; a full pod is 144 cubes. Design for TPUs, and how they differ from GPUs, is in [Ch 29](#content/29_gpus_tpus_infrastructure).
+
+**Who uses TPUs.** In October 2025 Anthropic announced it would use up to one million TPUs, bringing well over a gigawatt of capacity online in 2026. Apple pre-trained its third-generation foundation models (June 2026) on Cloud TPUs.
+
+**Google papers interviewers like:**
+
+| Paper | Year | Idea |
+|---|---|---|
+| Attention Is All You Need | 2017 | the Transformer |
+| BERT | 2018 | bidirectional pre-training |
+| T5 | 2019 | every task as text-to-text |
+| Switch Transformer | 2021 | sparse mixture of experts at trillion-parameter scale |
+| Chain-of-Thought Prompting | 2022 | step-by-step reasoning from prompting alone |
+| Chinchilla (DeepMind) | 2022 | the compute-optimal ratio of data to parameters |
+| Gemini technical reports | 2023– | native multimodality, long context, sparse MoE |
+
+</details>
+
+<details>
+<summary><strong>Recap card</strong> — one-page summary</summary>
+
+![Recap infographic "Google's AI Engineer Stack: Vertex AI is now Gemini Enterprise Agent Platform", as of November 2026: the names changed at Google Cloud Next, 22 April 2026. Four platform layers: Model Garden (Gemini, Gemma, Claude, 200+ models); Build (ADK in Python, TypeScript, Go and Java; low-code Agent Studio); Run (Agent Runtime, formerly Agent Engine, with sessions, Memory Bank and long-running agents); Govern and Measure (Agent Identity, Registry, Gateway, Agent Evaluation, Observability), plus the classic MLOps services Pipelines, Feature Store and Model Registry. An ADK agent is name + model + instruction + tools, deployed with adk deploy agent_engine. Pick by question: multi-agent on Google Cloud, ADK and Agent Runtime; an AI feature inside an app, Genkit; a neutral multi-cloud framework, LangChain or LangGraph; low-code, Agent Studio. Trap: old names live on — the CLI says agent_engine and the API resource is ReasoningEngine.](diagrams/fw19_info_google_agent_platform_ai.png)
+
+*Snapshot from November 2026. The platform layers still hold; for a new agent, start from Gemini 4 Hydrogen rather than the model named in the card's example.*
+
+</details>
+
+### Check yourself
+
+<details>
+<summary><strong>Q1 · "How would you build and run a multi-agent help-desk system on Google Cloud?" Which pieces do you name?</strong></summary>
+
+Gemini 4 Hydrogen for most turns and Carbon for hard ones; ADK (or Agent Studio) to build the agents; Agent Runtime with sessions and Memory Bank to run them; Agent Identity, Registry and Gateway with Model Armor to govern them; Agent Evaluation and Observability to test and trace them; A2A between agents and MCP to tools (§8.1).
+
+</details>
+
+<details>
+<summary><strong>Q2 · How do you get Ironwood's 42.5 exaFLOPS, and why shouldn't you compare it directly with a BF16 number?</strong></summary>
+
+Pod compute = chips × compute per chip = 9,216 × 4,614 TFLOPS ≈ 42.5 exaFLOPS, at FP8. Ironwood's BF16 peak is 2,307 TFLOPS a chip, half the FP8 figure, so compare chips at the same precision, and remember that peak numbers are not what a real workload sustains (§8.1).
+
+</details>
+
+<details>
+<summary><strong>Q3 · What is the difference between Gemini Nano and Gemma 4?</strong></summary>
+
+Gemini Nano is Google's closed on-device model, shipped inside Android through AICore and reached through the ML Kit GenAI APIs. Gemma 4 is a family of open-weight models (Apache 2.0) that you download, fine-tune and run anywhere; Gemini Nano 4 is built on Gemma 4's architecture (§8.1, §5.2).
 
 </details>
 
 ---
 
-## 20.17 Interview Questions
+# Part C — Reference
 
-**Q1. Walk me through the frontier model lineup as of November 2026.**
-Three closed labs, each with three tiers: OpenAI's GPT-6 Astra, GPT-6.1 Sol / Terra and GPT-6 Luna; Anthropic's Claude Fable 5.2 (9 Nov 2026; 8 / 40 USD per 1M tokens), Opus 5.5 (its recommended default), Sonnet 5.5 and Haiku 5.5; Google's Gemini 4 Argon (with Gemini 4 Carbon for vetted defenders), Gemini 3.8 Flash and Flash-Lite — plus SpaceXSI's Grok 4.7. Nearly all have ~1M-token context and a reasoning-effort dial. The leader depends on the test: Claude Opus 5.5 tops Terminal-Bench 4.1, GPT-6 Astra tops Humanity's Last Exam and ARC-AGI-3, Gemini 4 Carbon tops Arena and the Artificial Analysis index. Open weights (Kimi K3, DeepSeek V4.x, Mistral Large 4, Qwen 3.5) trail by a few months. So model choice is mostly price, latency, ecosystem and your own eval.
+The counterweight to the hype, the common mistakes, practice questions and the points to remember.
 
-**Q2. When does test-time compute scaling beat parameter scaling?**
-On hard, checkable, multi-step work — maths, code, planning — spending more inference tokens on thinking can beat a much bigger model, with diminishing returns as the budget grows. Every 2026 flagship exposes this as an effort dial, and thinking tokens are billed as output. Keep it low for simple Q&A, creative writing, real-time voice and high-throughput classification, where the extra cost and latency don't buy quality.
+## 9 · Quick Reference
 
-**Q3. Why did coding-agent scores rise so fast — and why did OpenAI stop reporting SWE-bench Verified?**
-Scores rose from four compounding factors: stronger base models, test-time reasoning, better harnesses (file tools, test runners, diff review, memory) and RL on agentic traces. But in February 2026 OpenAI found that at least 59.4% of the hard Verified tasks it audited had tests that reject correct fixes, and that every frontier model it tested could reproduce some gold patches — so gains reflected exposure, not skill. It recommended SWE-bench Pro, then in July 2026 estimated ~30% of Pro's tasks were broken and retracted that advice. Harness matters as much as the model: on ARC-AGI-3, GPT-6 Astra scored 54.8% in one harness and 99.9% in another at the same effort.
+Everything to revise from before an interview. Names and numbers are dated December 2026; the shapes behind them last much longer.
 
-**Q4. How does INT4 quantization let a 7B model run on a phone?**
-Each weight goes from 32 bits (FP32, 28 GB total) to 4 bits (INT4, 3.5 GB) — an 8× reduction. Methods like GPTQ and AWQ calibrate the rounding on sample data so the accuracy loss is usually small (measure it on your task — long reasoning suffers first). An NPU (Qualcomm, MediaTek, Apple Neural Engine, Google Tensor) runs it. In practice phones ship even smaller models: Apple's on-device AFM 3 Core is about 3B, and Gemini Nano runs through Android's AICore.
+### 9.1 What's not new — and still wins?
 
-**Q5. EU AI Act — what dates and obligations matter for a foundation-model provider?**
-Obligations for general-purpose AI providers have applied since 2 Aug 2025: technical documentation, a public summary of training content and a copyright policy, plus evaluations, incident reporting and cybersecurity for systemic-risk models (presumed above 10²⁵ training FLOPs). From 2 Aug 2026 the Act applies generally and the Commission can fine GPAI providers (up to €15M or 3% of turnover); models already on the market before Aug 2025 must comply by 2 Aug 2027. The 2026 AI Omnibus moved high-risk rules to 2 Dec 2027 (Annex III) and 2 Aug 2028 (products). Banned practices can cost up to €35M or 7% of worldwide turnover.
+**In short:** Many production systems still run classical machine learning, because on tabular data, ranking and forecasting it is faster, cheaper, easier to debug and good enough. Add an LLM only where its extra quality pays for its latency and cost.
 
-**Q6. Design a Google Photos feature where users ask natural-language questions about their library.**
-(1) Embed photos with a SigLIP-style vision-language encoder into a vector index. (2) Embed the query into the same space and retrieve the top-k photos, filtered by the user's ACLs. (3) Send retrieved photos + query to a multimodal Gemini (3.8 Flash by default, Gemini 4 Argon for hard questions) — it reads images natively. (4) Answer simple searches with Gemini Nano on the device for privacy and latency; escalate complex reasoning to the cloud. (5) Respect hidden photos and filter sensitive content. (6) Measure retrieval recall, answer accuracy, p95 latency and user satisfaction.
+![Table "What is not new, and still wins": click-through-rate prediction at web scale, gradient-boosted trees (XGBoost, LightGBM); tabular fraud detection, XGBoost plus feature engineering; recommender candidate generation, two-tower retrieval plus approximate nearest-neighbour search; time-series forecasting, Prophet, classical statsmodels or lightweight transformers; search ranking, LambdaMART plus neural rerankers, not LLMs. Quote: start with the simplest classical approach that solves the problem, measure baseline quality, and only add an LLM where the marginal quality justifies the latency and cost.](diagrams/land20x_classicalml_ai.png)
 
-**Q7. How would you choose between a closed-weight API and a self-hosted open-weight model?**
-Pick closed-weight (GPT-6.x, Claude 5.5 / Fable 5.2, Gemini 4) when you want zero ops, the newest reasoning frontier, polished computer use or quick model swaps. Pick open-weight (DeepSeek V4.x, Qwen 3.5, Kimi K3, Mistral Large 4, gpt-oss, Gemma 4) for privacy and sovereignty, very high volume where token cost dominates, deep fine-tuning or distillation, or reproducible research — and check the licence first. Many stacks blend: open weights for routine traffic, a closed API for the hard tail.
+*Five jobs where a classical model is still the production default.*
 
-**Q8. What's wrong with citing MMLU or HumanEval in 2026?**
-They are saturated — frontier models have scored 90%+ for years, so they no longer separate models; GPQA Diamond (~96%) and SWE-bench Verified (retired for contamination) have joined them. Cite a current benchmark with its version, harness, source and date — Terminal-Bench 4.1, OSWorld 2.0, Humanity's Last Exam, ARC-AGI-3, or the Arena and Artificial Analysis indexes — and then say what your own task-specific eval would measure.
+- **Tabular data:** gradient-boosted trees still beat fine-tuned LLMs on most tabular problems, at a tiny fraction of the cost ([Ch 27 §6.4](#content/27_practical_ml)).
+- **Ranking and recommendation:** two-tower retrieval with nearest-neighbour search, then a learned ranker; LLMs at most rerank the top few ([Ch 28 §28.8](#content/28_semantic_search)).
+- **Forecasting:** statistical models and small, purpose-built networks are cheap, explainable and easy to monitor.
+- **Where LLMs win:** open-ended language, unstructured documents, tasks with no labelled data, and as a fallback for the long tail.
+- **Hybrids are common:** an LLM turns messy text into features (a ticket's category, a merchant description's meaning) and a classical model makes the fast decision on them.
+- **Why it matters:** latency budgets of milliseconds and volumes of thousands of requests a second rule out a model call per request.
+- **Rule of thumb:** baseline first, measure, then add an LLM only where the gain is worth the latency and cost.
 
-**Q9. The price of a fixed level of capability falls roughly 10–13× a year. What does that change architecturally?**
-Patterns that were uneconomic become routine: agent loops with dozens of LLM calls per task, hybrid retrieval with a cross-encoder reranker, multi-agent review, reasoning with thousands of thinking tokens. Design for tomorrow's prices — more calls per task, more context per call, more compute at inference — but route easy traffic to cheap tiers, because the *best* model's price has not fallen the same way and agents multiply token use (a chat feature turned into a 30-call agent can cost over 100× more).
+**Example —** a card network scores 10,000 transactions a second for fraud. Sending each as 500 tokens to the cheapest tier (USD 0.10 per million input tokens):
 
-**Q10. Computer-use agents — when should you use them, and when not?**
-Use them for legacy software with no API, one-off cross-app automation, QA of flaky internal tools and back-office data entry. Avoid them for high-QPS traffic, latency-sensitive UX, anything with a real API, or actions with a large blast radius. Per-step errors compound (99% per step gives about 74% over 30 steps), a 30-step task costs tens of cents and a minute or more, and on long professional workflows (OSWorld 2.0) the best agent completed only about 21% of tasks.
+| Approach | Work per day | Cost per day | Latency |
+|---|---|---|---|
+| LLM per transaction | 10,000 × 500 × 86,400 = 432 billion tokens | 432,000 × 0.10 = USD 43,200, input alone | hundreds of milliseconds |
+| Gradient-boosted trees | 864 million predictions on CPUs | a small CPU bill | well under a millisecond |
+
+> **Gotchas**
+> - Jumping straight to "use a Transformer" without a baseline is a red flag in interviews.
+> - Using an LLM where a lookup table or a rule would do.
+> - Forgetting that an LLM adds a vendor, a latency tail and a new failure mode to every request.
+
+> **30-second answer:** "I start with the simplest approach that solves the problem — often gradient-boosted trees or a two-tower retriever — measure the baseline, and add an LLM only where the extra quality justifies its latency and cost, for example for messy text or the long tail."
+
+### 9.2 Pitfalls: what do people get wrong?
+
+Fourteen common mistakes, each with the fix and the section that teaches it.
+
+| Mistake | Why it's wrong | Do this instead |
+|---|---|---|
+| High reasoning effort for everything | thinking tokens bill as output and add latency, with no gain on easy tasks | start low, raise the effort only on slices where evals show a gain (§2.1) |
+| Citing MMLU, HumanEval, GPQA or SWE-bench Verified | saturated or retired: they no longer separate models | cite a current benchmark with version, harness, source and date (§6.3) |
+| Memorising leaderboard digits | they change monthly, and gaps at the top sit inside the error bars | learn the shape of the field; re-run your own eval (§6.3) |
+| Comparing scores from different harnesses or versions | ARC-AGI-3 (GPT-6.2 Astra, max effort) moves from 70.3% to 100% on the harness alone | compare like with like: model, harness, effort, version (§4.1, §6.3) |
+| "Prices fall 13× a year, so our bill will shrink" | tokens per task grow faster: reasoning, long context, agents | route to cheap tiers, cache, batch; budget for more tokens (§6.1) |
+| Long context instead of retrieval | costly per question, stale, no citations, weak recall in the middle | long context for one-off documents, RAG for repeated questions (§6.2) |
+| Quoting the pre-Omnibus EU dates | high-risk rules moved to 2 December 2027 and 2 August 2028 | quote the amended timeline, with its date (§7.1) |
+| Google's 2018 AI Principles as current | revised in February 2025; the weapons and surveillance pledges were removed | cite the 2025 benefits-versus-risks framing (§7.2) |
+| Computer use where an API exists | slow, costly per step, fragile, and errors compound | call the API; keep computer use for legacy apps, sandboxed (§4.2) |
+| Skipping classical ML | trees and two-tower models win on tabular data and ranking | baseline first (§9.1) |
+| Ignoring open weights | at high volume, self-hosted open models can be far cheaper | price both on your own traffic, and check the licence (§3.1) |
+| Confusing video generation with video understanding | Veo makes clips; Gemini 4 reads them | different products, different designs (§5.1) |
+| One vendor, no fallback | Sora's API shut in September 2026, Project Mariner in May 2026, Veo 3.1's API preview in October 2026 | your own interface over two vendors, plus an eval set to re-qualify (§5.1) |
+| Saying only "Vertex AI" | it ships as Gemini Enterprise Agent Platform since April 2026 | name the layer and the current product (§8.1) |
+
+### 9.3 Review questions: can you answer these?
+
+Answer each one in your head before you open it. R1–R9 cover Part A, R10–R24 Part B and the reference.
+
+**Part A — models and capabilities**
+
+<details>
+<summary><strong>R1 · Walk me through the frontier line-up as of December 2026.</strong></summary>
+
+Three closed labs, each with tiers. OpenAI: GPT-6.2 Astra (USD 8 in, 40 out per million tokens), GPT-6.2 Sol (2 / 10) and GPT-6 Luna (0.10 / 0.50). Anthropic: Claude Fable 5.2 (8 / 40), Opus 5.5 (4 / 20, its suggested starting model), Sonnet 5.5 and Haiku 5.5. Google: Gemini 4 Carbon (4 / 20), Neon, Hydrogen and Gemini 3.5 Flash-Lite. Plus SpaceXSI's Grok 4.7. Nearly all have about 1M-token windows and an effort dial, and the leader depends on the test: Gemini 4 Carbon tops Arena text, Claude Fable 5.2 the Artificial Analysis index and ARC-AGI-3. So choose on price, latency, ecosystem and your own eval (§1.1, §6.3).
+
+</details>
+
+<details>
+<summary><strong>R2 · How do you pick a model for a job?</strong></summary>
+
+Branch on the task. Real-time mobile features: an on-device model (Gemini Nano, Apple's Foundation Models, Gemma 4 E2B). High-volume classification: the cheapest tier or self-hosted open weights. Multi-file code: a top coding model inside an agent harness. Hard science: a top tier with the effort raised. Voice: a full-duplex voice model. Privacy or sovereignty: open weights you host. Default to a fast mid tier at low effort, and move up only where evals show the cheaper choice falls short (§1.2).
+
+</details>
+
+<details>
+<summary><strong>R3 · Name three places where high reasoning effort is the wrong choice.</strong></summary>
+
+Simple lookups and FAQ answers, high-volume classification, and real-time voice; often creative writing too. Thinking tokens are billed as output and add seconds of latency, and on easy tasks they buy no accuracy. Keep effort low by default and raise it only for the slices where your evals show a gain (§2.1; [Ch 17b §2.3](#content/17b_llm_applications)).
+
+</details>
+
+<details>
+<summary><strong>R4 · When does spending more compute at answer time beat a bigger model?</strong></summary>
+
+On hard, checkable, multi-step work such as maths, code and planning: letting a model think longer can beat a much larger model, with diminishing returns as the budget grows. Every 2026 flagship exposes this as an effort setting. On simple questions the extra tokens only add cost and latency (§2.1; [Ch 17 §10.1](#content/17_llm)).
+
+</details>
+
+<details>
+<summary><strong>R5 · A 397B-total, 17B-active mixture-of-experts model against a 31B dense model: which needs more memory, and which does more compute per token?</strong></summary>
+
+Memory follows *total* parameters: at 4 bits, 397 × 4 ÷ 8 ≈ 198.5 GB against 15.5 GB, about 13× more for the MoE. Compute per token follows *active* parameters: 17B against 31B, so the MoE does about 0.55× the work. It is cheap per token but expensive to host (§3.1; [Ch 17 §7.6](#content/17_llm)).
+
+</details>
+
+<details>
+<summary><strong>R6 · When do you choose an open-weight model over a closed API?</strong></summary>
+
+For privacy and data sovereignty, very high volume where token cost dominates, deep fine-tuning or distillation, and reproducible research, after checking the licence (DeepSeek V4 is MIT; Gemma 4 and gpt-oss are Apache 2.0; others have custom terms). Choose a closed API for zero operations, the newest frontier reasoning and quick model swaps. Many stacks blend both: open weights for routine traffic, an API for the hard tail (§3.1).
+
+</details>
+
+<details>
+<summary><strong>R7 · Why did OpenAI stop reporting SWE-bench Verified, and what happened to SWE-bench Pro?</strong></summary>
+
+In February 2026 OpenAI found that many audited Verified tasks had tests that reject correct fixes, and that frontier models could reproduce the reference patches, so rising scores reflected exposure rather than skill. It recommended SWE-bench Pro instead, then on 8 July 2026 estimated that about 30% of Pro's tasks were broken and retracted that advice. Coding-agent claims now cite Terminal-Bench-style tasks, read with their error bars (§4.1).
+
+</details>
+
+<details>
+<summary><strong>R8 · An interviewer asks which model is best at coding. You don't remember the latest scores. What do you say?</strong></summary>
+
+That coding results belong to model × harness × effort, not the model alone. Name a current benchmark and its shape: on Terminal-Bench 4.1 (66 tasks) a router over several models led at 71.2% in November 2026, the best single models at about 66%, and the leaderboard's error bars (about ±3 points) barely overlap, so the lead is small. Then say how you would test candidates on your own repository and tasks (§4.1, §6.3).
+
+</details>
+
+<details>
+<summary><strong>R9 · A teammate proposes a computer-use agent to handle customer login. Critique it.</strong></summary>
+
+Login already has an API or single sign-on, so use it. Computer use is slow, costs tokens on every screenshot, breaks when the page changes, and its errors compound: 99% per step gives about 74% over 30 steps. A login flow is also high-risk: credentials on screen and pages that can carry injected instructions. Keep computer use for legacy apps with no API, in a sandboxed machine, with approval for risky steps (§4.2; [Ch 18 §7](#content/18_ai_agents)).
+
+</details>
+
+**Part B — economics, rules and Google**
+
+<details>
+<summary><strong>R10 · How has voice AI changed, and why does it matter for a phone agent?</strong></summary>
+
+Early assistants chained speech-to-text, an LLM and text-to-speech: seconds of lag, and the tone of voice was lost. Current voice models are one full-duplex model that listens while it speaks, handles interruptions and answers in a few hundred milliseconds, often handing hard questions to a reasoning model in the background. That is what makes phone agents usable; price both the per-minute voice layer and the reasoning tokens (§5.1).
+
+</details>
+
+<details>
+<summary><strong>R11 · How does 4-bit quantisation get a 7B model onto a phone, and what do phones actually ship?</strong></summary>
+
+Weight memory = parameters × bits ÷ 8: 7 × 32 ÷ 8 = 28 GB at FP32 but 7 × 4 ÷ 8 = 3.5 GB at 4 bits, 8× smaller, and the NPU runs it. In practice phones ship smaller models: Apple's AFM 3 Core is 3B, Gemini Nano runs through Android's AICore, Phi Silica on Copilot+ PCs. The winning pattern is local-first with a cloud fallback (§5.2; [Ch 17c §4.1](#content/17c_llm_systems)).
+
+</details>
+
+<details>
+<summary><strong>R12 · Design a Google Photos feature that answers natural-language questions about a user's library.</strong></summary>
+
+Embed photos with a vision-language encoder into a vector index; embed the question into the same space and retrieve the top matches, filtered to what this user may see (hidden photos excluded). Send the retrieved photos and the question to a multimodal Gemini 4 model, Hydrogen by default and Carbon for hard questions. Answer simple searches with Gemini Nano on the device for privacy and speed. Measure retrieval recall, answer accuracy, p95 latency and satisfaction (§5.2, §8.1).
+
+</details>
+
+<details>
+<summary><strong>R13 · The price of a fixed capability falls about 13× a year, but your bill went up. Resolve the paradox.</strong></summary>
+
+The price per token for the *same* quality fell, but tokens per task grew faster: reasoning models bill thinking as output, contexts grew, and features became agents making many calls. IT-help's chat costs USD 34 a day; as an 8-call agent it costs USD 432, 12.7×, exactly a year of decline. Route easy traffic to cheap tiers, cache and batch (§6.1).
+
+</details>
+
+<details>
+<summary><strong>R14 · If capability keeps getting cheaper, what changes in system design?</strong></summary>
+
+Patterns that were too expensive become routine: agent loops with dozens of calls, hybrid retrieval with a cross-encoder reranker, multi-agent review, long thinking on hard cases. Design for more calls and more context per task, but keep routing easy traffic to cheap tiers, because the best model's price has not fallen the same way (§6.1).
+
+</details>
+
+<details>
+<summary><strong>R15 · Llama 4 Scout advertises a 10M-token context. What does that unlock, and what doesn't it solve?</strong></summary>
+
+It lets you send very large inputs in one call: a huge code base or document set. It doesn't solve cost (every token is paid on every call), latency, freshness, per-user permissions or recall: Scout was trained at 256K, and accuracy drops for facts in the middle long before the limit. Test at the length you'll use, and keep RAG for repeated questions (§6.2; [Ch 17b §3.1](#content/17b_llm_applications)).
+
+</details>
+
+<details>
+<summary><strong>R16 · What's wrong with citing MMLU or HumanEval in 2026, and what do you cite instead?</strong></summary>
+
+They are saturated: top models have scored above 90% for years, so they no longer separate models, and GPQA Diamond and ARC-AGI-2 have joined them. Cite a current benchmark with version, harness, source and date — Terminal-Bench 4.1, ARC-AGI-3, Humanity's Last Exam, Arena or the Artificial Analysis index — and then say what your own eval would measure (§6.3).
+
+</details>
+
+<details>
+<summary><strong>R17 · On ARC-AGI-3, GPT-6.2 Astra at max effort scores 70.3% in the standard harness and 100% with its provider's adapter. What does that tell you?</strong></summary>
+
+For agents the harness — tools, prompts, memory, retries — moves the score as much as the model. When reading leaderboards, compare only results with the same harness and effort. When building, invest in your own harness and evaluate the whole system, not just the model (§6.3, §4.1).
+
+</details>
+
+<details>
+<summary><strong>R18 · Name three obligations a foundation-model provider has under the EU AI Act, their dates, and what the 2026 AI Omnibus changed.</strong></summary>
+
+Since 2 August 2025: technical documentation, a public summary of training content and a copyright policy, plus evaluations, incident reporting and cybersecurity above 10²⁵ training FLOPs. Since 2 August 2026 the Commission can fine GPAI providers (up to EUR 15M or 3%), and models on the market before August 2025 must comply by 2 August 2027. The Omnibus moved high-risk rules to 2 December 2027 (Annex III) and 2 August 2028 (products) and added bans on non-consensual sexual deepfakes and child abuse material from 2 December 2026 (§7.1).
+
+</details>
+
+<details>
+<summary><strong>R19 · Your company sells an AI hiring tool in the EU, California and Colorado. What applies?</strong></summary>
+
+In the EU, hiring is high-risk under Annex III from 2 December 2027: risk management, logging, human oversight and registration; transparency duties already apply. In Colorado, SB 26-189 from 1 January 2027: notice before use, an explanation of rejections within 30 days and a path to human review. California's SB 53 binds the frontier-model developer, not you: ask your vendor for its transparency report (§7.1, §7.2).
+
+</details>
+
+<details>
+<summary><strong>R20 · Walk through RLHF, Constitutional AI, DPO, RLAIF and RLVR. What did each fix?</strong></summary>
+
+RLHF trains a reward model from human rankings and optimises against it with PPO: effective but costly and unstable. Constitutional AI replaces much of the human harm labelling with written principles the model critiques itself against. DPO drops the reward model and the RL loop, training directly on preferred and rejected pairs. RLAIF uses AI labels for scale. RLVR rewards answers a program can check, such as tests or maths, which is how reasoning models are trained (§7.2; [Ch 17 §5.5](#content/17_llm) and [§9](#content/17_llm)).
+
+</details>
+
+<details>
+<summary><strong>R21 · Describe Google's AI stack in three layers.</strong></summary>
+
+Models: Gemini 4 Carbon, Neon and Hydrogen, Gemini 3.5 Flash-Lite, Gemini Nano on device, Gemma 4 open weights, and media models (Nano Banana, Omni, Veo, Gemini 4 Live, Lyria). Platform: Gemini Enterprise Agent Platform, Vertex AI's successor since April 2026 — ADK and Agent Studio to build, Agent Runtime with Memory Bank to run, Agent Identity, Registry and Gateway to govern, Evaluation and Observability to measure. Chips: TPU7x Ironwood, 9,216 chips a pod, about 42.5 exaFLOPS at FP8 (§8.1).
+
+</details>
+
+<details>
+<summary><strong>R22 · Why is "use Gemini 4 Hydrogen" usually a better production answer than "use Gemini 4 Carbon"?</strong></summary>
+
+Hydrogen costs USD 1.50 in and 7.50 out per million tokens against Carbon's 4 and 20, and answers faster; most production traffic is routine. The models share one request format, window and tools, so you can send the hard cases to Carbon and keep the rest on Hydrogen. Let evals, not instinct, decide where each slice goes (§8.1; [Ch 17b §1.3](#content/17b_llm_applications)).
+
+</details>
+
+<details>
+<summary><strong>R23 · How do you keep up with AI without memorising leaderboards?</strong></summary>
+
+With habits: read release notes from the main labs and frameworks, a few papers or newsletters a week, re-run new models on your own golden set before trusting public scores, build small prototypes and write up what you learn. Memorise the shape of the field and date every number. In an interview, give one recent thing you tried and what you found (§6.3).
+
+</details>
+
+<details>
+<summary><strong>R24 · When would you not use an LLM at all?</strong></summary>
+
+When a classical model or a rule solves the problem: tabular prediction such as fraud or click-through rate (gradient-boosted trees), candidate retrieval (two-tower models), forecasting, or anything with a millisecond budget at thousands of requests a second. Scoring 10,000 transactions a second with even the cheapest LLM would cost about USD 43,200 a day in input tokens alone (§9.1).
+
+</details>
+
+### 9.4 Key takeaways: what must you remember?
+
+- **The frontier is plural and tiered.** OpenAI, Anthropic and Google each sell a top, a mid and a cheap tier with about 1M-token windows; the leader changes with the benchmark, so pick on price, latency and your own eval (§1).
+- **Reasoning is a dial, not a product.** Thinking tokens bill as output: raise the effort only where a wrong answer is expensive (§2).
+- **Open weights trail by months, not years.** Memory follows total parameters, compute follows active ones, and licences differ (§3).
+- **Agents = model × harness × effort.** SWE-bench Verified is retired and Pro contested; computer use works on short tasks and struggles on long ones (§4).
+- **Generation products are short-lived.** Sora's API shut in 2026; wrap image, video and voice models behind your own interface over two vendors (§5.1).
+- **On-device AI runs 2–4B-class models on the NPU.** Go local-first and send the hard tail to the cloud (§5.2).
+- **Capability gets about 13× cheaper a year, but bills still rise.** Agents and reasoning multiply tokens; route, cache and batch (§6.1).
+- **About 1M tokens is standard, but long context doesn't replace retrieval.** Watch price thresholds and test at real length (§6.2).
+- **Benchmarks saturate, leak and break.** Give version, harness, source and date, then run your own eval (§6.3).
+- **EU AI Act:** bans since 2025, GPAI duties since August 2025, transparency since August 2026, high-risk from December 2027 and August 2028 after the AI Omnibus (§7.1).
+- **Outside the EU it's a patchwork:** a US executive order and state laws, UK testing, Chinese labels; Google's principles were revised in 2025 (§7.2).
+- **Google's stack:** Gemini 4 models, Gemini Enterprise Agent Platform (Vertex AI's successor) and TPU7x Ironwood (§8).
+- **Classical ML still wins many production jobs.** Baseline first; add an LLM where it earns its latency and cost (§9.1).
 
 ---
 
-## 20.18 Key Takeaways
-
-- **The frontier is plural and tiered** — GPT-6, Claude 5.5 / Fable 5.2 and Gemini 4 each sell a top, a workhorse and a cheap tier; the leader changes with the benchmark, so pick by task fit, price and your own eval.
-- **Open weights are a few months behind**, mostly huge sparse MoE models (Kimi K3, DeepSeek V4.x, Mistral Large 4, Muse Spark Open, Qwen 3.5): memory follows total parameters, compute follows active ones, and licences differ.
-- **Reasoning is a dial, not a product.** Every flagship has an effort setting; thinking tokens are billed as output, so turn it up only where a wrong answer is expensive.
-- **Coding agents = model × harness × effort.** SWE-bench Verified was retired for contamination, SWE-bench Pro is contested; read Terminal-Bench-style scores as noisy, harness-specific signals.
-- **Generation products are short-lived** — Sora was shut down within about a year of Sora 2; put Gemini Omni Flash, Veo, gpt-image-2 or FLUX.2 behind your own interface.
-- **Computer use is real but human-paced**: near the human baseline on short tasks (OSWorld-Verified), about 21% on long workflows (OSWorld 2.0), and expensive per step.
-- **On-device AI** runs ~3B-class models (Gemini Nano, Apple AFM 3 Core, Phi Silica) thanks to INT4 quantization and NPUs; the winning pattern is a local-first cascade.
-- **A fixed capability gets ~10–13× cheaper per year** (a16z, Epoch AI), but top-tier prices stay high and agents multiply token use — bills still rise.
-- **Long context (~1M tokens) is standard** but doesn't replace retrieval; lost-in-the-middle still bites.
-- **Context engineering** decides most of an application's quality — the user's prompt is the smallest slice ([Ch 18 §18.9](#content/18_ai_agents)).
-- **EU AI Act**: GPAI duties since Aug 2025, general application Aug 2026, high-risk rules moved to Dec 2027 / Aug 2028 by the 2026 AI Omnibus.
-- **Google's stack**: Gemini 4 + Gemini Enterprise Agent Platform (the evolution of Vertex AI: ADK, Agent Studio, Agent Runtime) + TPU7x Ironwood.
-- **Benchmarks saturate, leak and break** — always give version, harness, source and date; MMLU, HumanEval and now GPQA Diamond no longer separate models.
-- **Classical ML still wins** many production cases. Start simple; add an LLM only where it earns the latency and cost.
-
----
-
-## 20.19 Review Questions
-
-1. List three places where high reasoning effort is the *wrong* choice and explain why.
-2. Llama 4 Scout advertises a 10M-token context. What does that unlock that 1M doesn't, and what *doesn't* it solve?
-3. On ARC-AGI-3, GPT-6 Astra scored 54.8% in one harness and 99.9% in another at the same effort. What does the gap tell you about agent system design and about reading leaderboards?
-4. A teammate proposes computer-use to handle customer login. Critique.
-5. Walk through the alignment techniques from RLHF → Constitutional AI → DPO → RLAIF → RLVR, and explain what each one fixed about the previous.
-6. The price of a fixed capability falls about 13× a year, but your AI bill went up. Resolve the paradox.
-7. Design the context stack for a medical Q&A agent answering doctor-side queries against a hospital's records.
-8. EU AI Act — name three obligations a foundation-model provider has, the dates they apply, and what the 2026 AI Omnibus changed.
-9. Why is "use Gemini 3.8 Flash" usually a better production answer than "use Gemini 4 Argon"?
-10. Your interviewer asks which model is best at coding. You don't remember the latest scores. What do you say?
-11. A 397B-total / 17B-active MoE model and a 31B dense model: which needs more GPU memory, which does more compute per token, and why?
-12. Why did OpenAI stop reporting SWE-bench Verified, and why did it later retract its recommendation of SWE-bench Pro?
-
-<div class="chart-container" style="max-width: 600px; margin: 2rem auto;">
-<canvas id="interviewTopicsChart"></canvas>
-<script>
-(function() {
-  const ctx = document.getElementById('interviewTopicsChart');
-  if (!ctx || typeof Chart === 'undefined') return;
-  new Chart(ctx, {
-    type: 'radar',
-    data: {
-      labels: ['Reasoning Models', 'Multimodal AI', 'On-Device AI', 'Responsible AI', 'Context Engineering', 'Coding Agents', 'Computer Use'],
-      datasets: [{
-        label: '2024 emphasis (author estimate)',
-        data: [20, 40, 25, 50, 10, 30, 5],
-        borderColor: '#ff6384',
-        backgroundColor: 'rgba(255,99,132,0.15)'
-      }, {
-        label: '2026 emphasis (author estimate)',
-        data: [80, 80, 60, 85, 95, 90, 60],
-        borderColor: '#36a2eb',
-        backgroundColor: 'rgba(54,162,235,0.15)'
-      }]
-    },
-    options: {
-      responsive: true,
-      scales: { r: { beginAtZero: true, max: 100, ticks: { display: false } } },
-      plugins: { title: { display: true, text: 'Interview emphasis by topic, 2024 vs 2026 — author estimate, not survey data (0–100)' } }
-    }
-  });
-})();
-</script>
-</div>
-
----
-
-**Previous:** [Chapter 19 — AI Frameworks & Engineering](#content/19_ai_frameworks) | **Next:** [Chapter 21 — Design Fundamentals](#content/21_design_fundamentals)
+**Previous:** [Chapter 19b — Hands-on Lab](#content/19b_hands_on_lab) | **Next:** [Deep Learning & LLMs — Quick Revision](#content/20s_deep_learning_llms_recap)

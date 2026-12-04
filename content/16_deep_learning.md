@@ -32,20 +32,20 @@
 
 | Layer | The question it answers | Where it lives | Time |
 |-------|------------------------|----------------|------|
-| **Model** | *How does it work inside?* | **Ch 16 (you are here)**, **Ch 17** | 1,715 + 1,575 min full read · about 685 + 730 min on the fast path |
-| **Application** | *How do I build something with it?* | **Ch 17b**, **Ch 18**, **Ch 18b** | 170 + 140 + 135 min |
-| **Systems** | *How do I train and run it at scale?* | **Ch 17c**, Ch 19 | 200 + 165 min |
-| **Context** | *Where is the field right now?* | Ch 20 | 125 min |
+| **Model** | *How does it work inside?* | **Ch 16 (you are here)**, **Ch 17** | 1,715 + 905 min full read · about 685 + 260 min on the fast path |
+| **Application** | *How do I build something with it?* | **Ch 17b**, **Ch 18**, **Ch 18b**, **Ch 18c**, **Ch 19b** (lab) | 420 + 240 + 150 + 135 + 555 min |
+| **Systems** | *How do I train and run it at scale?* | **Ch 17c**, Ch 19 | 285 + 195 min |
+| **Context** | *Where is the field right now?* | Ch 20 | 180 min |
 
-**Two ways to read Ch 16 and Ch 17.** The *full read* counts every word, including the collapsed **Read as text** blocks. The *fast path* is what stays visible: the infographic, the code with its printed output, the headings and the tables. Open a **Read as text** block only when the picture is not enough. The track times below use the fast path for Ch 16 and Ch 17 and the full read for every other chapter.
+**Two ways to read Ch 16 and Ch 17.** The *full read* counts every word, including the collapsed **Read as text** blocks. The *fast path* in Ch 16 is what stays visible: the infographic, the headings, the tables and the code with its printed output; open a **Read as text** block only when the picture is not enough. In Ch 17 the fast path is Part A, the core path. The track times below use the fast path for Ch 16 and Ch 17 and the full read for every other chapter.
 
 **Pick one track — do not read everything**
 
 | Track | Choose this if… | Read in this order | Full read · fast path |
 |-------|-----------------|--------------------|---------|
-| **A — Interview in 4 weeks** | You have a tier-1 loop booked | Playbook → Ch 17 → **Ch 17c** → **Ch 16** → Ch 18 → Ch 18b → Ch 20 → Revision | ≈ 73 h · ≈ 41 h |
-| **B — Understand deeply** | You want real intuition, no deadline | **Ch 16** → Ch 17 → **Ch 17b** → **Ch 17c** → Ch 18 → Ch 18b → Ch 19 → Ch 20 | ≈ 70 h · ≈ 39 h |
-| **C — Ship a product** | You are building with LLMs right now | Ch 17 → **Ch 17b** → Ch 18 → Ch 18b → Ch 19 → **Ch 17c** (Parts 1–3, 5) | ≈ 38 h · ≈ 24 h |
+| **A — Interview in 4 weeks** | You have a tier-1 loop booked | Playbook → Ch 17 → **Ch 17c** → **Ch 16** → Ch 18 → Ch 18b → Ch 20 → Revision | ≈ 73 h · ≈ 40 h |
+| **B — Understand deeply** | You want real intuition, no deadline | **Ch 16** → Ch 17 → **Ch 17b** → **Ch 17c** → Ch 18 → Ch 18b → Ch 18c → Ch 19 → Ch 19b → Ch 20 | ≈ 98 h · ≈ 51 h |
+| **C — Ship a product** | You are building with LLMs right now | Ch 17 → **Ch 17b** → Ch 18 → Ch 18b → Ch 18c → Ch 19 → **Ch 19b** → **Ch 17c** (§1–5, §7) | ≈ 64 h · ≈ 34 h |
 
 **Depth ladder — know when to stop**
 
@@ -67,25 +67,25 @@ Not every topic deserves the same effort. Decide the level you need *before* you
 | Backpropagation | Ch 16 §1.1 | **L3** | Asked as a from-scratch derivation; the worked example here is enough |
 | Optimizers (SGD → Adam → AdamW) | Ch 16 §1.2 | **L2** | Compare-and-justify question; know the Adam update well enough to write it in six lines |
 | Normalization (Batch / Layer / RMS) | Ch 16 §1.5 | **L3** | RMSNorm is a common 10-minute coding warm-up |
-| Self-attention | Ch 16 §3.3, Ch 17 §2.4 | **L3** | The single most-implemented interview problem |
-| Multi-head, grouped-query & latent attention (MHA/MQA/GQA/MLA) | Ch 17 §2.4 | **L3** | "Compare MHA / MQA / GQA — why did Llama pick GQA?" |
-| Sliding-window attention & the modern block (SwiGLU, RMSNorm, pre-LN) | Ch 17 §2.4 | **L2** | "How does a 2026 block differ from the 2017 one?" |
+| Self-attention | Ch 16 §3.3, Ch 17 §3.1 | **L3** | The single most-implemented interview problem |
+| Multi-head, grouped-query & latent attention (MHA/MQA/GQA/MLA) | Ch 17 §7.2 | **L3** | "Compare MHA / MQA / GQA — why did Llama pick GQA?" |
+| Sliding-window attention & the modern block (SwiGLU, RMSNorm, pre-LN) | Ch 17 §7.1, §7.3 | **L2** | "How does a 2026 block differ from the 2017 one?" |
 | Positional encodings (sinusoidal, RoPE) | Ch 16 §3.4 | **L3** | RoPE is an Easy-rated implementation question |
 | BERT vs GPT (encoder vs decoder) | Ch 16 §3.5 | **L2** | Architecture-choice question |
 | Tokenization / BPE | Ch 17 §2.2 | **L3** | Easy-rated implementation question |
-| Decoding strategies (temperature, top-k, top-p) | Ch 17 §2.6 | **L3** | Very commonly coded |
-| Scaling laws (Chinchilla) | Ch 17 §3.7 | **L2** | Reasoning-about-budget question |
-| SFT / RLHF / DPO / GRPO | Ch 17 §3.3–3.5c | **L2**, DPO **L3** | DPO loss is a Hard-rated implementation at frontier labs |
-| Alignment family & reward hacking | Ch 17 §3.5c | **L2** | "Compare SFT, DPO, GRPO and RLVR — what data does each need?" |
-| Distill vs quantize vs prune | Ch 17c §3.4 | **L2** | "Make this cheaper to serve" has three answers |
-| LoRA / QLoRA | Ch 17b §9.4 | **L3** | Implemented at Meta, Google, Anthropic, OpenAI, Databricks |
-| Mixture of Experts | Ch 16 §6.1, Ch 17 §4.8 | **L2** | Active vs total parameters; routing intuition |
+| Decoding strategies (temperature, top-k, top-p) | Ch 17 §4.4 | **L3** | Very commonly coded |
+| Scaling laws (Chinchilla) | Ch 17 §8.2 | **L2** | Reasoning-about-budget question |
+| SFT / RLHF / DPO / GRPO | Ch 17 §5.4–5.6, §9 | **L2**, DPO **L3** | DPO loss is a Hard-rated implementation at frontier labs |
+| Alignment family & reward hacking | Ch 17 §9.5 | **L2** | "Compare SFT, DPO, GRPO and RLVR — what data does each need?" |
+| Distill vs quantize vs prune | Ch 17c §4.4 | **L2** | "Make this cheaper to serve" has three answers |
+| LoRA / QLoRA | Ch 17b §9.2 | **L3** | Implemented at Meta, Google, Anthropic, OpenAI, Databricks |
+| Mixture of Experts | Ch 16 §6.1, Ch 17 §7.6 | **L2** | Active vs total parameters; routing intuition |
 | KV cache | Ch 17c §1.2 | **L3** | Implemented at Anthropic, OpenAI, Meta, Perplexity |
-| Quantization | Ch 17c §3.1 | **L2** | Weight-only vs W8A8 — which phase each one helps |
+| Quantization | Ch 17c §4.1 | **L2** | Weight-only vs W8A8 — which phase each one helps |
 | Continuous batching | Ch 17c §2.1 | **L3** | Implemented at Perplexity, Together AI, Anyscale, Meta |
-| RAG (end to end) | Ch 17b §9.1, Ch 19 §19.9 | **L4** | Appears as a full system-design round |
+| RAG (end to end) | Ch 17b §7.1, Ch 17b §7 | **L4** | Appears as a full system-design round |
 | Agents & tool calling | Ch 18 | **L4** | Now a separate round at several companies |
-| Evaluation & LLM-as-judge | Ch 17c §4 | **L2** | "How do you know it got better?" is asked every time |
+| Evaluation & LLM-as-judge | Ch 17b §10 | **L2** | "How do you know it got better?" is asked every time |
 
 **The implementation ladder — what you will actually be asked to code ★★★ `L3`**
 
@@ -93,24 +93,24 @@ The depth map above says *which* topics need L3. This is the concrete list, in t
 
 | # | Implement | Where it's explained | Difficulty | Reported at |
 |---|---|---|---|---|
-| 1 | **Byte-Pair Encoding** — train merges, then encode | [Ch 17 §2.2 — BPE in code](#content/17_llm) | Easy | Broadly |
+| 1 | **Byte-Pair Encoding** — train merges, then encode | [Ch 17 §2.2 — BPE](#content/17_llm) | Easy | Broadly |
 | 2 | **Sinusoidal positional encoding** | [Ch 16 §3.4](#content/16_deep_learning) | Easy | Broadly |
 | 3 | **RoPE** — rotate Q and K by position | [Ch 16 §3.4](#content/16_deep_learning) | Easy | Broadly |
 | 4 | **RMSNorm** | [Ch 16 §1.5](#content/16_deep_learning) | Easy | Broadly |
-| 5 | **Softmax, numerically stable** — subtract the max | [Ch 17 §1.4 — Softmax](#content/17_llm) | Easy | Apple, Meta, Google, Amazon |
-| 6 | **Scaled dot-product attention** | [Ch 17 §2.4 — Query, Key, Value](#content/17_llm) | Medium | The most-asked of all |
-| 7 | **Multi-head attention** — split, attend, concat, project | [Ch 17 §2.4 — Multiple Attention Heads](#content/17_llm) | Medium | Broadly |
-| 8 | **Grouped-query attention** — share K/V across groups | [Ch 17 §2.4 — Multi-Query and Grouped-Query Attention](#content/17_llm) | Medium | Broadly |
+| 5 | **Softmax, numerically stable** — subtract the max | [Ch 17 §4.1 — Softmax](#content/17_llm) | Easy | Apple, Meta, Google, Amazon |
+| 6 | **Scaled dot-product attention** | [Ch 17 §3.2 — Query, Key, Value](#content/17_llm) | Medium | The most-asked of all |
+| 7 | **Multi-head attention** — split, attend, concat, project | [Ch 17 §3.3 — Multiple heads](#content/17_llm) | Medium | Broadly |
+| 8 | **Grouped-query attention** — share K/V across groups | [Ch 17 §7.2 — Sharing keys and values](#content/17_llm) | Medium | Broadly |
 | 9 | **KV cache** — append and reuse across decode steps | [Ch 17c §1.2](#content/17c_llm_systems) | Medium | Anthropic, OpenAI, Meta, Perplexity |
-| 10 | **Sampling** — temperature, top-k, top-p | [Ch 17 §2.6 — Sampling from Logits in NumPy](#content/17_llm) | Medium | OpenAI, Anthropic, Cohere, DeepMind |
-| 11 | **Sliding-window attention** | [Ch 17 §2.4 — Sliding-Window Attention](#content/17_llm) | Medium | Mistral, Anthropic, Google, DeepMind |
-| 12 | **LoRA layer** — low-rank adapter on a frozen weight | [Ch 17b §9.4](#content/17b_llm_applications) | Medium | Meta, Google, Anthropic, OpenAI, Databricks |
-| 13 | **KL divergence loss** | [Ch 17 §1.4 — KL divergence](#content/17_llm) | Easy | Broadly |
-| 14 | **DPO loss** | [Ch 17 §3.5 — Runnable DPO loss](#content/17_llm) | Hard | Anthropic, OpenAI, DeepMind, Meta |
-| 15 | **Mixture-of-Experts layer** — routing + top-k gating | [Ch 17 §4.8 — a MoE layer in NumPy](#content/17_llm) | Hard | Google, DeepMind, Mistral, Databricks |
+| 10 | **Sampling** — temperature, top-k, top-p | [Ch 17 §4.4 — Choosing the next token](#content/17_llm) | Medium | OpenAI, Anthropic, Cohere, DeepMind |
+| 11 | **Sliding-window attention** | [Ch 17 §7.3 — Sliding-Window Attention](#content/17_llm) | Medium | Mistral, Anthropic, Google, DeepMind |
+| 12 | **LoRA layer** — low-rank adapter on a frozen weight | [Ch 17b §9.2](#content/17b_llm_applications) | Medium | Meta, Google, Anthropic, OpenAI, Databricks |
+| 13 | **KL divergence loss** | [Ch 17 §9.1 — KL divergence](#content/17_llm) | Easy | Broadly |
+| 14 | **DPO loss** | [Ch 17 §9.3 — DPO loss](#content/17_llm) | Hard | Anthropic, OpenAI, DeepMind, Meta |
+| 15 | **Mixture-of-Experts layer** — routing + top-k gating | [Ch 17 §7.6 — Mixture of Experts](#content/17_llm) | Hard | Google, DeepMind, Mistral, Databricks |
 | 16 | **Speculative decoding** — draft, verify, accept prefix | [Ch 17c §2.5](#content/17c_llm_systems) | Hard | Google, DeepMind, Anthropic, Apple |
 | 17 | **Continuous batching** — the scheduler loop | [Ch 17c §2.1](#content/17c_llm_systems) | Hard | Perplexity, Together AI, Anyscale, Meta |
-| 18 | **GRPO** — group-relative advantage, no critic | [Ch 17 §3.5b — Runnable GRPO](#content/17_llm) | Expert | DeepMind, Anthropic, OpenAI |
+| 18 | **GRPO** — group-relative advantage, no critic | [Ch 17 §9.4 — GRPO](#content/17_llm) | Expert | DeepMind, Anthropic, OpenAI |
 
 **How to use this ladder**
 
@@ -131,8 +131,8 @@ This chapter is the *model* layer, so it deliberately stops where a topic become
 |---|---|
 | Serving — prefill vs decode, continuous batching, KV cache maths, quantization trade-offs, evaluation | [Ch 17c — LLM Systems](#content/17c_llm_systems) |
 | Distributed training — DDP, FSDP, ZeRO, tensor & pipeline parallelism | [Ch 29 — GPUs, TPUs & Infrastructure](#content/29_gpus_tpus_infrastructure) |
-| Knowledge distillation and pruning — the mechanisms | [Ch 29 §24.9](#content/29_gpus_tpus_infrastructure) (the *decision* is in [Ch 17c §3.4](#content/17c_llm_systems)) |
-| GPU/TPU hardware, cost per GPU-hour, emerging silicon | [Ch 29 — GPUs & TPUs](#content/29_gpus_tpus_infrastructure) · [Ch 37 — Scale & Infra Cases](#content/37_system_design_cases_scale_infra) |
+| Knowledge distillation and pruning — the mechanisms | [Ch 29 §24.9](#content/29_gpus_tpus_infrastructure) (the *decision* is in [Ch 17c §4.4](#content/17c_llm_systems)) |
+| GPU/TPU hardware, cost per GPU-hour, emerging silicon | [Ch 29 — GPUs & TPUs](#content/29_gpus_tpus_infrastructure) · [Ch 41 — AI & ML Cases](#content/41_system_design_cases_ai) |
 | Vector index internals — HNSW, IVF-PQ, hybrid search, reranking | [Ch 28 — Semantic Search](#content/28_semantic_search) |
 | Jailbreaks, red-teaming, benchmark contamination | [Ch 33b — LLM Interview Questions Pt 2](#content/33b_llm_interview_questions_part2) |
 | Neural-network *fundamentals* — backprop mechanics, CNNs, LSTM basics | [Ch 14 — Neural Networks](#content/14_neural_networks) |
@@ -1284,7 +1284,7 @@ Two practical rules follow:
 
 **Why not MSE for classification?** Squared error on a sigmoid output $p$ has gradient $2(p - y)\,p(1-p)$ with respect to the logit. When the model is confidently wrong ($p = 0.01$, truth $= 1$) the $p(1-p)$ factor flattens it to $-0.0196$, while cross-entropy still gives $-0.99$ — **50× stronger**. Cross-entropy is the loss whose gradient does not vanish exactly when the model most needs it.
 
-**Language models** use this same loss: the training loss is the cross-entropy averaged over tokens, and **perplexity $= e^{\text{loss}}$** (loss 2.0 nats $\to$ perplexity 7.4: as unsure as choosing among ~7 equally likely tokens; with $\log_2$ the same quantity is $2^{\text{loss}}$). See [Ch 17c §4.6](#content/17c_llm_systems).
+**Language models** use this same loss: the training loss is the cross-entropy averaged over tokens, and **perplexity $= e^{\text{loss}}$** (loss 2.0 nats $\to$ perplexity 7.4: as unsure as choosing among ~7 equally likely tokens; with $\log_2$ the same quantity is $2^{\text{loss}}$). See [Ch 17c §6.2](#content/17c_llm_systems).
 
 </details>
 
@@ -1717,7 +1717,7 @@ Here $d$ is the number of features, $\odot$ means element-by-element multiplicat
   → scale fixed (RMS = 1), but the mean is NOT zero — and that is fine
 ```
 
-**Why LLMs switched.** It is one reduction instead of two (no mean), has no $\beta$ to store, and so is cheaper on GPUs. The RMSNorm paper (Zhang & Sennrich, 2019) argued that *re-scaling*, not *re-centering*, is what makes LayerNorm work, and found the same quality with a measurable speed-up; T5 (2019) already used this form. Llama, Gemma, Mistral, Qwen and DeepSeek all use RMSNorm, placed **before** each attention and MLP block ("pre-norm") — see the next subsection and the modern block in [Ch 17 §2.4](#content/17_llm). One property to remember: RMSNorm ignores the *scale* of its input (multiply $x$ by 1000 and the output is the same) but not a *shift* (adding a constant changes it).
+**Why LLMs switched.** It is one reduction instead of two (no mean), has no $\beta$ to store, and so is cheaper on GPUs. The RMSNorm paper (Zhang & Sennrich, 2019) argued that *re-scaling*, not *re-centering*, is what makes LayerNorm work, and found the same quality with a measurable speed-up; T5 (2019) already used this form. Llama, Gemma, Mistral, Qwen and DeepSeek all use RMSNorm, placed **before** each attention and MLP block ("pre-norm") — see the next subsection and the modern block in [Ch 17 §7.1](#content/17_llm). One property to remember: RMSNorm ignores the *scale* of its input (multiply $x$ by 1000 and the output is the same) but not a *shift* (adding a constant changes it).
 
 **The 10-minute warm-up.** Implementing `rms_norm` from memory is a common interview exercise. The checklist: take the mean over the **last axis** with `keepdims=True` so shapes broadcast, put $\epsilon$ **inside** the square root, multiply by the gain at the end, and compute in float32 (a float16 $x^2$ overflows once $|x| > 255$). The program below checks itself four ways: the chapter's example, a constant vector, huge values, and all zeros.
 
@@ -2386,7 +2386,7 @@ GPT-2 describes exactly this ("scale the weights of residual layers at initializ
 
 - **ReZero / Fixup** — a zero-initialised scale or last layer in each branch.
 - **adaLN-Zero** in Diffusion Transformers (DiT) — the conditioning layer's gate starts at 0, so each block begins as the identity.
-- **LoRA** — one adapter matrix ($B$ in the original paper) starts at 0, so $\Delta W = BA = 0$ and fine-tuning starts from the pretrained model exactly (the adapter itself is explained in [Ch 17b §9.4](#content/17b_llm_applications)).
+- **LoRA** — one adapter matrix ($B$ in the original paper) starts at 0, so $\Delta W = BA = 0$ and fine-tuning starts from the pretrained model exactly (the adapter itself is explained in [Ch 17b §9.2](#content/17b_llm_applications)).
 - **ControlNet** — "zero convolutions" join the new branch to the frozen model.
 
 Is an all-zero matrix not the symmetry trap from above? No. The rows of a zero-initialised $W_{out}$ each receive a *different* gradient $\delta_i h^\top$ (nonzero, because its input $h$ and the upstream error $\delta$ are nonzero), so it leaves zero on the very first step. The symmetry trap is about hidden units that are *copies of each other*, not about one matrix starting at zero.
@@ -2531,7 +2531,7 @@ Your numbers will move a little with another seed or width; the orders of magnit
 - **ReLU** — slope exactly 1 or 0: no saturation on the positive side, and the cheapest of all. The price is dead units (below).
 - **Leaky ReLU** — slope 0.01 on the negative side, so a unit cannot die completely. PReLU makes that slope learnable.
 - **GELU and SiLU** — smooth look-alikes of ReLU. They dip *below* zero (to −0.170 and −0.278) before coming back up, their slope is smooth and can exceed 1 (1.085 at $x=2$), and it is almost never exactly 0, so units do not die. They are near twins: $\text{GELU}(x) \approx x\,\sigma(1.702x)$ to within 0.02, and SiLU is the same with 1 in place of 1.702 — a softer gate. In Transformers they usually train slightly better than ReLU; the reason is not settled (smoothness and a nonzero gradient for small negative inputs are the usual explanations).
-- **Softmax** is not element-wise: it couples the whole vector into probabilities. Subtract the max before exponentiating to avoid overflow ([Ch 17 §1.4](#content/17_llm)). With cross-entropy its gradient collapses to $s - y$ — the same "prediction minus truth" you met in §1.1, Step B.
+- **Softmax** is not element-wise: it couples the whole vector into probabilities. Subtract the max before exponentiating to avoid overflow ([Ch 17 §4.1](#content/17_llm)). With cross-entropy its gradient collapses to $s - y$ — the same "prediction minus truth" you met in §1.1, Step B.
 
 </details>
 
@@ -2625,7 +2625,7 @@ A plain feed-forward layer pushes every hidden unit through the *same* fixed gat
 | **GeGLU** | GELU | same shape, gate = GELU |
 | **SwiGLU** | SiLU (Swish) | same shape, gate = SiLU |
 
-The block diagram of the modern Transformer layer is in [Ch 17 §2.4](#content/17_llm). The one new cost is a third matrix, so implementations shrink the hidden width to keep the parameter count level. A plain FFN has two $d \times 4d$ matrices: $2 \times d \times 4d = 8d^2$ parameters. A gated FFN has three $d \times d_{ff}$ matrices: $3\,d\,d_{ff}$. Setting them equal gives $d_{ff} = 8d/3 \approx 2.67\,d$ — "two thirds of $4d$", the rule in the Llama paper and the one Shazeer used for T5 (hidden 3072 → 2048). For $d = 4096$: $8d/3 = 10922.7$, rounded to a multiple of 256 gives **11008**, the hidden width of Llama 2 7B.
+The block diagram of the modern Transformer layer is in [Ch 17 §7.1](#content/17_llm). The one new cost is a third matrix, so implementations shrink the hidden width to keep the parameter count level. A plain FFN has two $d \times 4d$ matrices: $2 \times d \times 4d = 8d^2$ parameters. A gated FFN has three $d \times d_{ff}$ matrices: $3\,d\,d_{ff}$. Setting them equal gives $d_{ff} = 8d/3 \approx 2.67\,d$ — "two thirds of $4d$", the rule in the Llama paper and the one Shazeer used for T5 (hidden 3072 → 2048). For $d = 4096$: $8d/3 = 10922.7$, rounded to a multiple of 256 gives **11008**, the hidden width of Llama 2 7B.
 
 </details>
 
@@ -2707,7 +2707,7 @@ This reflects open model reports as of late 2026. To check any model, open its `
    (B/p = bytes per parameter)
 ```
 
-Gradient accumulation and checkpointing shrink the right-hand bucket. Mixed precision halves it too (§1.7). Sharding the left three across GPUs — DDP, FSDP, ZeRO — is a *systems* topic: [Ch 29 §24.6](#content/29_gpus_tpus_infrastructure) has the mechanics and the strategy table is in [Ch 17 §3.6](#content/17_llm). The last subsection adds up the bytes for a 7B model.
+Gradient accumulation and checkpointing shrink the right-hand bucket. Mixed precision halves it too (§1.7). Sharding the left three across GPUs — DDP, FSDP, ZeRO — is a *systems* topic: [Ch 29 §24.6](#content/29_gpus_tpus_infrastructure) has the mechanics and the strategy table is in [Ch 17 §8.3](#content/17_llm). The last subsection adds up the bytes for a 7B model.
 
 ### Gradient accumulation — a big batch from small pieces
 
@@ -4201,14 +4201,14 @@ EfficientNet (§2.1) is built from **MBConv** blocks: the MobileNetV2 inverted r
 - **Latency.** No network round trip. A camera feature has milliseconds, not seconds — Google reports its MobileNet-V5 encoder running at up to 60 frames per second on a Pixel phone.
 - **Privacy and offline use.** The photo never leaves the device.
 - **Cost and battery.** No server GPU per request; the phone's battery and heat are the budget.
-- **int8 quantization.** Storing weights and activations as 8-bit integers makes the model 4× smaller than float32 and lets phone NPUs and EdgeTPUs use fast integer arithmetic. See [Ch 20 §20.7 — On-Device AI & Quantization](#content/20_2026_landscape) and [Ch 29 — GPUs, TPUs & Infrastructure](#content/29_gpus_tpus_infrastructure).
+- **int8 quantization.** Storing weights and activations as 8-bit integers makes the model 4× smaller than float32 and lets phone NPUs and EdgeTPUs use fast integer arithmetic. See [Ch 20 §5.2 — On-Device AI & Quantization](#content/20_2026_landscape) and [Ch 29 — GPUs, TPUs & Infrastructure](#content/29_gpus_tpus_infrastructure).
 - **Multiply-adds are not latency.** Depthwise convolutions do very little arithmetic per byte they read from memory, so they tend to be *memory-bound*, and a GPU or TPU leaves most of its arithmetic units idle on them. That is why MobileNetV3/V4 were searched with *measured* latency on real devices, and why EfficientNetV2 uses plain fused 3×3 convs in its early layers. Always benchmark on the target hardware.
 
 | Situation | Reach for |
 |---|---|
 | Phone, camera or microcontroller; tight latency and battery | A MobileNet-family model (V3/V4) or small EfficientNet, quantized to int8 |
 | Server GPU/TPU, accuracy first | ConvNeXt, a ViT or a larger EfficientNet — dense convolutions map well to that hardware |
-| A big model's accuracy on a device | Train big, **distill** into a small mobile model, then quantize ([Ch 17c §3.4](#content/17c_llm_systems) covers the LLM version of the same idea) |
+| A big model's accuracy on a device | Train big, **distill** into a small mobile model, then quantize ([Ch 17c §4.4](#content/17c_llm_systems) covers the LLM version of the same idea) |
 
 > **Say this in an interview:** "A depthwise-separable convolution splits a K×K convolution into a per-channel K×K filter plus a 1×1 mix across channels. The cost drops to about 1/C_out + 1/K² of the original — roughly 8–9× for 3×3 filters. MobileNetV2 adds the inverted residual with a linear bottleneck, V3 adds squeeze-and-excitation and hardware-aware search, and EfficientNet is built from the same MBConv blocks."
 >
@@ -4305,7 +4305,7 @@ Beware **gradient masking**: some defences only make gradients useless to the at
 Text is made of discrete tokens, so you cannot add 0.007 to a word. The same idea survives as *search for an input that pushes the model toward a bad output*:
 
 - **Suffix attacks (GCG).** Zou et al. (2023) append a short, gibberish-looking suffix to a harmful request. *Greedy Coordinate Gradient* uses the gradient of the loss "the answer starts with 'Sure, here is…'" to shortlist token swaps, tries the best candidates and keeps what lowers the loss. Suffixes found on open models transferred to closed chat models — the LLM version of the transfer attack. Defences: perplexity filters (gibberish stands out), safety training on such prompts, and guard classifiers.
-- **Prompt injection.** No gradients at all: instructions hidden in a web page, email or tool result that the model obeys as if they came from you. The root cause is that instructions and data share one channel, and it is not solved at the model level. See [Ch 17b §5.11 — Prompt Injection & Security](#content/17b_llm_applications) and the interview treatment of prompt injection, jailbreaks and red-teaming in [Ch 33b](#content/33b_llm_interview_questions_part2).
+- **Prompt injection.** No gradients at all: instructions hidden in a web page, email or tool result that the model obeys as if they came from you. The root cause is that instructions and data share one channel, and it is not solved at the model level. See [Ch 17b §11.1 — Prompt Injection & Security](#content/17b_llm_applications) and the interview treatment of prompt injection, jailbreaks and red-teaming in [Ch 33b](#content/33b_llm_interview_questions_part2).
 - **Multimodal models** inherit both: images can carry adversarial perturbations or injected text.
 
 </details>
@@ -4793,7 +4793,7 @@ one source word -> weights: [1.]  context equals that word's state: True
 
 Read one row at a time: it is one token's attention. The row for **"it"** is [0.04, 0.72, 0.05, 0.05, 0.05, 0.05, 0.04] over the seven words — nearly all on **"cat"** — this head has learned to resolve pronouns. Other heads in the same layer learn other patterns: the previous word, the verb, punctuation. That is why models use many heads (below). This is a *bidirectional* head, as in BERT; a GPT-style head would have zeros above the diagonal (see the causal mask below).
 
-> **→ The intuition and the full Transformer block** are in [Ch 14 §14.10](#content/14_neural_networks) and [Ch 17 §2.4](#content/17_llm). This section is the mechanics you are asked to implement.
+> **→ The intuition and the full Transformer block** are in [Ch 14 §14.10](#content/14_neural_networks) and [Ch 17 §3.6](#content/17_llm). This section is the mechanics you are asked to implement.
 
 </details>
 
@@ -4934,7 +4934,7 @@ The often-overlooked piece is the **output projection** $W^O \in \mathbb{R}^{hd_
 | $W^O$ | $(h \cdot d_v) \times d_{\text{model}}$ | $768 \times 768$ |
 | Layer output | $n \times d_{\text{model}}$ | $5 \times 768$ |
 
-**Parameter count.** $W^Q, W^K, W^V, W^O$ are four $d_{\text{model}} \times d_{\text{model}}$ matrices, so one attention layer has **$4\,d_{\text{model}}^2$ weights** — for BERT-base $4 \times 768^2 = 2{,}359{,}296$ (plus $4 \times 768 = 3{,}072$ biases). The feed-forward network next to it adds $8\,d_{\text{model}}^2$, which is where the "12$d^2$ per layer" rule of thumb in §3.5 comes from. Modern LLMs share keys and values across groups of heads (GQA, MQA) or compress them (MLA) to shrink the KV cache — see [Ch 17 §2.4](#content/17_llm), which also has runnable multi-head and grouped-query code.
+**Parameter count.** $W^Q, W^K, W^V, W^O$ are four $d_{\text{model}} \times d_{\text{model}}$ matrices, so one attention layer has **$4\,d_{\text{model}}^2$ weights** — for BERT-base $4 \times 768^2 = 2{,}359{,}296$ (plus $4 \times 768 = 3{,}072$ biases). The feed-forward network next to it adds $8\,d_{\text{model}}^2$, which is where the "12$d^2$ per layer" rule of thumb in §3.5 comes from. Modern LLMs share keys and values across groups of heads (GQA, MQA) or compress them (MLA) to shrink the KV cache — see [Ch 17 §7.2](#content/17_llm).
 
 </details>
 
@@ -4982,7 +4982,7 @@ Attention is one of two sub-layers in each block; the other is a position-wise f
 | Residual path | untouched — gradients flow straight down | passes through a norm in every block |
 | Training | stable at depth; little warmup needed | needs learning-rate warmup; harder when deep |
 
-A block holds $4d^2$ attention weights and $8d^2$ FFN weights (FFN width $4d$), so about $12d^2$ per layer. See [Ch 17 §2.4](#content/17_llm) ("What else changed since 2017") for RMSNorm, SwiGLU and the rest of the modern block.
+A block holds $4d^2$ attention weights and $8d^2$ FFN weights (FFN width $4d$), so about $12d^2$ per layer. See [Ch 17 §7.1](#content/17_llm) ("What changed since 2017") for RMSNorm, SwiGLU and the rest of the modern block.
 
 </details>
 
@@ -5584,7 +5584,7 @@ PI maps position 16000 -> 4000 (a position seen in training); neighbours 100, 10
 <details>
 <summary><strong>Read as text</strong> — continued</summary>
 
-Rescaling gives the model the *ability* to run at the longer length; how well it uses that length still depends on long-context training data and is checked with retrieval tests (the long-context story is in [Ch 17 §2.7](#content/17_llm)). This is how a model pre-trained at 4K–8K is extended to 128K or more with a short extra training run.
+Rescaling gives the model the *ability* to run at the longer length; how well it uses that length still depends on long-context training data and is checked with retrieval tests (the long-context story is in [Ch 17 §7.5](#content/17_llm)). This is how a model pre-trained at 4K–8K is extended to 128K or more with a short extra training run.
 
 </details>
 
@@ -5853,7 +5853,7 @@ GPT-3        estimate 174.6B   published 175B
 >
 > **The trap:** *"Why can't BERT generate text?"* — it was trained to fill blanks using both sides, never to model the next token given only the past, and it fills every blank independently. Left-to-right generation would force it to predict with no right-hand context and no way to keep its guesses consistent. (Masked-diffusion language models revive the idea, but with a different training recipe.)
 
-> **→ Deep dive:** the model families and the architecture comparison are in [Ch 17 §4.1–4.2 and §4.7](#content/17_llm); pre-training recipes are in [Ch 17 §3.1](#content/17_llm) and how instruction-tuned chat models are built on the decoder backbone is in [Ch 17 §3.3](#content/17_llm).
+> **→ Deep dive:** the model families and the architecture comparison are in [Ch 17 §6](#content/17_llm); pre-training recipes are in [Ch 17 §5.2](#content/17_llm) and how instruction-tuned chat models are built on the decoder backbone is in [Ch 17 §5.4](#content/17_llm).
 
 </details>
 
@@ -7681,7 +7681,7 @@ batch  experts touched (if routing were uniform)
 
 > **Say this in an interview:** "MoE replaces each feed-forward layer with many experts and a router that sends each token to the top-k. Total parameters grow, but compute per token only covers the active ones — though *memory* still has to hold all of them, and experts spread across GPUs need an all-to-all exchange. Routing must be balanced: classically with an auxiliary loss that is smallest when load is even; DeepSeek-V3 uses a bias on the routing score instead, which doesn't touch the output weights. Modern designs use many small experts plus a shared one."
 >
-> **The trap:** *"So a 671B MoE is as cheap to serve as a 37B dense model?"* — per token of compute, roughly; in memory, no. All 671B parameters must sit in GPU memory (about 671 GB in FP8), experts spread across GPUs add communication, and a batch of tokens activates most experts anyway. Deeper treatment, with a router you can run: [Ch 17 §4.8](#content/17_llm).
+> **The trap:** *"So a 671B MoE is as cheap to serve as a 37B dense model?"* — per token of compute, roughly; in memory, no. All 671B parameters must sit in GPU memory (about 671 GB in FP8), experts spread across GPUs add communication, and a batch of tokens activates most experts anyway. Deeper treatment, with a router you can run: [Ch 17 §7.6](#content/17_llm).
 
 </details>
 
@@ -8981,7 +8981,7 @@ graph TD
 | Precision | BF16; FP8 for some of the largest recent runs (DeepSeek-V3, Llama 4) |
 | Dropout | 0 |
 
-Because the best learning rate shrinks as models grow, big labs tune on small proxy models and transfer the settings (μP-style scaling rules; Meta's "MetaP" for Llama 4). LLM fine-tuning settings (LoRA rank, alpha, learning rates) are in [Ch 17b §9.4](#content/17b_llm_applications).
+Because the best learning rate shrinks as models grow, big labs tune on small proxy models and transfer the settings (μP-style scaling rules; Meta's "MetaP" for Llama 4). LLM fine-tuning settings (LoRA rank, alpha, learning rates) are in [Ch 17b §9.2](#content/17b_llm_applications).
 
 ---
 

@@ -437,7 +437,7 @@
       "Model drift; fix it by retraining the model on the team's own repository every week"
     ],
     "answer": 2,
-    "explanation": "Agents add a new attack surface: prompt injection, where text hidden in a web page, issue or file that the agent reads tells it what to do (OWASP Top 10 for LLM Applications 2025, LLM01). Give agents the least privilege they need, and keep scanners and human review in the loop (Ch 17b §5.11, Ch 18b §18.14)."
+    "explanation": "Agents add a new attack surface: prompt injection, where text hidden in a web page, issue or file that the agent reads tells it what to do (OWASP Top 10 for LLM Applications 2025, LLM01). Give agents the least privilege they need, and keep scanners and human review in the loop (Ch 17b §11.1, Ch 18b §4)."
   },
   {
     "q": "In 2026 Windsurf became Devin Desktop, Cursor became part of SpaceX, Kiro replaced Amazon Q Developer and Jules began closing. What lesson does the chapter draw?",
@@ -459,7 +459,7 @@
       "Build and test commands plus rules the code doesn't show, which the agent can't otherwise see"
     ],
     "answer": 3,
-    "explanation": "AGENTS.md is 'a README for agents': build and test commands, code style and house rules the code doesn't show (Claude Code reads CLAUDE.md). The agent cannot read decisions that live in meetings or in someone's head, so you write them down (Ch 18 §18.9)."
+    "explanation": "AGENTS.md is 'a README for agents': build and test commands, code style and house rules the code doesn't show (Claude Code reads CLAUDE.md). The agent cannot read decisions that live in meetings or in someone's head, so you write them down (Ch 18 §9)."
   },
   {
     "q": "Your company's agent must hand a task to an agent built by a different vendor. Which protocol from the chapter standardises that?",
@@ -569,7 +569,7 @@
       "The gap shows humans are slower than agents, so the 80% horizon measures human error"
     ],
     "answer": 0,
-    "explanation": "The 80% horizon is about 5-10x shorter than the 50% horizon (Claude Opus 4.6: about 12 h vs 1.2 h, a ratio of about 10). Errors compound over many steps, so the task length an agent handles reliably is far shorter than the length it manages half the time (Ch 18 §18.1)."
+    "explanation": "The 80% horizon is about 5-10x shorter than the 50% horizon (Claude Opus 4.6: about 12 h vs 1.2 h, a ratio of about 10). Errors compound over many steps, so the task length an agent handles reliably is far shorter than the length it manages half the time (Ch 18 §1)."
   },
   {
     "q": "In the chapter's agentic loop (spec, plan, small diff, check, review), why ask the agent for a plan before any code on tasks bigger than one file?",
@@ -624,7 +624,7 @@
       "A benchmark spreadsheet comparing vendor claims without building any application"
     ],
     "answer": 0,
-    "explanation": "Tier 3: build something that combines software engineering and AI — a RAG app, an agent, or an AI feature in an existing product — with an evaluation set (Ch 17c §4). It shows AI product integration, which Google asks for in most roles above entry level."
+    "explanation": "Tier 3: build something that combines software engineering and AI — a RAG app, an agent, or an AI feature in an existing product — with an evaluation set (Ch 17b §10). It shows AI product integration, which Google asks for in most roles above entry level."
   },
   {
     "q": "A candidate preparing for Google asks whether they may use AI tools during interviews, and how to show 'AI fluency'. What does the chapter say?",

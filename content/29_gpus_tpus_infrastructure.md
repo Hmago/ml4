@@ -308,7 +308,7 @@ A single 80 GB GPU cannot train a 7B model with Adam — and mixed precision doe
 | 405B | 810 GB | 405 GB | 203 GB | ~830–900 GB | ~7 TB |
 
 - **Inference columns are the weights only** (parameters × 2, 1 or 0.5 bytes). Add the KV cache, which for long contexts and many users can exceed the weights ([Ch 17c §1.2](#content/17c_llm_systems)).
-- **LoRA** ≈ the frozen BF16 weights (2 bytes per parameter) plus a few GB for the adapters, their optimizer state and the activations; the range depends on batch size and sequence length. **QLoRA** stores the frozen base model in 4 bits — its paper fine-tuned a 65B model on a single 48 GB GPU ([Ch 17b §9.4](#content/17b_llm_applications)).
+- **LoRA** ≈ the frozen BF16 weights (2 bytes per parameter) plus a few GB for the adapters, their optimizer state and the activations; the range depends on batch size and sequence length. **QLoRA** stores the frozen base model in 4 bits — its paper fine-tuned a 65B model on a single 48 GB GPU ([Ch 17b §9.2](#content/17b_llm_applications)).
 - **Full training** = 16 bytes per parameter plus activations.
 
 This table explains why LoRA is so popular for fine-tuning — a 7B model fits on a single 24 GB consumer GPU with LoRA, but full training needs at least two 80 GB GPUs with the optimizer state sharded between them.
@@ -437,7 +437,7 @@ A poorly tuned training job can leave most of an expensive GPU idle. This sectio
 | Technique | Bottleneck it attacks | Typical effect | Taught in |
 |-----------|-----------------------|----------------|-----------|
 | Mixed precision (BF16) | Compute — matmuls move onto Tensor Cores; bytes halve | Up to about 3× vs FP32 | [Ch 16 §1.7](#content/16_deep_learning) |
-| FlashAttention | HBM traffic of the n × n attention scores | Several times faster attention; memory O(n) | [Ch 17 §2.4](#content/17_llm) |
+| FlashAttention | HBM traffic of the n × n attention scores | Several times faster attention; memory O(n) | [Ch 17 §7.4](#content/17_llm) |
 | `torch.compile` | Memory-bound elementwise ops (fusion), Python overhead | ~1.2–1.5× | Below |
 | DataLoader workers, pinned memory | The CPU and disk feeding the GPU | Removes idle gaps | Below |
 | Gradient accumulation | Activation memory (a big batch from small pieces) | Saves memory, not time | [Ch 16 §1.9](#content/16_deep_learning) |
@@ -492,7 +492,7 @@ FlashAttention:
   extra memory: O(n)      HBM traffic: ~ n²·d² / M     (d = head size, M = SRAM size; d² < M)
 ```
 
-Same FLOPs, far fewer bytes: several times faster attention and memory that grows with n instead of n². That is what makes 128K-token training contexts practical, together with sequence parallelism (§24.6b). Each version is tuned to its hardware generation — FlashAttention-2 for the A100, FlashAttention-3 for the H100 (up to 740 TFLOP/s in FP16, 75% of peak), FlashAttention-4 for Blackwell. The algorithm, a NumPy version and the version table are in [Ch 17 §2.4](#content/17_llm); in PyTorch, `torch.nn.functional.scaled_dot_product_attention` picks a FlashAttention-style kernel for you.
+Same FLOPs, far fewer bytes: several times faster attention and memory that grows with n instead of n². That is what makes 128K-token training contexts practical, together with sequence parallelism (§24.6b). Each version is tuned to its hardware generation — FlashAttention-2 for the A100, FlashAttention-3 for the H100 (up to 740 TFLOP/s in FP16, 75% of peak), FlashAttention-4 for Blackwell. The algorithm and the version table are in [Ch 17 §7.4](#content/17_llm); in PyTorch, `torch.nn.functional.scaled_dot_product_attention` picks a FlashAttention-style kernel for you.
 
 </details>
 
@@ -609,7 +609,7 @@ These are illustrative, not guarantees: each fix only speeds up the share of the
 <details>
 <summary><strong>Read as text</strong> — the two walls, the GPU-count formula and the table of splits</summary>
 
-**Simple explanation.** One GPU hits two walls. The **memory wall**: training stores about 16 bytes per parameter (BF16 weights and gradients plus FP32 master weights and Adam state, [Ch 16 §1.7](#content/16_deep_learning)), so even a 7B model needs 112 GB and does not fit on an 80 GB GPU. The **time wall**: a large run needs millions of GPU-hours. So the work is split across many GPUs, and there are only a few things you can split — the **batch**, each layer's **matrices**, the **stack of layers**, the **sequence** of tokens and the **experts** of a mixture-of-experts model. You can also **shard** the training state itself (ZeRO / FSDP). Large runs combine several of these. The "will it fit?" napkin maths is in [Ch 17 §3.6](#content/17_llm); this section is the machinery.
+**Simple explanation.** One GPU hits two walls. The **memory wall**: training stores about 16 bytes per parameter (BF16 weights and gradients plus FP32 master weights and Adam state, [Ch 16 §1.7](#content/16_deep_learning)), so even a 7B model needs 112 GB and does not fit on an 80 GB GPU. The **time wall**: a large run needs millions of GPU-hours. So the work is split across many GPUs, and there are only a few things you can split — the **batch**, each layer's **matrices**, the **stack of layers**, the **sequence** of tokens and the **experts** of a mixture-of-experts model. You can also **shard** the training state itself (ZeRO / FSDP). Large runs combine several of these. The "will it fit?" napkin maths is in [Ch 17 §8.3](#content/17_llm); this section is the machinery.
 
 > **Maths in one line:** `GPUs = TP × CP × PP × DP` — every kind of split multiplies the GPU count: Llama 3 405B trained on 8 (tensor) × 1 (context) × 16 (pipeline) × 128 (data) = 16,384 H100s.
 
@@ -789,7 +789,7 @@ Read the grid: F = forward, B = backward, the number is the micro-batch and "." 
 <details>
 <summary><strong>Read as text</strong> — experts on different GPUs and the two all-to-alls</summary>
 
-A mixture-of-experts (MoE) layer has many expert feed-forward networks, but each token is routed to only a few of them ([Ch 17 §4.8](#content/17_llm)). Expert parallelism places different experts on different GPUs — for example 64 experts on 8 GPUs, 8 per GPU. Every MoE layer then needs two **all-to-all** exchanges: *dispatch* (send each token's vector to the GPUs that hold its chosen experts) and *combine* (send the results back). With 8 GPUs and evenly spread routing, about 7 of every 8 token copies leave their GPU, so MoE training depends on interconnect speed, and one overloaded "hot" expert makes its GPU the straggler everyone waits for. DeepSeek-V3 limits each token to experts on at most 4 nodes to bound this traffic. Expert parallelism at serving time is in [Ch 17c §2.6](#content/17c_llm_systems).
+A mixture-of-experts (MoE) layer has many expert feed-forward networks, but each token is routed to only a few of them ([Ch 17 §7.6](#content/17_llm)). Expert parallelism places different experts on different GPUs — for example 64 experts on 8 GPUs, 8 per GPU. Every MoE layer then needs two **all-to-all** exchanges: *dispatch* (send each token's vector to the GPUs that hold its chosen experts) and *combine* (send the results back). With 8 GPUs and evenly spread routing, about 7 of every 8 token copies leave their GPU, so MoE training depends on interconnect speed, and one overloaded "hot" expert makes its GPU the straggler everyone waits for. DeepSeek-V3 limits each token to experts on at most 4 nodes to bound this traffic. Expert parallelism at serving time is in [Ch 17c §3.1](#content/17c_llm_systems).
 
 </details>
 
@@ -831,7 +831,7 @@ The example uses 8 (TP) × 2 (PP) × 2 (DP) = 32 GPUs: an 80-layer model whose t
 | Llama 3 405B, 128K-token stage | 16,384 H100 | 8 | 16 | 16 | 8 (FSDP) | — | 38% |
 | DeepSeek-V3 (671B MoE) | 2,048 H800 | none | — | 16 | ZeRO-1 | 64, over 8 nodes | — |
 
-Sources: the Llama 3 paper, Table 4 (Meta, 2024), and the DeepSeek-V3 technical report (2024) — DeepSeek avoided tensor parallelism altogether through careful memory savings. For which split to reach for first, see the "order of attack" in [Ch 17 §3.6](#content/17_llm).
+Sources: the Llama 3 paper, Table 4 (Meta, 2024), and the DeepSeek-V3 technical report (2024) — DeepSeek avoided tensor parallelism altogether through careful memory savings. For which split to reach for first, see the "order of attack" in [Ch 17 §8.3](#content/17_llm).
 
 </details>
 
@@ -861,7 +861,7 @@ Variants you will meet:
 - **HSDP** (hybrid sharding): shard inside a node, replicate across nodes, so the cross-node traffic is a plain gradient all-reduce.
 - **APIs (November 2026):** PyTorch recommends **FSDP2**, `torch.distributed.fsdp.fully_shard` (PyTorch 2.6 and later; the current release is 2.15), with a migration guide from the older `FullyShardedDataParallel` wrapper (FSDP1). DeepSpeed offers ZeRO stages 1–3 plus CPU / NVMe offload.
 
-The table counts model states only — activations, the temporarily gathered layer and memory fragmentation come on top. A calculator for all four stages is in [Ch 17 §3.6](#content/17_llm). Sharding makes a model **fit**; it does not make it faster.
+The table counts model states only — activations, the temporarily gathered layer and memory fragmentation come on top. All four stages are worked through in [Ch 17 §8.3](#content/17_llm). Sharding makes a model **fit**; it does not make it faster.
 
 </details>
 
@@ -1231,7 +1231,7 @@ For a transformer with N parameters, one forward + backward pass over a single t
 
 - **Forward:** each parameter is used in one multiply-add per token = 2 FLOPs, so **2N**.
 - **Backward:** two matrix multiplies for every forward one — the gradient for the layer's input and the gradient for its weights — so **4N** ([Ch 16 §1.1](#content/16_deep_learning) shows why).
-- **Total:** **6N** per token, and **6·N·D** for a whole run over D tokens ([Ch 17 §3.7](#content/17_llm)).
+- **Total:** **6N** per token, and **6·N·D** for a whole run over D tokens ([Ch 17 §8.2](#content/17_llm)).
 
 The rule leaves out attention's own matrix products, which grow with the sequence length. PaLM's MFU formula adds **12·L·d·s** FLOPs per token (L layers, d = model width, s = sequence length). That is about 15% extra for a 7B model at 4,096 tokens and about 8% for Llama 3 405B at 8,192 tokens, so 6N alone slightly under-states MFU — and at long contexts the term matters a lot.
 
@@ -1325,7 +1325,7 @@ The first four rows are from the PaLM paper's Table 3; the 54.2% is from Korthik
 <details>
 <summary><strong>Read as text</strong> — what ten points of MFU are worth</summary>
 
-A 30-day run on 10,000 GPUs is 300,000 GPU-days. Raising MFU from 40% to 50% does the same FLOPs in 40/50 = 80% of the time — 24 days — and saves 60,000 GPU-days, or 1.44 million GPU-hours (the last line of the program). At an assumed 2–3 dollars per GPU-hour (the assumptions used in [Ch 17 §3.6](#content/17_llm) and [Ch 17c §5.2](#content/17c_llm_systems)) that is roughly 2.9–4.3 million dollars from one run. This is why teams invest in custom kernels, FlashAttention, compilers (XLA, `torch.compile`) and parallelism tuning — MFU is the number that makes those investments visible. TPUs are measured the same way: PaLM's 46.2% on TPU v4 was reached without any pipeline parallelism.
+A 30-day run on 10,000 GPUs is 300,000 GPU-days. Raising MFU from 40% to 50% does the same FLOPs in 40/50 = 80% of the time — 24 days — and saves 60,000 GPU-days, or 1.44 million GPU-hours (the last line of the program). At an assumed 2–3 dollars per GPU-hour (the assumptions used in [Ch 17 §8.3](#content/17_llm) and [Ch 17c §7.2](#content/17c_llm_systems)) that is roughly 2.9–4.3 million dollars from one run. This is why teams invest in custom kernels, FlashAttention, compilers (XLA, `torch.compile`) and parallelism tuning — MFU is the number that makes those investments visible. TPUs are measured the same way: PaLM's 46.2% on TPU v4 was reached without any pipeline parallelism.
 
 </details>
 
@@ -1529,7 +1529,7 @@ Pick hardware by the job's bottleneck: enough memory to hold the model, a fast e
 | Prototype / experiment | Single GPU (any) | Fast iteration matters most |
 | High-throughput batch inference | GPUs with vLLM / SGLang, or TPU v5e / v6e / TPU7x | Optimize cost per token |
 | Low-latency interactive inference | GPUs with TensorRT-LLM / vLLM, or SRAM-based chips (Groq, Cerebras — §24.11) | Per-user tokens per second |
-| Edge / mobile | NPU, Apple Neural Engine, CPU | Power limits ([Ch 20 §20.7](#content/20_2026_landscape)) |
+| Edge / mobile | NPU, Apple Neural Engine, CPU | Power limits ([Ch 20 §5.2](#content/20_2026_landscape)) |
 | Classical ML (XGBoost, etc.) | CPU | Not enough parallelism to justify GPU |
 | Small data (<10K samples) | CPU | Transfer overhead exceeds compute |
 
@@ -1562,7 +1562,7 @@ The GPU wins on ecosystem: CUDA has existed since 2007, so almost every library,
 <details>
 <summary><strong>Read as text</strong> — why decoding is bandwidth-bound and the three levers</summary>
 
-Training and inference have different optimization priorities. Training maximizes throughput (samples per second). Inference cares about latency (time to first token and time per output token), throughput (tokens per second) and cost per million tokens. The serving techniques themselves — KV cache, batching, quantization, speculative decoding — are taught in [Ch 17c §1–3](#content/17c_llm_systems). This section is the **hardware view** of why they work, and the home for distillation and pruning.
+Training and inference have different optimization priorities. Training maximizes throughput (samples per second). Inference cares about latency (time to first token and time per output token), throughput (tokens per second) and cost per million tokens. The serving techniques themselves — KV cache, batching, quantization, speculative decoding — are taught in [Ch 17c §1–4](#content/17c_llm_systems). This section is the **hardware view** of why they work, and the home for distillation and pruning.
 
 > **Maths in one line:** `decode step time ≈ bytes of weights ÷ HBM bandwidth` — at batch size 1, every new token streams all the weights from memory, so a 70B model in FP8 (70 GB) on an H100 (3.35 TB/s) needs at least 21 ms per token, a ceiling of about 48 tokens per second per stream.
 
@@ -1585,7 +1585,7 @@ Store the weights (and optionally the activations) in fewer bits. Fewer bytes pe
 | INT8 | 1 | 7 GB | 70 GB | Most GPUs; TPU v5e and v6e |
 | INT4 / FP4 | 0.5 | 3.5 GB | 35 GB | INT4 weight-only runs anywhere (expanded to BF16 for the maths); native FP4 on Blackwell, Rubin, AMD MI355X and later |
 
-**Rule of thumb (as of November 2026):** 8-bit is the safe default — FP8 where the hardware has it, near-lossless for most models. Go to 4-bit when you are short of memory. Below 4 bits, quality drops quickly. Which serving phase each scheme speeds up (weight-only helps decode; W8A8 and FP8 also help prefill), how GPTQ, AWQ and NVFP4 work, and measured error numbers are in [Ch 17c §3.1](#content/17c_llm_systems); KV-cache quantization is in [Ch 17c §3.2](#content/17c_llm_systems).
+**Rule of thumb (as of November 2026):** 8-bit is the safe default — FP8 where the hardware has it, near-lossless for most models. Go to 4-bit when you are short of memory. Below 4 bits, quality drops quickly. Which serving phase each scheme speeds up (weight-only helps decode; W8A8 and FP8 also help prefill), how GPTQ, AWQ and NVFP4 work, and measured error numbers are in [Ch 17c §4.1](#content/17c_llm_systems); KV-cache quantization is in [Ch 17c §4.2](#content/17c_llm_systems).
 
 </details>
 
@@ -1664,7 +1664,7 @@ alpha = 0.5, T = 2: 0.5 x CE 0.916 + 0.5 x soft 0.226 = loss 0.571
 
 Reading it: at T = 4 the teacher's "dark knowledge" — that class 1 is far more plausible than class 4 — is spread out where the student can see it (0.21 vs 0.14 instead of 0.15 vs 0.03). Without T² the soft gradient would fall from 0.348 to 0.020 and the hard-label term would drown it out; with T² it stays about 0.3 at every temperature, so α alone sets the balance.
 
-DistilBERT (66M params) keeps about 97% of BERT-base's (110M) language-understanding score while being 40% smaller and 60% faster. Today "distillation" often means fine-tuning a small model on text *generated* by a frontier model — when to distil rather than quantize or prune is in [Ch 17c §3.4](#content/17c_llm_systems).
+DistilBERT (66M params) keeps about 97% of BERT-base's (110M) language-understanding score while being 40% smaller and 60% faster. Today "distillation" often means fine-tuning a small model on text *generated* by a frontier model — when to distil rather than quantize or prune is in [Ch 17c §4.4](#content/17c_llm_systems).
 
 </details>
 
@@ -1737,7 +1737,7 @@ Reading it: the freer the pattern, the less accuracy it costs — and the less t
 <details>
 <summary><strong>Read as text</strong> — which serving stack runs on which hardware</summary>
 
-Which serving stack runs on which hardware, as of November 2026. How the servers compare feature by feature is in [Ch 19 §19.11](#content/19_ai_frameworks).
+Which serving stack runs on which hardware, as of November 2026. How the servers compare feature by feature is in [Ch 17c §5.1](#content/17c_llm_systems).
 
 | Framework | Vendor | Runs on | Best For |
 |-----------|--------|---------|----------|
@@ -1813,7 +1813,7 @@ Sources: AWS us-east-1 (via instances.vantage.sh), Google Cloud us-central1 and 
 
 - **Spot / preemptible** capacity is much cheaper but can be taken back at any time. On 6 November 2026 an AWS p5 spot instance was about 41% below on-demand and an Azure ND H100 v5 spot VM about 82% below.
 - **Commitments.** Google lists TPUs at about 30% off for a 1-year commitment and 55% off for 3 years (Ironwood: 8.40 and 5.40 per chip-hour instead of 12.00). An AWS 3-year reserved p5 is about 57% off. This is why cost models elsewhere in this book assume 2–3 USD per H100-hour: that is a long-term price, not an on-demand one.
-- **Per-token APIs** (serverless open-model hosts and the big model APIs) are a different way to buy the same compute; their economics are in [Ch 17b §13](#content/17b_llm_applications), and self-hosting capacity planning is in [Ch 17c §5](#content/17c_llm_systems).
+- **Per-token APIs** (serverless open-model hosts and the big model APIs) are a different way to buy the same compute; their economics are in [Ch 17b §1.2](#content/17b_llm_applications), and self-hosting capacity planning is in [Ch 17c §7](#content/17c_llm_systems).
 
 **Compare chips by the price of a FLOP, not the price of an hour.** Divide the hourly price by the chip's dense BF16 peak (from §24.1 and §24.7):
 
@@ -2027,7 +2027,7 @@ It depends on the method:
 - **LoRA fine-tuning (BF16):** ~18-24 GB. Base model frozen in BF16 (14 GB) + LoRA adapters (typically 0.1-1% of params) + small optimizer states + activations. Fits on a single 24 GB GPU.
 - **QLoRA (4-bit quantized base + LoRA):** ~6-10 GB. Base model in INT4 (~3.5 GB) + LoRA adapters in BF16 + optimizer. Fits on consumer GPUs like an RTX 3090.
 
-The key insight: full fine-tuning requires ~16 bytes per parameter (for Adam), LoRA reduces the trainable parameters by 100-1000x, and QLoRA additionally compresses the frozen base model. How LoRA and QLoRA work: [Ch 17b §9.4](#content/17b_llm_applications).
+The key insight: full fine-tuning requires ~16 bytes per parameter (for Adam), LoRA reduces the trainable parameters by 100-1000x, and QLoRA additionally compresses the frozen base model. How LoRA and QLoRA work: [Ch 17b §9.2](#content/17b_llm_applications).
 </details>
 
 **Q2: Explain mixed precision training and why BF16 is preferred over FP16.**
@@ -2061,7 +2061,7 @@ Standard attention computes S = Q * K^T, producing an N x N attention score matr
 
 Flash Attention avoids materializing this matrix by processing attention in tiles. It loads blocks of Q, K, V from slow HBM into fast SRAM, computes partial attention scores for that tile, and uses the **online softmax** algorithm to maintain running statistics (max and sum) so it can compute the correct softmax without seeing all scores at once. Only the final output (O = softmax(QK^T)V) is written back to HBM — the N x N intermediate matrix never exists in full.
 
-The memory drops to O(N) because only the output matrix and the running softmax statistics need to be stored. The compute is still O(N^2) — Flash Attention does not reduce the number of operations. It is faster because it dramatically reduces HBM memory accesses: the softmax steps of standard attention are memory-bandwidth-bound, so keeping the tiles in SRAM gives several times faster attention (the original paper reported 2–4×). The algorithm and its versions are in [Ch 17 §2.4](#content/17_llm).
+The memory drops to O(N) because only the output matrix and the running softmax statistics need to be stored. The compute is still O(N^2) — Flash Attention does not reduce the number of operations. It is faster because it dramatically reduces HBM memory accesses: the softmax steps of standard attention are memory-bandwidth-bound, so keeping the tiles in SRAM gives several times faster attention (the original paper reported 2–4×). The algorithm and its versions are in [Ch 17 §7.4](#content/17_llm).
 </details>
 
 **Q5: When would you choose TPUs over GPUs?**
@@ -2095,7 +2095,7 @@ Quantization reduces the numerical precision of model weights (and optionally ac
 
 **FP16 makes sense when:** quality is paramount (medical, legal, financial applications), the model is small (quality loss from INT4 is worse on smaller models), you are doing fine-tuning or further training (quantized weights cannot be trained directly), or you are measuring baseline performance before optimizing.
 
-In practice, 8-bit is the safe default: FP8 on H100-class and newer hardware (it speeds up both prefill and decode), INT8 elsewhere — nearly lossless for most models. INT4 weight-only methods like AWQ or GPTQ are the standard choice when memory is the constraint; check quality on your own task evals, not just perplexity. Which phase each scheme speeds up: [Ch 17c §3.1](#content/17c_llm_systems).
+In practice, 8-bit is the safe default: FP8 on H100-class and newer hardware (it speeds up both prefill and decode), INT8 elsewhere — nearly lossless for most models. INT4 weight-only methods like AWQ or GPTQ are the standard choice when memory is the constraint; check quality on your own task evals, not just perplexity. Which phase each scheme speeds up: [Ch 17c §4.1](#content/17c_llm_systems).
 </details>
 
 **Q7: What is speculative decoding and why is it useful for LLM serving?**

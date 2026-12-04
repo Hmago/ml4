@@ -3445,7 +3445,7 @@ fit the training data perfectly, SGD tends to land on smooth, small-weight ones.
 peak is worst with noisy labels and little regularization, and well-tuned regularization or early
 stopping can flatten it. And frontier LLMs are mostly a different story: they see trillions of
 tokens, most of them only once, so their training and held-out losses stay close — their behaviour
-is described by **scaling laws** ([Ch 17 §3.7](#content/17_llm)) rather than by this curve.
+is described by **scaling laws** ([Ch 17 §8.2](#content/17_llm)) rather than by this curve.
 
 </details>
 
@@ -3476,7 +3476,7 @@ wrong. Agreement is the giveaway.
 > **They follow up with:** *"Then doesn't a 100-billion-parameter model just overfit?"* — not if it
 > has the data to match. LLMs train on trillions of tokens (Chinchilla's rule of thumb is about 20
 > tokens per parameter, and recent models go well past it), mostly seen once, so there are far more
-> constraints than parameters ([Ch 17 §3.7](#content/17_llm)). And even networks big enough to
+> constraints than parameters ([Ch 17 §8.2](#content/17_llm)). And even networks big enough to
 > memorise often generalize: past the interpolation threshold, **deep double descent** shows test
 > error falling again, helped by SGD's implicit preference for simple solutions.
 

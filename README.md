@@ -6,7 +6,8 @@ A comprehensive, self-contained learning platform for ML, deep learning, LLMs, s
 
 ```
   ┌─────────────────────────────────────────────────────────┐
-  │  49 chapters · ~400 hours of content · 415+ DSA problems │
+  │  54 study chapters · ~576 hrs of curriculum             │
+  │  ~598 hrs including references · 415+ DSA problems     │
   │  Interactive quizzes · ASCII diagrams · Chart.js visuals │
   │  Dark mode · Focus mode · Offline PWA                   │
   └─────────────────────────────────────────────────────────┘
@@ -22,7 +23,7 @@ A comprehensive, self-contained learning platform for ML, deep learning, LLMs, s
 
 | Ch | Topic | Google | File | Time | Difficulty |
 |----|-------|:------:|------|------|------------|
-| ★ | DL & LLMs Playbook (decisions, recipes, soundbites) | ★★★ | [00p_dl_llm_playbook.md](content/00p_dl_llm_playbook.md) | ~1.25 hrs | All Levels |
+| ★ | DL & LLMs Playbook (decisions, recipes, soundbites) | ★★★ | [00p_dl_llm_playbook.md](content/00p_dl_llm_playbook.md) | ~2.75 hrs | All Levels |
 | 00 | Quick Reference Cheat Sheet (all topics) | ★★ | [00_quick_reference_cheat_sheet.md](content/00_quick_reference_cheat_sheet.md) | ~3.25 hrs | All Levels |
 
 ### Strategy & Planning
@@ -31,7 +32,7 @@ A comprehensive, self-contained learning platform for ML, deep learning, LLMs, s
 |----|-------|:------:|------|------|------------|
 | 01 | Google AI Engineer — Strategy Guide | ★★★ | [01_google_ai_engineer_strategy.md](content/01_google_ai_engineer_strategy.md) | ~2.25 hrs | All Levels |
 | 02 | Behavioral Interview (Googleyness & Leadership) | ★★★ | [02_behavioral_interview.md](content/02_behavioral_interview.md) | ~7.75 hrs (~4 hrs fast path) | All Levels |
-| 03 | Staying Relevant in the AI Era | ★ | [03_staying_relevant_ai_era.md](content/03_staying_relevant_ai_era.md) | ~6.25 hrs (~3 hrs fast path) | All Levels |
+| 03 | Staying Relevant in the AI Era | ★ | [03_staying_relevant_ai_era.md](content/03_staying_relevant_ai_era.md) | ~6.5 hrs (~3 hrs fast path) | All Levels |
 
 ### Aptitude & Brain Training
 
@@ -51,7 +52,7 @@ A comprehensive, self-contained learning platform for ML, deep learning, LLMs, s
 
 | Ch | Topic | Google | File | Time | Difficulty |
 |----|-------|:------:|------|------|------------|
-| 07 | Introduction to Machine Learning | ★ | [07_introduction.md](content/07_introduction.md) | ~3 hrs (~1.25 hrs fast path) | Beginner |
+| 07 | Introduction to Machine Learning | ★ | [07_introduction.md](content/07_introduction.md) | ~3.25 hrs (~1.25 hrs fast path) | Beginner |
 | 08 | Core Concepts & Terminology | ★★★ | [08_core_concepts.md](content/08_core_concepts.md) | ~10.75 hrs (~3.75 hrs fast path) | Beginner |
 | 09 | Data Preprocessing | ★★ | [09_data_preprocessing.md](content/09_data_preprocessing.md) | ~2.75 hrs (~1.25 hrs fast path) | Beginner-Intermediate |
 | 10 | Supervised Learning | ★★★ | [10_supervised_learning.md](content/10_supervised_learning.md) | ~9.5 hrs (~3 hrs fast path) | Intermediate |
@@ -61,56 +62,60 @@ A comprehensive, self-contained learning platform for ML, deep learning, LLMs, s
 | 14 | Neural Networks | ★★★ | [14_neural_networks.md](content/14_neural_networks.md) | ~11 hrs (~4.5 hrs fast path) | Intermediate-Advanced |
 | 15 | Reinforcement Learning | ★ | [15_reinforcement_learning.md](content/15_reinforcement_learning.md) | ~2.25 hrs (~0.75 hrs fast path) | Intermediate |
 | ↻ | **ML Curriculum — Quick Revision** (recap of Ch 07–15; no read status / quiz) | ★★ | [15s_ml_curriculum_recap.md](content/15s_ml_curriculum_recap.md) | ~3.75 hrs | All Levels |
-| | **Core ML Total** | | | **~66.25 hrs** | |
+| 16 | Deep Learning — Complete Reference | ★★★ | [16_deep_learning.md](content/16_deep_learning.md) | ~28.75 hrs (~11.5 hrs fast path) | Advanced |
+| | **Core ML Total** | | | **~95.25 hrs** | |
 
 ### Deep Learning & LLMs
 
 | Ch | Topic | Google | File | Time | Difficulty |
 |----|-------|:------:|------|------|------------|
-| 16 | Deep Learning — Complete Reference | ★★★ | [16_deep_learning.md](content/16_deep_learning.md) | ~28.5 hrs (~11.5 hrs fast path) | Advanced |
-| 17 | LLMs — How They Work (Transformer, training, families) | ★★★ | [17_llm.md](content/17_llm.md) | ~26 hrs (~12 hrs fast path) | Intermediate-Advanced |
-| 17b | LLMs — How You Use Them (prompting, RAG, tools, safety) | ★★★ | [17b_llm_applications.md](content/17b_llm_applications.md) | ~7.5 hrs (~3 hrs fast path) | Intermediate |
-| 17c | LLM Systems — Serving, Scaling & Measuring | ★★★ | [17c_llm_systems.md](content/17c_llm_systems.md) | ~7.75 hrs (~3.5 hrs fast path) | Advanced |
-| 18 | AI Agents & Tool Use (ReAct, MCP, A2A) | ★★★ | [18_ai_agents.md](content/18_ai_agents.md) | ~6.75 hrs (~2.5 hrs fast path) | Intermediate-Advanced |
-| 18b | Agents in Production (failures, evals, sandboxing) | ★★★ | [18b_agents_in_production.md](content/18b_agents_in_production.md) | ~4.25 hrs (~1.75 hrs fast path) | Advanced |
-| 19 | AI Frameworks & Engineering (LangChain, vLLM, ADK) | ★★★ | [19_ai_frameworks.md](content/19_ai_frameworks.md) | ~6.5 hrs (~3 hrs fast path) | Intermediate-Advanced |
-| 20 | The 2026 AI Landscape (frontier models, regulation) | ★★ | [20_2026_landscape.md](content/20_2026_landscape.md) | ~4.75 hrs (~2.5 hrs fast path) | Intermediate |
-| ↻ | **Deep Learning & LLMs — Quick Revision** (recap of Ch 16–20; no read status / quiz) | ★★ | [20s_deep_learning_llms_recap.md](content/20s_deep_learning_llms_recap.md) | ~7.75 hrs | All Levels |
-| | **Deep Learning & LLMs Total** | | | **~99.75 hrs** | |
+| 17 | LLMs — How They Work (Transformer, training, families) | ★★★ | [17_llm.md](content/17_llm.md) | ~15 hrs (~4.5 hrs core path) | Intermediate-Advanced |
+| 17b | LLMs — How You Use Them (calling, prompting, RAG, tools, evals, guardrails) | ★★★ | [17b_llm_applications.md](content/17b_llm_applications.md) | ~14.25 hrs (~7 hrs fast path) | Intermediate |
+| 17c | LLM Systems — Serving, Scaling & Measuring | ★★★ | [17c_llm_systems.md](content/17c_llm_systems.md) | ~10 hrs (~4.75 hrs fast path) | Advanced |
+| 18 | AI Agents & Tool Use (ReAct, MCP, A2A) | ★★★ | [18_ai_agents.md](content/18_ai_agents.md) | ~9.75 hrs (~4 hrs fast path) | Intermediate-Advanced |
+| 18b | Agents in Production (failures, evals, sandboxing) | ★★★ | [18b_agents_in_production.md](content/18b_agents_in_production.md) | ~6.25 hrs (~2.5 hrs fast path) | Advanced |
+| 18c | Agentic Factories (issue → PR production lines: stations, fix loops, risk tiers, test gaming, security, metrics, scale; telling your factory story) | ★★ | [18c_agentic_factories.md](content/18c_agentic_factories.md) | ~6.5 hrs (~2.25 hrs fast path) | Advanced |
+| 19 | AI Frameworks & SDKs (LangChain, LangGraph, vendor agent SDKs) | ★★★ | [19_ai_frameworks.md](content/19_ai_frameworks.md) | ~7.25 hrs (~3.25 hrs fast path) | Intermediate-Advanced |
+| 19b | Hands-on Lab — Design & Build LLM Apps & Agents (TypeScript: design sheet, RAG, tools, harness, MCP, LangGraph, evals, guardrails, cost; PR-review capstone + 4 agent design tutorials + a mini factory) | ★★★ | [19b_hands_on_lab.md](content/19b_hands_on_lab.md) | ~17.25 hrs (~9.25 hrs fast path) + hands-on | Intermediate-Advanced |
+| 19c | Agents in Microsoft 365 (Copilot harness, declarative & custom engine agents, API/MCP actions, Copilot Studio harnesses, agentic workflows, Agent 365, Copilot Credits; 11 whiteboards; design problems incl. a PowerPoint agent and a PR review-and-merge agent) | ★ | [19c_microsoft_365_agents.md](content/19c_microsoft_365_agents.md) | ~5.75 hrs (~5.25 hrs fast path) | Intermediate |
+| 20 | The 2026 AI Landscape (frontier models, regulation) | ★★ | [20_2026_landscape.md](content/20_2026_landscape.md) | ~6.5 hrs (~3 hrs fast path) | Intermediate |
+| ↻ | **Deep Learning & LLMs — Quick Revision** (recap of Ch 16–20; no read status / quiz) | ★★ | [20s_deep_learning_llms_recap.md](content/20s_deep_learning_llms_recap.md) | ~8.75 hrs | All Levels |
+| | **Deep Learning & LLMs Total** | | | **~107.25 hrs** | |
 
 ### System Design
 
 | Ch | Topic | Google | File | Time | Difficulty |
 |----|-------|:------:|------|------|------------|
-| 21 | OO Design, SOLID & Design Patterns (Java) | ★★ | [21_design_fundamentals.md](content/21_design_fundamentals.md) | ~2 hrs | Intermediate-Advanced |
-| 22 | Data & Infra Engineering Tools (Docker, K8s, Kafka, Redis, Spark…) | ★★ | [22_engineering_tools.md](content/22_engineering_tools.md) | ~6.5 hrs | Intermediate |
-| 23 | System Design — Part 1: Foundations & Protocols (HTTP/TCP/DNS/TLS, load balancing, caching, CDN) | ★★★ | [23_system_design_fundamentals_deep_dive.md](content/23_system_design_fundamentals_deep_dive.md) | ~4.25 hrs | Intermediate-Advanced |
-| 24 | System Design — Part 2: Data & Distributed Systems (DBs, sharding, CAP/consensus, Kafka, storage) | ★★★ | [24_system_design_data_distributed.md](content/24_system_design_data_distributed.md) | ~5.25 hrs | Intermediate-Advanced |
-| 25 | System Design — Part 3: Operations & Case Studies (reliability, security, observability, deployment, multi-region, FinOps, Instagram) | ★★★ | [25_system_design_operations_case_studies.md](content/25_system_design_operations_case_studies.md) | ~3 hrs | Intermediate-Advanced |
-| 26 | ML System Design (Google) — capstone | ★★★ | [26_ml_system_design.md](content/26_ml_system_design.md) | ~1.5 hrs | Intermediate-Advanced |
-| ↻ | **System Design — Quick Revision** (recap of Ch 21–26; no read status / quiz) | ★★ | [26s_system_design_recap.md](content/26s_system_design_recap.md) | ~3.25 hrs | All Levels |
-| | **System Design Total** | | | **~25.75 hrs** | |
+| 21 | OO Design, SOLID & Design Patterns (Java) | ★★ | [21_design_fundamentals.md](content/21_design_fundamentals.md) | ~7.75 hrs | Intermediate-Advanced |
+| 22 | Data & Infra Engineering Tools (Docker, K8s, Kafka, Redis, Spark…) | ★★ | [22_engineering_tools.md](content/22_engineering_tools.md) | ~8 hrs | Intermediate |
+| 23 | System Design — Part 1: Foundations & Protocols (HTTP/TCP/DNS/TLS, load balancing, caching, CDN) | ★★★ | [23_system_design_fundamentals_deep_dive.md](content/23_system_design_fundamentals_deep_dive.md) | ~6.25 hrs | Intermediate-Advanced |
+| 24 | System Design — Part 2: Data & Distributed Systems (DBs, sharding, CAP/consensus, Kafka, storage) | ★★★ | [24_system_design_data_distributed.md](content/24_system_design_data_distributed.md) | ~8 hrs | Intermediate-Advanced |
+| 25 | System Design — Part 3: Operations & Case Studies (reliability, security, observability, deployment, multi-region, FinOps, Instagram) | ★★★ | [25_system_design_operations_case_studies.md](content/25_system_design_operations_case_studies.md) | ~5.5 hrs | Intermediate-Advanced |
+| 26 | ML System Design (Google) — capstone | ★★★ | [26_ml_system_design.md](content/26_ml_system_design.md) | ~2.25 hrs | Intermediate-Advanced |
+| ↻ | **System Design — Quick Revision** (recap of Ch 21–26; no read status / quiz) | ★★ | [26s_system_design_recap.md](content/26s_system_design_recap.md) | ~3.75 hrs | All Levels |
+| | **System Design Total** | | | **~41.5 hrs** | |
 
 ### System Design — Case Studies (Design X)
 
-> **26 designs: 23 main cases and three AI cases.** Learn how to derive a design from a simple
+> **48 designs: 35 general systems and 13 AI systems.** Learn how to derive a design from a simple
 > baseline, quantify its limits, and handle failures—not just memorize the final architecture.
-> Mostly HLD with crux-only LLD: worked data/state examples, editable Mermaid diagrams,
-> estimates, data models, and predict-before-answer exercises. Existing PNG/whiteboard assets
-> are retained; review notes identify old details that conflict with the corrected editable
-> diagrams. Use Ch 23–25 as targeted prerequisites and start with Ch 35's shared playbook.
+> Worked answers include requirements, estimates, HLD, storage schemas, APIs, flows,
+> deep dives, failure recovery, trade-offs, and follow-up questions. The source document's
+> SVG whiteboards accompany every design; existing openings and practice checkpoints
+> are retained. Use Ch 23–25 as targeted prerequisites and start with Ch 35's shared playbook.
 
 | Ch | Topic | Google | File | Time | Difficulty |
 |----|-------|:------:|------|------|------------|
-| 35 | Case Studies — Part 1: Real-Time & Communication (the universal "Design X" playbook + notifications, chat/WhatsApp, Zoom/Meet, Google Docs) | ★★★ | [35_system_design_cases_realtime.md](content/35_system_design_cases_realtime.md) | ~5.75 hrs | Intermediate-Advanced |
-| 36 | Case Studies — Part 2: Search, Geo, Feeds & Media (autocomplete, web crawler, maps/nearby, Uber, news feed, YouTube, Drive/Dropbox, TinyURL) | ★★★ | [36_system_design_cases_search_media.md](content/36_system_design_cases_search_media.md) | ~7.75 hrs | Intermediate-Advanced |
-| 37 | Case Studies — Part 3: Scale, Infra, Money & AI (rate limiter, Snowflake IDs, top-K, leaderboard, cache, scheduler, payments, inventory, KV store, pastebin, e-commerce platform capstone + LLM-serving/RAG/recsys + pattern matrix + cheat sheet) | ★★★ | [37_system_design_cases_scale_infra.md](content/37_system_design_cases_scale_infra.md) | ~9 hrs | Intermediate-Advanced |
-| | **Case Studies Total** | | | **~22.5 hrs** | |
+| 35 | Case Studies — Part 1: Real-Time & Communication (shared playbook + notifications, chat, video conferencing, collaborative editing, live comments) | ★★★ | [35_system_design_cases_realtime.md](content/35_system_design_cases_realtime.md) | ~13.25 hrs | Intermediate-Advanced |
+| 36 | Case Studies — Part 2: Search, Geo, Feeds & Media (12 cases: autocomplete, crawler, nearby, ride-hailing, feeds, video, files, shortener, food delivery, photos, post search, maps/ETA) | ★★★ | [36_system_design_cases_search_media.md](content/36_system_design_cases_search_media.md) | ~28.75 hrs | Intermediate-Advanced |
+| 37 | Case Studies — Part 3: Scale, Infra & Money (18 cases: core infrastructure, payments, inventory, commerce, booking, auctions, trading, ad clicks, monitoring, message queues + pattern library) | ★★★ | [37_system_design_cases_scale_infra.md](content/37_system_design_cases_scale_infra.md) | ~43.25 hrs | Intermediate-Advanced |
+| 41 | Case Studies — Part 4: AI & ML Systems (13 cases: LLM/RAG/recommendations, assistants and agents, AI products, evaluation, moderation, fraud detection) | ★★★ | [41_system_design_cases_ai.md](content/41_system_design_cases_ai.md) | ~33 hrs | Intermediate-Advanced |
+| | **Case Studies Total** | | | **~118.25 hrs** | |
 
 **Study one case at a time:** understand the user problem and smallest design, reason through
 its commit/failure boundary, then attempt the checkpoint before opening its worked answer.
-Use the case-grouped contents to move between **Architecture** (original PNG),
-**Deep Dive** (editable mechanism diagram), and **Practice** (whiteboard rehearsal and answers).
+Use the case-grouped contents to move between **High-level design**, **Data model**,
+**Flows**, **Deep dives**, **Failures**, and **Additional practice checkpoints**.
 The case-study reader uses quieter introduction panels, wrapping tables, and wider diagram areas.
 The section includes **108 chapter-quiz questions** and **208 separate mock questions**
 with explanations. Allow additional time for solving the worked checkpoints and rehearsing designs.
@@ -120,7 +125,7 @@ with explanations. Allow additional time for solving the worked checkpoints and 
 | **Gentler start** | Ch 35 playbook → URL shortener (CS12) → notifications (CS1) → rate limiter (CS13) → cache (CS17) |
 | **Real-time systems** | Notifications → chat → video conferencing → collaborative editing |
 | **Correctness and money** | Notification acceptance → chat ordering → ride assignment → scheduler → payments → inventory → e-commerce capstone |
-| **AI systems** | Shared design playbook → LLM serving → RAG → recommender; revisit Ch 17c, 28, and 26 for the underlying theory |
+| **AI systems** | Shared playbook → [Ch 41](content/41_system_design_cases_ai.md): LLM serving → RAG → assistant → agents → evals; revisit Ch 17c, 28, and 26 for theory |
 
 Priority ratings and numeric workloads are editorial study guidance and illustrative
 assumptions, not official company interview frequencies or measured production architectures.
@@ -143,12 +148,12 @@ assumptions, not official company interview frequencies or measured production a
 | 38 | Java Refresher — Core & DSA Toolkit | ★★★ | [38_java_refresher.md](content/38_java_refresher.md) | ~8.25 hrs (~1.75 hrs fast path) | Beginner-Intermediate |
 | 38b | Modern Java — Language, Concurrency & Ecosystem | ★★ | [38b_java_modern.md](content/38b_java_modern.md) | ~8.25 hrs (~2.25 hrs fast path) | Intermediate |
 | 39 | Python Refresher — Core & FastAPI | ★★★ | [39_python_refresher.md](content/39_python_refresher.md) | ~6 hrs (~1.75 hrs fast path) | Beginner-Intermediate |
-| 31 | DSA: Foundations & Search (Java) | ★★★ | [31_dsa_foundations.md](content/31_dsa_foundations.md) | ~7.25 hrs | Intermediate |
-| 31b | DSA: Graphs (Java) | ★★★ | [31b_dsa_graphs.md](content/31b_dsa_graphs.md) | ~2.5 hrs | Intermediate |
-| 31c | Dynamic Programming (Java) | ★★★ | [31c_dynamic_programming.md](content/31c_dynamic_programming.md) | ~6.5 hrs | Intermediate-Advanced |
-| 31d | DSA: Advanced Patterns & ML Coding (Java) | ★★★ | [31d_dsa_advanced_ml_coding.md](content/31d_dsa_advanced_ml_coding.md) | ~4.75 hrs | Intermediate-Advanced |
+| 31 | DSA: Foundations & Search (Java) | ★★★ | [31_dsa_foundations.md](content/31_dsa_foundations.md) | ~12.75 hrs | Intermediate |
+| 31b | DSA: Graphs (Java) | ★★★ | [31b_dsa_graphs.md](content/31b_dsa_graphs.md) | ~4.75 hrs | Intermediate |
+| 31c | Dynamic Programming (Java) | ★★★ | [31c_dynamic_programming.md](content/31c_dynamic_programming.md) | ~13.75 hrs | Intermediate-Advanced |
+| 31d | DSA: Advanced Patterns & ML Coding (Java) | ★★★ | [31d_dsa_advanced_ml_coding.md](content/31d_dsa_advanced_ml_coding.md) | ~8.75 hrs | Intermediate-Advanced |
 | -- | DSA Practice (415+ problems, in-browser Java) | ★★★ | Dashboard → 💻 DSA Practice | self-paced | All Levels |
-| | **Languages & Coding Total** | | | **~43.5 hrs + practice** | |
+| | **Languages & Coding Total** | | | **~62.5 hrs + practice** | |
 
 ### Interview Preparation
 
@@ -157,17 +162,19 @@ assumptions, not official company interview frequencies or measured production a
 | 32 | ML Interview Questions (Google/Amazon/OpenAI) | ★★★ | [32_interview_questions.md](content/32_interview_questions.md) | ~16.25 hrs | Intermediate-Advanced |
 | 33 | LLM Interview Questions — Part 1 (Fundamentals, Training, Prompting, RAG) | ★★★ | [33_llm_interview_questions.md](content/33_llm_interview_questions.md) | ~12 hrs | Intermediate-Advanced |
 | 33b | LLM Interview Questions — Part 2 (Inference, Eval, Safety, Frontier) | ★★★ | [33b_llm_interview_questions_part2.md](content/33b_llm_interview_questions_part2.md) | ~13.25 hrs | Intermediate-Advanced |
-| 34 | MongoDB Senior Engineer (Enterprise Architecture) Interview Prep (rounds, component & concurrency coding, AI-focused LLD, HM & behavioral, system design, MongoDB internals, LLM/RAG/agents) | ★★ | [34_mongodb_ea_interview_prep.md](content/34_mongodb_ea_interview_prep.md) | ~13.5 hrs | Intermediate-Advanced |
-| | **Interview Prep Total** | | | **~55 hrs** | |
+| 34 | MongoDB Senior Engineer (Enterprise Architecture) Interview Prep (rounds, component & concurrency coding, Java depth, AI-focused LLD, HM & behavioral, production debugging, system design, MongoDB internals, LLM/RAG/agents) | ★★ | [34_mongodb_ea_interview_prep.md](content/34_mongodb_ea_interview_prep.md) | ~22.75 hrs | Intermediate-Advanced |
+| 34b | NVIDIA Senior Engineer, AI (Agentic / Factory) Interview Prep (three tracks: developer-workflow agents, AI-factory GPU automation, agentic AI libraries; TypeScript coding with constraint ladders & runnable examples, concurrency, Linux debugging, agentic LLD, factory deep dives, system design, NVIDIA AI stack, HM & behavioral with a story bank, last-day cheat sheet; 31 whiteboards) | ★★ | [34b_nvidia_agentic_ai_interview_prep.md](content/34b_nvidia_agentic_ai_interview_prep.md) | ~25 hrs | Advanced |
+| | **Interview Prep Total** | | | **~89.25 hrs** | |
 
 ### Grand Total
 
 | | | | | | |
 |----|-------|:------:|------|------|------------|
-| | **All chapters** | | | **~392 hrs reading + DSA practice** | |
+| | **All chapters, including references and recaps** | | | **~598 hrs + practice** | |
 
-This total sums the rounded Markdown chapter estimates above; exercises and the optional
-notebook add practice time rather than a second reading of the same material.
+This total sums the chapter estimates above, rounded to the nearest quarter hour. The dashboard
+shows the curriculum only: it excludes the roadmap, reference chapters, recaps, the optional
+notebook, and separate DSA practice.
 
 ---
 
@@ -282,11 +289,12 @@ ication   sion            ing       sionality      Learning Learning
   Ch 16 (Deep Learning Reference)
        │
        ▼
-  Ch 17 (LLMs) ← now split in three: 17 / 17b / 17c, ~11 hrs total
+  Ch 17 (LLMs) ← split in three: 17 / 17b / 17c, ~39 hrs total (~16.5 hrs on the core/fast paths)
        │
        ▼
-  Ch 18 (Agents & Tool Use)  →  Ch 19 (Frameworks)  →  Ch 20 (2026 Landscape)
+  Ch 18 (Agents & Tool Use)  →  Ch 19 (Frameworks)  →  Ch 19b (Hands-on Lab)  →  Ch 20 (2026 Landscape)
        │
+       ├── Ch 19c (Agents in Microsoft 365) ← optional platform case study after Ch 19
        └── ★ DL & LLMs Playbook (use throughout this phase)
 
   PHASE 4: SYSTEM DESIGN
@@ -310,30 +318,32 @@ ication   sion            ing       sionality      Learning Learning
 
 ### Six Learning Tracks
 
+Estimates cover the listed chapters in full unless noted. Allow extra time for practice.
+
 ```
-  TRACK 1: Beginner Fast Track (~23 hours)
+  TRACK 1: Beginner Fast Track (~13 hours using fast paths)
   ──────────────────────────────────────────
   Ch 07 (Intro) → Ch 08 (Core Concepts) → Ch 09 (Data) →
   Ch 10 (Supervised) → Ch 12 (Algorithms) → Ch 13 (Evaluation)
   Solid foundations. Enough for junior ML roles.
 
-  TRACK 2: Full ML Engineer (~61 hours)
+  TRACK 2: Full ML Engineer (~178 hours)
   ──────────────────────────────────────────
-  Track 1 → Ch 11 (Unsupervised) → Ch 14 (Neural Nets) →
+  Track 1 chapters in full → Ch 11 (Unsupervised) → Ch 14 (Neural Nets) →
   Ch 15 (RL) → Ch 16 (Deep Learning) →
-  Ch 17 / 17b / 17c (LLMs) → Ch 18 + 18b (Agents) → Ch 19 (Frameworks)
+  Ch 17 / 17b / 17c (LLMs) → Ch 18 + 18b (Agents) → Ch 18c (Factories) → Ch 19 (Frameworks) → Ch 19b (Lab)
   Complete core curriculum. Strong enough for mid-level roles.
 
-  TRACK 3: LLM & Modern AI Focus (~61 hours)
+  TRACK 3: LLM & Modern AI Focus (~190 hours)
   ──────────────────────────────────────────
   Ch 07 → Ch 08 → Ch 10 (Supervised — need loss functions) →
   Ch 14 (Neural Nets) → Ch 13 (Evaluation — need metrics) →
   Ch 16 (Deep Learning) → Ch 17 / 17b / 17c (LLMs) →
-  Ch 18 + 18b (Agents) → Ch 19 (Frameworks) → Ch 20 (Landscape) →
-  Ch 33 (LLM Interview Qs, Pt 1-2)  +  ★ Playbook
-  Fastest path to modern AI fluency.
+  Ch 18 + 18b (Agents) → Ch 18c (Factories) → Ch 19 (Frameworks) → Ch 19b (Lab) → Ch 20 (Landscape) →
+  Ch 33 / 33b (LLM Interview Qs) + ★ Playbook
+  Focused path to modern AI fluency.
 
-  TRACK 4: Google AI Engineer (~132 hours — full prep)
+  TRACK 4: Google AI Engineer (~299 hours + practice)
   ──────────────────────────────────────────
   Ch 01 (Strategy — read first!) →
   Ch 02 (Behavioral — start STAR stories early) →
@@ -347,9 +357,9 @@ ication   sion            ing       sionality      Learning Learning
   Ch 29 (GPUs/TPUs) → Ch 30 (Google Ecosystem) →
   Ch 31 (DSA) → DSA Practice (aim for 200+ problems) →
   Ch 27 (Practical ML)  +  ★ Playbook (always at hand)
-  The complete path. Plan 12-16 weeks.
+  The complete path. Budget practice time separately.
 
-  TRACK 5: System Design Focus (~23 hours)
+  TRACK 5: System Design Focus (~38 hours)
   ──────────────────────────────────────────
   Ch 21 (OO Design — SOLID, patterns) →
   Ch 22 (Engineering Tools — Kafka/Redis/K8s) →
@@ -358,7 +368,7 @@ ication   sion            ing       sionality      Learning Learning
   For experienced engineers focusing on design rounds.
   Prerequisite: ML fundamentals (Track 1 or equivalent).
 
-  TRACK 6: DSA Grind (~17.25 hours reading + practice)
+  TRACK 6: DSA Grind (~40 hours reading + practice)
   ──────────────────────────────────────────
   Ch 31 / 31b / 31c / 31d (DSA theory, Big-O through DP) →
   DSA Practice (start with Easy, progress to Medium/Hard)

@@ -25,62 +25,94 @@
 
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-header">
-    <h1 style="cursor:pointer;" onclick="renderWelcome();closeSidebar();">ML Study Notes</h1>
-    <p id="chapter-count"></p>
+    <h1>
+      <button type="button" class="sidebar-home" onclick="renderWelcome();closeSidebar();" aria-label="ML Study Notes home">
+        <span class="sidebar-brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v14m0-14c-2-2-5-3-9-2v14c4-1 7 0 9 2 2-2 5-3 9-2V4c-4-1-7 0-9 2Z"/><path d="M6.5 8.5c1-.1 2 .1 2.5.5m6 0c.5-.4 1.5-.6 2.5-.5"/></svg>
+        </span>
+        <span>ML Study Notes <small>AI engineer prep</small></span>
+      </button>
+    </h1>
   </div>
   <div class="search-box">
-    <input type="text" id="search" placeholder="Search chapters &amp; topics… (Ctrl+K)" autocomplete="off">
+    <div class="search-field">
+      <label for="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4" stroke-linecap="round"/></svg>
+      </label>
+      <input type="text" id="search" placeholder="Search chapters &amp; topics" aria-label="Search chapters and topics" aria-keyshortcuts="Control+K Meta+K" autocomplete="off">
+      <kbd aria-hidden="true">Ctrl K</kbd>
+      <button type="button" class="search-clear" id="clearSearch" aria-label="Clear search" title="Clear search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
   </div>
   <div class="search-results" id="searchResults"></div>
-  <div class="chapter-list" id="chapterList"></div>
-  <div class="sidebar-nav-btns">
-    <button onclick="showDashboard()" title="Progress & Settings">📊 Dashboard</button>
-    <button onclick="showDSAPractice()" title="DSA Coding Practice">💻 DSA Practice</button>
-  </div>
+  <nav class="chapter-menu" aria-label="Chapters">
+    <div class="chapter-menu-toolbar">
+      <div class="chapter-menu-heading"><span>Library</span><span id="chapter-count"></span></div>
+      <button type="button" id="sidebarSectionsAction" aria-controls="chapterList" onclick="toggleAllSidebarSections()">Expand all</button>
+    </div>
+    <div class="chapter-list" id="chapterList"></div>
+  </nav>
+  <nav class="sidebar-nav-btns" aria-label="Study tools">
+    <button type="button" data-sidebar-page="dashboard" onclick="showDashboard()" title="Progress &amp; Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 16v-3m4 3V8m4 8v-5"/></svg>
+      Dashboard
+    </button>
+    <button type="button" data-sidebar-page="dsa" onclick="showDSAPractice()" title="DSA Coding Practice">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/></svg>
+      DSA Practice
+    </button>
+  </nav>
 </aside>
 
 <main class="main">
-  <div class="topbar">
-    <div class="topbar-left">
-      <button class="hamburger" id="hamburger">&#9776;</button>
-      <span class="breadcrumb" id="breadcrumb">Select a chapter</span>
+  <header class="topbar">
+    <div class="topbar-layout">
+      <div class="topbar-left">
+        <button class="hamburger" id="hamburger" type="button" title="Toggle chapter sidebar" aria-label="Toggle chapter sidebar" aria-controls="sidebar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>
+        </button>
+        <div class="topbar-location">
+          <span class="breadcrumb" id="breadcrumb">Home</span>
+          <div class="chapter-meta" id="chapterMeta" hidden><span id="chapterNumber"></span></div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-group topbar-size" role="group" aria-label="Reading text size">
+          <button type="button" onclick="changeFontSize(-1)" title="Smaller text" aria-label="Smaller text">&minus;</button>
+          <output id="headerFontSize" title="Current reading text size">16 px</output>
+          <button type="button" onclick="changeFontSize(1)" title="Larger text" aria-label="Larger text">+</button>
+        </div>
+        <div class="topbar-group" id="headerReadingActions" role="group" aria-label="Chapter actions" hidden>
+          <button type="button" onclick="openFind()" id="findBtn" title="Find in chapter (Ctrl+F)" aria-label="Find in chapter" aria-controls="findBar" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg><span class="topbar-action-label">Find</span>
+          </button>
+          <button type="button" onclick="toggleFocusMode()" id="focusBtn" title="Focus mode (F)" aria-label="Enter focus mode">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg><span class="topbar-action-label">Focus</span>
+          </button>
+          <button type="button" onclick="toggleReadStatus()" id="readBtn" title="Mark as read" aria-label="Mark as read">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg><span class="topbar-action-label">Mark read</span>
+          </button>
+        </div>
+        <button type="button" onclick="toggleTheme()" id="themeBtn" title="Toggle dark mode" aria-label="Toggle dark mode" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="theme-moon-icon" d="M20 15.4A8.5 8.5 0 0 1 8.6 4 8.5 8.5 0 1 0 20 15.4Z"/><g class="theme-sun-icon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg>
+        </button>
+      </div>
     </div>
-    <div class="topbar-right">
-      <button class="hide-mobile" onclick="changeFontSize(-1)" title="Smaller text">A-</button>
-      <button class="hide-mobile" onclick="changeFontSize(1)" title="Larger text">A+</button>
-      <button onclick="openFind()" id="findBtn" title="Find in chapter (Ctrl+F)" style="display:none;">&#128269; Find</button>
-      <button onclick="toggleFocusMode()" id="focusBtn" title="Focus mode (F)" style="display:none;">&#9678; Focus</button>
-      <button onclick="toggleTTS()" id="ttsBtn" title="Listen to chapter" style="display:none;">&#9655; Listen</button>
-      <button onclick="toggleReadStatus()" id="readBtn" title="Mark as read">&#10003; Read</button>
-      <button onclick="toggleTheme()" id="themeBtn" title="Toggle dark mode">&#9790;</button>
+  </header>
+  <div class="reader-layout">
+    <div class="content-wrapper" id="contentWrapper">
+      <div class="content" id="content">
+        <div id="welcomeSlot"></div>
+      </div>
     </div>
-  </div>
-  <div class="content-wrapper" id="contentWrapper">
-    <div class="content" id="content">
-      <div id="welcomeSlot"></div>
-    </div>
+    <aside class="toc-panel" id="tocPanel" aria-labelledby="tocTitle">
+      <h3 id="tocTitle">On this page</h3>
+      <div id="tocLinks"></div>
+    </aside>
   </div>
 </main>
-
-<div class="tts-player" id="ttsPlayer">
-  <div class="tts-player-inner">
-    <button class="tts-ctrl" onclick="ttsBack()" title="Previous paragraph">&#9664;&#9664;</button>
-    <button class="tts-ctrl tts-play" onclick="ttsPlayPause()" id="ttsPlayBtn" title="Play/Pause">&#9655;</button>
-    <button class="tts-ctrl" onclick="ttsForward()" title="Next paragraph">&#9654;&#9654;</button>
-    <button class="tts-ctrl" onclick="ttsStop()" title="Stop">&#9632;</button>
-    <div class="tts-progress">
-      <div class="tts-progress-fill" id="ttsProgressFill"></div>
-    </div>
-    <span class="tts-counter" id="ttsCounter">0/0</span>
-    <select class="tts-speed" id="ttsSpeed" onchange="ttsSetSpeed(this.value)" title="Speed">
-      <option value="0.75">0.75x</option>
-      <option value="1" selected>1x</option>
-      <option value="1.25">1.25x</option>
-      <option value="1.5">1.5x</option>
-      <option value="2">2x</option>
-    </select>
-  </div>
-</div>
 
 <div class="sel-popup" id="selPopup">
   <button class="sp-note" onclick="noteFromSelection()">💬 Note</button>
@@ -99,18 +131,13 @@
 <div class="focus-bar" id="focusBar">
   <span class="focus-bar-title" id="focusBarTitle"></span>
   <div class="focus-bar-actions">
-    <button onclick="changeFontSize(-1)" title="Smaller text">A-</button>
-    <button onclick="changeFontSize(1)" title="Larger text">A+</button>
+    <button onclick="changeFontSize(-1)" title="Smaller text" aria-label="Smaller text">&minus;</button>
+    <button onclick="changeFontSize(1)" title="Larger text" aria-label="Larger text">+</button>
     <button onclick="toggleTheme()" title="Toggle dark mode">&#9790;</button>
     <button onclick="toggleFocusMode()" title="Exit focus mode (Esc)">&#10005; Exit</button>
   </div>
 </div>
 <canvas id="confetti-canvas"></canvas>
-<aside class="toc-panel" id="tocPanel">
-  <h3>On this page</h3>
-  <div id="tocLinks"></div>
-</aside>
-
 <!-- Core libs needed for the reader. `defer` lets the HTML shell paint without
      blocking on script download/parse; execution order is preserved. -->
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.1/marked.min.js" integrity="sha384-3zf4Pen4fXU90jGg3cxmo7BF4dq8HMtF2s07c/Hhd1Fh+Encm6ApPvNm8vrMJbWu" crossorigin="anonymous" referrerpolicy="no-referrer"></script>

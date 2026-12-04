@@ -1,20 +1,21 @@
 # Deep Learning & LLMs — Quick Revision
 
-> **Purpose:** This is a fast revision recap of the **Deep Learning & LLMs** section — Ch 16 (Deep Learning), Ch 17 / 17b / 17c (LLMs: how they work, how you use them, how you run them), Ch 18 / 18b (AI Agents, and agents in production), Ch 19 (AI Frameworks) and Ch 20 (the 2026 Landscape). Skim it the night before an interview instead of re-reading the full chapters. Full explanations, worked examples, and diagrams live in the source chapters — treat this as your flashcard deck, not a replacement.
+> **Purpose:** This is a fast revision recap of the **Deep Learning & LLMs** section — Ch 16 (Deep Learning), Ch 17 / 17b / 17c (LLMs: how they work, how you build with them, how you serve them), Ch 18 / 18b (AI agents, and agents in production), Ch 19 / 19b (frameworks and SDKs, and the hands-on lab) and Ch 20 (the 2026 Landscape, a snapshot as of 3 Dec 2026). Skim it the night before an interview instead of re-reading the full chapters. Full explanations, worked examples, and diagrams live in the source chapters — treat this as your flashcard deck, not a replacement.
 
 ---
 
 ## Contents
 
 - [Ch 16 — Deep Learning: Complete Reference](#ch-16--deep-learning-complete-reference)
-- [Ch 17 / 17b — Large Language Models](#ch-17--17b--large-language-models)
-- [Ch 17c — LLM Systems: Serving, Scaling & Measuring](#ch-17c--llm-systems-serving-scaling--measuring)
+- [Ch 17 — How LLMs Work](#ch-17--how-llms-work)
+- [Ch 17b — Building with LLMs](#ch-17b--building-with-llms)
+- [Ch 17c — LLM Systems: Serving & Measuring at Scale](#ch-17c--llm-systems-serving--measuring-at-scale)
 - [Ch 18 / 18b — AI Agents & Tool Use](#ch-18--18b--ai-agents--tool-use)
-- [Ch 19 — AI Frameworks & Engineering](#ch-19--ai-frameworks--engineering)
+- [Ch 19 / 19b — AI Frameworks, SDKs & the Hands-on Lab](#ch-19--19b--ai-frameworks-sdks--the-hands-on-lab)
 - [Ch 20 — The 2026 AI Landscape](#ch-20--the-2026-ai-landscape)
 - [One-page cheat recap](#one-page-cheat-recap)
 
-> **The section is now eight chapters, plus the Playbook.** Ch 17 and Ch 18 were each split so no chapter is a nine-hour read. Full map, the three learning tracks and the L1–L4 depth ladder → [Ch 16](#content/16_deep_learning).
+> **The section is now nine chapters, plus the Playbook.** Ch 17 and Ch 18 were each split so no chapter is a nine-hour read, the LLM chapters were rewritten as question cards in December 2026, and Ch 19b adds a hands-on design-and-build lab in TypeScript. From Ch 17b on, each topic's **Home:** line points to the section that now owns it. Full map, the three learning tracks and the L1–L4 depth ladder → [Ch 16](#content/16_deep_learning).
 
 ---
 
@@ -37,7 +38,7 @@ Key insight: every gradient is computed once and reused by all the weights to it
 
 - **Computational graph:** frameworks record each op as a node that knows its *local* derivative; `loss.backward()` walks the graph and multiplies. When a value feeds two places the gradients **add** — forgetting that sum is the classic hand-derivation bug.
 - **Cost:** all $N$ gradients in one backward pass (backward ≈ 2× forward, so a step ≈ 3 forward passes ≈ 6 FLOPs/param/token) versus $N+1$ forward passes by finite differences. The price is memory: activations stay alive until the backward pass uses them.
-- **Gradient check:** $\frac{L(w+\epsilon)-L(w-\epsilon)}{2\epsilon}$ in float64, $\epsilon \approx 10^{-5}$–$10^{-7}$, pass if relative error $< \sim 10^{-6}$. Two forward passes per weight — a debugging tool, never a training method.
+- **Gradient check:** $\frac{L(w+\epsilon)-L(w-\epsilon)}{2\epsilon}$ in float64, $\epsilon \approx 10^{-5}$–$10^{-7}$, pass if relative error $\lesssim 10^{-6}$. Two forward passes per weight — a debugging tool, never a training method.
 - **Vanishing gradients:** the sigmoid slope is ≤ 0.25, so ten sigmoid layers scale the gradient by ≈ $0.25^{10} \approx 10^{-6}$. Cures: ReLU-family activations, residual connections, normalisation, good init, clipping.
 - **Dead ReLU:** if a neuron's pre-activation is negative on every example, its output *and* gradient are 0 and the weight never updates again; a leaky or smooth activation lets it recover.
 
@@ -88,7 +89,7 @@ LayerNorm formula: $\text{LN}(x) = \gamma \cdot \frac{x-\mu}{\sqrt{\sigma^2+\eps
 
 #### Gradient Clipping & Mixed Precision
 
-**Gradient clipping (norm clipping):** if $\|g\| > 1.0$, scale $g \leftarrow g \times 1.0/\|g\|$. Preserves direction; prevents exploding gradients. PyTorch: `clip_grad_norm_(params, 1.0)`. Standard for Transformers and RNNs.
+**Gradient clipping (norm clipping):** if $\|g\| \gt 1.0$, scale $g \leftarrow g \times 1.0/\|g\|$. Preserves direction; prevents exploding gradients. PyTorch: `clip_grad_norm_(params, 1.0)`. Standard for Transformers and RNNs.
 
 **Mixed precision (BF16):** matmuls in 16-bit, FP32 master weights and optimiser state. BF16 has FP32's exponent range, so **no loss scaling** (FP16 needs it). Gives 2×+ faster matmuls and halves *activation* memory — weights + gradients + Adam state stay **16 bytes/param** (2+2+4+4+4; a 7B model = 112 GB before activations). **FP8** is the 2025–26 frontier: NVIDIA's recipe uses E4M3 forward / E5M2 for gradients, while DeepSeek-V3 trained with E4M3 throughout plus block-wise scaling (embeddings, head, norms, attention and gating stayed in higher precision); NVFP4 pushes to 4-bit with a shared FP8 scale per 16 values ([Ch 16 §1.7](#content/16_deep_learning)).
 
@@ -189,7 +190,7 @@ A tiny, worst-case perturbation that flips a confident prediction (Goodfellow et
 
 #### LSTM & GRU
 
-Plain RNNs vanish: gradient through $T$ Jacobians of $W_h$ exponentially decays if dominant eigenvalue $< 1$.
+Plain RNNs vanish: gradient through $T$ Jacobians of $W_h$ exponentially decays if dominant eigenvalue $\lt 1$.
 
 **LSTM** has a *cell state* $C_t$ — the gradient highway:
 $$C_t = f_t \odot C_{t-1} + i_t \odot \tilde{C}_t, \quad f_t = \sigma(W_f[h_{t-1}, x_t])$$
@@ -221,7 +222,7 @@ Each token creates Q (what am I looking for?), K (what do I offer?), V (what do 
 $$\text{MultiHead}(Q,K,V) = \text{Concat}(\text{head}_1,\ldots,\text{head}_h)W^O, \quad \text{head}_i = \text{Attention}(QW^Q_i,KW^K_i,VW^V_i)$$
 $W^O$ mixes information from all heads. Typical: 12 heads (BERT-base), 96 heads (GPT-3). Don't over-read "each head specialises" — many heads can be pruned at test time with little loss.
 
-**GQA/MQA/MLA** (full table: [Ch 17 §2.4](#content/17_llm)): standard MHA caches one K,V set per head ($2\,h\,d_h$ numbers per token per layer). **Multi-Query Attention (MQA)**: all heads share one K,V — ÷$h$ (32× for 32 heads), noticeable quality drop on hard tasks. **Grouped-Query Attention (GQA)**: $g$ KV heads for $h$ query heads — ÷$(h/g)$, quality ≈ MHA (Llama 2 34B/70B, Llama 3, Mistral, Gemma 2/3, Qwen3). **MLA** (DeepSeek-V2/V3): cache a compressed latent (512 + 64 rotary numbers per token per layer ≈ GQA with 2.25 groups) while keeping per-head diversity. MQA/GQA/MLA shrink *bytes per token*; sliding-window shrinks *tokens kept* — they compose (Mistral 7B uses GQA + sliding window).
+**GQA/MQA/MLA** (full table: [Ch 17 §7.2](#content/17_llm)): standard MHA caches one K,V set per head ($2\,h\,d_h$ numbers per token per layer). **Multi-Query Attention (MQA)**: all heads share one K,V — ÷$h$ (32× for 32 heads), noticeable quality drop on hard tasks. **Grouped-Query Attention (GQA)**: $g$ KV heads for $h$ query heads — ÷$(h/g)$, quality ≈ MHA (Llama 2 34B/70B, Llama 3, Mistral, Gemma 2/3, Qwen3). **MLA** (DeepSeek-V2/V3): cache a compressed latent (512 + 64 rotary numbers per token per layer ≈ GQA with 2.25 groups) while keeping per-head diversity. MQA/GQA/MLA shrink *bytes per token*; sliding-window shrinks *tokens kept* — they compose (Mistral 7B uses GQA + sliding window).
 
 #### Positional Encodings (★★★)
 
@@ -250,7 +251,7 @@ $W^O$ mixes information from all heads. Typical: 12 heads (BERT-base), 96 heads 
 
 BERT-base: 12 layers, 12 heads, 768 hidden dim, 110M params. BERT-large: 24 layers, 16 heads, 1024 hidden dim, 340M params. **T5 (encoder-decoder)**: span-corruption pre-training, text-to-text — translation, summarisation; Whisper uses the same shape for speech. Almost every large LLM is decoder-only (simple to scale, prompt-everything, cacheable K/V); encoders still power embeddings, reranking and classification (ModernBERT, 2024: RoPE + GeGLU + local/global attention, 8K context).
 
-The full Transformer block: Input → Self-Attention → Add&Norm → FFN → Add&Norm → Output (the 2026 version: pre-norm RMSNorm, RoPE, GQA/MLA, SwiGLU FFN — [Ch 17 §2.4](#content/17_llm)). FFN holds ~2/3 of a layer's parameters ($8d^2$ vs attention's $4d^2$) and much of the factual knowledge. Attention handles token relationships. Parameter rule of thumb: ≈ $12\,L\,d^2$.
+The full Transformer block: Input → Self-Attention → Add&Norm → FFN → Add&Norm → Output (the 2026 version: pre-norm RMSNorm, RoPE, GQA/MLA, SwiGLU FFN — [Ch 17 §7.1](#content/17_llm)). FFN holds ~2/3 of a layer's parameters ($8d^2$ vs attention's $4d^2$) and much of the factual knowledge. Attention handles token relationships. Parameter rule of thumb: ≈ $12\,L\,d^2$.
 
 #### Transformer Depth by the Numbers
 
@@ -262,7 +263,7 @@ The full Transformer block: Input → Self-Attention → Add&Norm → FFN → Ad
 | LLaMA 3 8B | 32 | 32 | 4096 | 8B |
 | LLaMA 3 70B | 80 | 64 | 8192 | 70B |
 
-Context window = maximum input **plus** output tokens: 2K (GPT-3, 2020) → 8K/32K (GPT-4, 2023) → 200K (Claude 2.1) → 1M, later 2M (Gemini 1.5) → 128K (Llama 3.1) → 10M advertised (Llama 4 Scout). As of late 2026 ~128–256K is the floor and 200K–1M is typical at the frontier; *advertised is not effective* ([Ch 17 §2.7](#content/17_llm)). The window is in *tokens*, not words (1M ≈ 750K words).
+Context window = maximum input **plus** output tokens: 2K (GPT-3, 2020) → 8K/32K (GPT-4, 2023) → 200K (Claude 2.1) → 1M, later 2M (Gemini 1.5) → 128K (Llama 3.1) → 10M advertised (Llama 4 Scout). As of late 2026 ~128–256K is the floor and 200K–1M is typical at the frontier; *advertised is not effective* ([Ch 17 §7.5](#content/17_llm)). The window is in *tokens*, not words (1M ≈ 750K words).
 
 ---
 
@@ -300,7 +301,7 @@ Learn embeddings without labels, then reuse them for search, zero-shot classific
 
 ### Part 6: Scaling & Specialised Architectures
 
-**MoE** ([Ch 16 §6.1](#content/16_deep_learning); deep dive + NumPy layer: [Ch 17 §4.8](#content/17_llm)): replace the FFN with $E$ experts + a router; $y=\sum_i g_i E_i(x)$ over the token's top-$k$ experts (softmax over just the chosen scores). Mixtral 8x7B: 46.7B total / 12.9B active — *not* 2/8 of 46.7B, because attention, embeddings and the router are shared by every token and only FFNs are replicated. 2024–26 designs use many small experts + a shared expert (DeepSeek-V3: 256 routed, top-8, + 1 shared → 671B / 37B active). Trend: active share fell from 28% (Mixtral) to ~3–6% (2025–26 frontier open models). Experts are *not* topic specialists (routing follows syntax / token type).
+**MoE** ([Ch 16 §6.1](#content/16_deep_learning); deep dive: [Ch 17 §7.6](#content/17_llm)): replace the FFN with $E$ experts + a router; $y=\sum_i g_i E_i(x)$ over the token's top-$k$ experts (softmax over just the chosen scores). Mixtral 8x7B: 46.7B total / 12.9B active — *not* 2/8 of 46.7B, because attention, embeddings and the router are shared by every token and only FFNs are replicated. 2024–26 designs use many small experts + a shared expert (DeepSeek-V3: 256 routed, top-8, + 1 shared → 671B / 37B active). Trend: active share fell from 28% (Mixtral) to ~3–6% (2025–26 frontier open models). Experts are *not* topic specialists (routing follows syntax / token type).
 
 **MoE routing & balancing:** left alone, routing collapses (rich-get-richer). The Switch aux loss $\alpha E\sum_i f_iP_i$ is minimal ($=\alpha$) at even load — $f_i$ is a count with no gradient, so the gradient flows through $P_i$. Alternatives: **auxiliary-loss-free** balancing (DeepSeek-V3: a per-expert bias used only when picking the top-$k$, nudged by load), capacity factor + token dropping (or dropless kernels), router z-loss. Compute ≈ active params; **memory** must still hold every expert (DeepSeek-V3 = 671 GB in FP8 — more than one 8×H100 node), tokens cross GPUs in an all-to-all, and at serving batch sizes nearly every expert is touched each step.
 
@@ -352,11 +353,11 @@ Learn embeddings without labels, then reuse them for search, zero-shot classific
 
 ---
 
-## Ch 17 / 17b — Large Language Models
+## Ch 17 — How LLMs Work
 
 ![How an LLM Works, by the Numbers: inference path Text, Tokenise (BPE, 1 token about 4 characters or 0.75 words), Embed, N x block (RMSNorm, GQA attention + RoPE, RMSNorm, SwiGLU FFN holding about 2/3 of the parameters), softmax over the vocabulary, decode (greedy, top-k, top-p), with attention = softmax(QK^T / sqrt(d_k)) V; a 4-step training staircase pre-train on about 15T tokens, SFT on reply tokens (LIMA 1,000 examples), RLHF or DPO on preference pairs, RLVR / GRPO with a checker reward (R1-Zero AIME 2024 15.6% to 77.9% in the revised paper); eight number cards C = 6ND, 20 tokens per parameter, about 1,900 tokens per parameter for Llama 3 8B, 16 bytes per parameter (7B = 112 GB), KV cache 320 KiB per token (40 GiB at 128K), MoE 671B total / 37B active, vocabularies 30K-260K, about 1M-token windows (advertised is not effective); a pick-by-question table; trap: emergence is partly a metric artefact, exact match on k tokens = p^k.](diagrams/rec20s_info_ch17_llm_numbers_map_ai.png)
 
-> **Chapter 17 is now three chapters.** [Ch 17](#content/17_llm) = how an LLM works inside (tokenizer → Transformer → training → families). [Ch 17b](#content/17b_llm_applications) = how you build with one (prompting, hallucinations, RAG, tools, fine-tuning, cost, safety). [Ch 17c](#content/17c_llm_systems) = how you run one at scale — recapped in its own section below.
+> **Three chapters, three questions** (all rewritten as question cards, Dec 2026). [Ch 17](#content/17_llm) = how an LLM works inside (tokens → Transformer → generation → training → families, then deep dives). [Ch 17b](#content/17b_llm_applications) = how you build with one (calling, prompting, context, output, RAG, tools, fine-tuning, evals, guardrails). [Ch 17c](#content/17c_llm_systems) = how you serve and measure one at scale. Each has its own section below.
 
 > 💡 **In a sentence —** An LLM is a massive decoder-only Transformer that learns to predict the next token from a trillion-token corpus; reasoning, code and translation capabilities arise from that single objective (how *sudden* they appear is partly a measurement artefact — see In-Context Learning & Emergent Abilities below).
 
@@ -374,7 +375,7 @@ $$P(w_1,\ldots,w_n) = P(w_1)\cdot P(w_2|w_1)\cdots P(w_n|w_1,\ldots,w_{n-1})$$
 
 Multiplying probabilities makes them tiny; log-probs convert to manageable sums. Training objective (cross-entropy): $\mathcal{L} = -\frac{1}{N}\sum_i \log P(x_i|\text{context}_i,\theta)$; perplexity $= e^{\mathcal{L}}$ (loss 2.3 → ≈ 10; a uniform guess over $V$ tokens has perplexity $V$). **Softmax** must subtract the row max before `exp` (numerical stability).
 
-**KL divergence** (used throughout LLM training; code in [Ch 17 §1.4](#content/17_llm)):
+**KL divergence** (used throughout LLM training; more in [Ch 17 §9.1](#content/17_llm)):
 
 $$D_{KL}(P \| Q) = \sum_x P(x) \log \frac{P(x)}{Q(x)}$$
 
@@ -386,7 +387,7 @@ KL is always ≥ 0 and not symmetric: $D_{KL}(P\|Q) \neq D_{KL}(Q\|P)$. It measu
 
 LLMs work on **subword tokens**, not characters or words.
 
-**BPE (Byte Pair Encoding)** — GPT-2/3/4/4o, Llama 3, Qwen, DeepSeek: start from bytes/characters and repeatedly merge the most-frequent adjacent pair until the vocab hits its target (`vocab = base symbols + merges`; GPT-2: 256 + 50,000 + 1 special = 50,257). Encoding replays the learned merges **in merge-rank order**, not letter order (code: [Ch 17 §2.2](#content/17_llm), rung 1). Rare words → subword pieces; byte-level BPE never has an "unknown" token. Vocabularies run 30K–260K: BERT 30.5K, Llama 2 32K, GPT-2/3 50K, GPT-4 ≈100K, GPT-4o ≈200K, Llama 3 128K, Gemma ≈256K — bigger = fewer tokens per text but a larger $V\times d$ embedding table.
+**BPE (Byte Pair Encoding)** — GPT-2/3/4/4o, Llama 3, Qwen, DeepSeek: start from bytes/characters and repeatedly merge the most-frequent adjacent pair until the vocab hits its target (`vocab = base symbols + merges`; GPT-2: 256 + 50,000 + 1 special = 50,257). Encoding replays the learned merges **in merge-rank order**, not letter order ([Ch 17 §2.2](#content/17_llm), rung 1). Rare words → subword pieces; byte-level BPE never has an "unknown" token. Vocabularies run 30K–260K: BERT 30.5K, Llama 2 32K, GPT-2/3 50K, GPT-4 ≈100K, GPT-4o ≈200K, Llama 3 128K, Gemma ≈256K — bigger = fewer tokens per text but a larger $V\times d$ embedding table.
 
 **WordPiece** (BERT): likelihood-scored merges, `##` continuation pieces. **Unigram** (T5, ALBERT): prune a huge vocab. **SentencePiece** is a *library* (Llama 1/2, T5, Gemma) that runs BPE or Unigram on raw text (`▁` marks spaces); Llama 3 switched to tiktoken-style byte-level BPE.
 
@@ -416,7 +417,7 @@ Input
 Output
 ```
 
-**Attention formula**: $\text{Attention}(Q,K,V) = \text{softmax}(QK^T/\sqrt{d_k})V$ — the code interviewers ask for most ([Ch 17 §2.4](#content/17_llm): scaled dot-product, multi-head, GQA, sliding-window in NumPy).
+**Attention formula**: $\text{Attention}(Q,K,V) = \text{softmax}(QK^T/\sqrt{d_k})V$ — the code interviewers ask for most ([Ch 17 §3.2–3.3 and §7.2–7.3](#content/17_llm): scaled dot-product, multi-head, GQA, sliding-window).
 
 **Softmax**: converts raw logits to probabilities summing to 1; larger inputs get disproportionately more weight.
 
@@ -424,17 +425,17 @@ Output
 
 **Causal mask** (GPT-style): lower-triangular — token $i$ only attends to positions $\leq i$.
 
-**GQA/MQA/MLA and sliding-window** (details: Part 3 above and [Ch 17 §2.4](#content/17_llm)): GQA cuts the KV cache ÷$(h/g)$ — 4× for 32 → 8 heads, 8× for Llama-3-70B's 64 → 8 — at ≈ MHA quality; MQA is the $g=1$ extreme; MLA caches a low-rank latent. **Sliding-window** attention keeps only the last $W$ tokens (Mistral 7B $W$=4096; Gemma 3: 5 local layers per global one, window 1,024) — a fixed rolling cache, but weak at exact recall of distant facts.
+**GQA/MQA/MLA and sliding-window** (details: Part 3 above and [Ch 17 §7.2–7.3](#content/17_llm)): GQA cuts the KV cache ÷$(h/g)$ — 4× for 32 → 8 heads, 8× for Llama-3-70B's 64 → 8 — at ≈ MHA quality; MQA is the $g=1$ extreme; MLA caches a low-rank latent. **Sliding-window** attention keeps only the last $W$ tokens (Mistral 7B $W$=4096; Gemma 3: 5 local layers per global one, window 1,024) — a fixed rolling cache, but weak at exact recall of distant facts.
 
 **Modern LLM defaults**: pre-norm, RMSNorm, RoPE, GQA (or MLA), SwiGLU, AdamW (β₂ 0.95) + warmup + cosine or WSD schedule.
 
-#### FlashAttention — Same Maths, Far Less Memory Traffic ([Ch 17 §2.4](#content/17_llm))
+#### FlashAttention — Same Maths, Far Less Memory Traffic ([Ch 17 §7.4](#content/17_llm))
 
 Attention is **memory-bound**: the textbook version writes the $n\times n$ score matrix to slow HBM and reads it back several times (8K tokens, 32 heads: ≈ 16 GiB of traffic vs 256 MiB for Q,K,V,O). FlashAttention **tiles** Q,K,V into on-chip SRAM and keeps an **online softmax** — a running max $m$ and sum $l$ per row, rescaling the old sum by $e^{m_\text{old}-m_\text{new}}$ whenever a tile raises the max — so the matrix is never materialised. It is **exact**, needs **$O(n)$** extra memory, recomputes tiles in the backward pass (≈ 3× faster GPT-2 training in v1; v2 parallelism, v3 Hopper + FP8, v4 Blackwell). **Compute is still $O(n^2 d)$** and the KV cache is unchanged. Don't confuse the three: the **KV cache** decides *what* is kept, **PagedAttention** *where* it lives, **FlashAttention** *how the maths reads it*.
 
-#### Context Window, Long Context & Attention Sinks ([Ch 17 §2.7](#content/17_llm))
+#### Context Window, Long Context & Attention Sinks ([Ch 17 §7.5](#content/17_llm))
 
-**Context window** = maximum total tokens (prompt + completion), held in the KV cache; nothing persists across sessions unless you manage memory. Sizes: 2K (GPT-3) → 8K/32K (GPT-4) → 200K (Claude 2.1) → 1M–2M (Gemini 1.5) → 10M advertised (Llama 4 Scout); late 2026: ~128–256K is the floor and the GPT-6, Claude 5.5 and Gemini 4 lineups list ~1M.
+**Context window** = maximum total tokens (prompt + completion), held in the KV cache; nothing persists across sessions unless you manage memory. Sizes: 2K (GPT-3) → 8K/32K (GPT-4) → 200K (Claude 2.1) → 1M–2M (Gemini 1.5) → 10M advertised (Llama 4 Scout, trained at 256K); Dec 2026: ~128–256K is the floor and GPT-6.2 (1.05M), every current Claude and Gemini 4 list ~1M.
 
 **Four problems:** (1) attention compute $\propto n^2$ (16× the tokens → 256× the scores); (2) the KV cache grows **linearly** — 320 KiB/token for a 70B GQA model → **40 GiB at 128K** (≈ 43 GB), 320 GiB at 1M; (3) positions the model never trained on (RoPE angles at 100,000); (4) **lost in the middle** — facts at the start or end of the prompt are found more reliably than in the middle, and RULER shows many models degrade well before their advertised limit. Put key evidence and the question at the ends of the prompt.
 
@@ -458,7 +459,7 @@ Attention is **memory-bound**: the textbook version writes the $n\times n$ score
 
 **Top-P (nucleus) sampling**: include the smallest set of tokens whose cumulative probability ≥ P (e.g. 0.9; API default 1) — *including* the token that crosses P. Adapts to model confidence — narrow when confident, wide when uncertain. **Min-p**: keep tokens with $p_i \ge p_\text{base}\cdot p_\text{top}$ (0.01–0.2) — the cut-off scales with confidence and holds up better at high temperature.
 
-**Temperature** rescales logits before softmax: $p_i \propto e^{z_i/T}$; it never changes the ranking, so greedy/beam are unaffected. Order in libraries: penalties → temperature → top-k → top-p → softmax → draw. The code interviewers ask for ([Ch 17 §2.6](#content/17_llm), rung 10): work on *logits* and mask dropped ones with $-\infty$, **not 0** (a logit of 0 still gets probability).
+**Temperature** rescales logits before softmax: $p_i \propto e^{z_i/T}$; it never changes the ranking, so greedy/beam are unaffected. Order in libraries: penalties → temperature → top-k → top-p → softmax → draw. The code interviewers ask for ([Ch 17 §4.4](#content/17_llm), rung 10): work on *logits* and mask dropped ones with $-\infty$, **not 0** (a logit of 0 still gets probability).
 
 | Temperature | Effect |
 |-------------|--------|
@@ -467,9 +468,9 @@ Attention is **memory-bound**: the textbook version writes the $n\times n$ score
 | 1.0 | The model's own distribution (OpenAI's default) |
 | 2.0 | Wild, often incoherent |
 
-**In practice** ([Ch 17b §8](#content/17b_llm_applications)): low temperature for extraction, classification and code, 0.7–1.0 for creative work, and tune temperature **or** top-p, not both. **Current frontier reasoning models drop these knobs** (Nov 2026): GPT-6 accepts them only at reasoning effort `none`, the Claude 5.5 family removed them, Gemini 4 and 3.6+ ignore them — you steer with the effort setting, the output cap and a schema instead. Temperature and top-p still control the open-weight models you serve yourself.
+**In practice** ([Ch 17b §4.1](#content/17b_llm_applications)): low temperature (0–0.3) for extraction, classification and code, about 0.7–1 for chat, and tune temperature **or** top-p, not both. **Hosted reasoning models drop these knobs** (Dec 2026): OpenAI rejects them unless reasoning effort is `none` (which GPT-6.2 Astra and Sol don't offer), Claude 5.5 models reject non-default values, Gemini 4 silently ignores them — you steer with the effort setting, the output cap and a schema instead. Temperature and top-p still control non-reasoning models and the open-weight models you serve yourself.
 
-Repetition / presence / frequency penalties push down already-seen tokens but also hurt code identifiers and JSON keys — use lightly (OpenAI's range is −2 to 2, in Chat Completions only; Anthropic has neither).
+Repetition / presence / frequency penalties push down already-seen tokens but also hurt names, code identifiers and JSON keys — leave them at 0 unless you see loops (logit 2.0 seen 3 times: frequency 0.5 → 0.5, presence 0.5 → 1.5).
 
 **Autoregressive loop**: one token per forward pass; the KV cache stores past keys/values so each step computes only the *new* token's K,V and attends over the cache instead of re-processing the whole prefix (it trades memory for time — the cache grows linearly with context).
 
@@ -479,9 +480,9 @@ Repetition / presence / frequency penalties push down already-seen tokens but al
 
 **Stage 1 — Pre-training**: next-token prediction on trillions of tokens (Llama 3 ≈ 15T — 15.6T for the 405B; Qwen3 ≈ 36T; GPT-3 only 300B). Compute $C \approx 6ND$ (GPT-3 ≈ 3,640 petaflop/s-days; Llama 3 405B ≈ 3.8·10²⁵ FLOPs; use *active* params for MoE). "GPT-3 cost 4.6M USD" is a 2020 Lambda Labs estimate of renting V100s at the cheapest cloud price, not OpenAI's bill.
 
-**Data composition and mixing** ([Ch 17 §3.1](#content/17_llm)). Mix shares are *sampling weights*, not corpus sizes: GPT-3 sampled 60% filtered Common Crawl / 22% WebText2 / 8% Books1 / 8% Books2 / 3% Wikipedia — so Wikipedia was seen 3.4× but raw web only 0.44×. Newer labs disclose only coarse splits (**Llama 3 ≈ 50% general knowledge, 25% maths & reasoning, 17% code, 8% multilingual**). Code in the mix also helps non-code reasoning; quality > quantity past a certain scale.
+**Data composition and mixing** ([Ch 17 §8.1](#content/17_llm)). Mix shares are *sampling weights*, not corpus sizes: GPT-3 sampled 60% filtered Common Crawl / 22% WebText2 / 8% Books1 / 8% Books2 / 3% Wikipedia — so Wikipedia was seen 3.4× but raw web only 0.44×. Newer labs disclose only coarse splits (**Llama 3 ≈ 50% general knowledge, 25% maths & reasoning, 17% code, 8% multilingual**). Code in the mix also helps non-code reasoning; quality > quantity past a certain scale.
 
-#### The Pretraining Data Pipeline — Crawl, Filter, Deduplicate, Mix ([Ch 17 §3.1b](#content/17_llm))
+#### The Pretraining Data Pipeline — Crawl, Filter, Deduplicate, Mix ([Ch 17 §8.1](#content/17_llm))
 
 Raw web text is mostly junk, so a corpus is *manufactured* — often moving quality as much as an architecture change: `crawl → extract text → language ID → heuristic filters → model-based quality filter → deduplicate → PII / toxicity → domain mix (+ synthetic) → decontaminate → order + anneal`.
 
@@ -497,51 +498,25 @@ Raw web text is mostly junk, so a corpus is *manufactured* — often moving qual
 
 $$R_\text{total} = R_\text{RM} - \beta D_{KL}(\pi \| \pi_\text{SFT})$$
 
-InstructGPT's headline: raters preferred the **1.3B** aligned model over 175B GPT-3.
+The reward model learns from ranked pairs, $L = -\log\sigma(s_\text{win}-s_\text{lose})$; the KL term keeps the policy near the SFT model, which limits reward hacking but doesn't rule it out. InstructGPT's headline: raters preferred the **1.3B** aligned model over 175B GPT-3.
 
 **Stage 3b — DPO (alternative)**: the KL-regularised RLHF objective has a closed-form optimum, so the reward is $\beta\log(\pi/\pi_\text{ref})$ and the partition function cancels in the Bradley–Terry loss, leaving
 
 $$\mathcal{L}_\text{DPO} = -\log\sigma\Big(\beta\big[(\log\tfrac{\pi_\theta(y_w)}{\pi_\text{ref}(y_w)}) - (\log\tfrac{\pi_\theta(y_l)}{\pi_\text{ref}(y_l)})\big]\Big),\ \beta\approx0.1$$
 
-on (prompt, chosen, rejected) pairs — no reward model, no RL loop; used by Llama 3, Zephyr, Tulu 3. It is **offline** (never sees the model's own latest mistakes), so tuned PPO can still beat it; weak spots: length bias, the chosen log-prob can fall, over-fitting near-deterministic preferences (→ IPO). Cousins: KTO (thumbs-up/down), SimPO/ORPO (no reference model). Code: [Ch 17 §3.5](#content/17_llm), rung 14.
+on (prompt, chosen, rejected) pairs — no reward model, no RL loop; used by Llama 3, Zephyr, Tulu 3. It is **offline** (never sees the model's own latest mistakes), so tuned PPO can still beat it; weak spots: length bias, the chosen log-prob can fall, over-fitting near-deterministic preferences (→ IPO). Cousins: KTO (thumbs-up/down), SimPO/ORPO (no reference model). More: [Ch 17 §9.3](#content/17_llm), rung 14.
 
-**Stage 3c — RLVR & GRPO ([Ch 17 §3.5b](#content/17_llm))**: **RLVR** = reward from an *automatic checker* (answer match, unit tests) instead of a hackable learned reward model; **GRPO** is the optimiser that drops PPO's critic — sample $G$ answers per prompt and use $A_i = (r_i - \text{mean}(r))/(\text{std}(r)+\epsilon)$ as the advantage of all of answer $i$'s tokens, with PPO's clipped ratio + a separate KL term. A group that is all right or all wrong has advantage 0 and teaches nothing. DeepSeek-R1-Zero: GRPO straight on the base model with rule-based accuracy + format rewards (AIME 2024: 15.6% → 77.9% in the revised paper). Modern stack: **SFT → DPO → RLVR/GRPO**. Code: rung 18. **Pick by the feedback you have:** demonstrations → SFT; chosen/rejected pairs → DPO; thumbs-up/down → KTO; a checker → RLVR; only a rulebook → RLAIF.
+**Stage 3c — RLVR & GRPO ([Ch 17 §9.4](#content/17_llm))**: **RLVR** = reward from an *automatic checker* (answer match, unit tests) instead of a hackable learned reward model; **GRPO** is the optimiser that drops PPO's critic — sample $G$ answers per prompt and use $A_i = (r_i - \text{mean}(r))/(\text{std}(r)+\epsilon)$ as the advantage of all of answer $i$'s tokens, with PPO's clipped ratio + a separate KL term. A group that is all right or all wrong has advantage 0 and teaches nothing. DeepSeek-R1-Zero: GRPO straight on the base model with rule-based accuracy + format rewards (AIME 2024: 15.6% → 77.9% in the revised paper). Modern stack: **SFT → DPO → RLVR/GRPO**. Code: rung 18. **Pick by the feedback you have:** demonstrations → SFT; chosen/rejected pairs → DPO; thumbs-up/down → KTO; a checker → RLVR; only a rulebook → RLAIF.
 
-**Reward hacking** ([Ch 17 §3.5c](#content/17_llm)): the policy scores high on the proxy without doing what you meant — verbosity is the commonest hack; **proxy reward rising while KL balloons** is the warning light. Defences: KL penalty / β sweep, early stopping on a gold eval, length control, verifiers instead of learned rewards.
+**Reward hacking** ([Ch 17 §9.5](#content/17_llm)): the policy scores high on the proxy without doing what you meant — verbosity is the commonest hack; **proxy reward rising while KL balloons** is the warning light. Defences: KL penalty / β sweep, early stopping on a gold eval, length control, verifiers instead of learned rewards.
 
 **Constitutional AI (Anthropic)**: the model critiques and revises its answers against written principles, then RLAIF (AI-generated preference labels) — no per-example human labels for harmlessness.
 
----
-
-### Fine-Tuning & Alignment — LoRA, RLHF, DPO (★★★)
-
-**LoRA (★★★, [Ch 17b §9.4](#content/17b_llm_applications))**: Freeze $W_0$ ($d\times k$); learn $h = W_0x + \frac{\alpha}{r}BAx$ with $B \in \mathbb{R}^{d \times r}$, $A \in \mathbb{R}^{r \times k}$, $r \ll \min(d,k)$ — $r(d+k)$ trainable numbers instead of $dk$. $B$ starts at 0, so training begins exactly at the pretrained model. One 4096×4096 matrix at $r=16$: 131,072 vs 16.8M = **0.78%**; Llama-2-7B with LoRA on q_proj + v_proj in all 32 layers: 8.4M trainable ≈ **0.12%**, a ~17 MB adapter. Merge after training ($W' = W_0 + \frac{\alpha}{r}BA$) → **no extra inference latency**; keep adapters unmerged to hot-swap many on one base.
-
-**QLoRA** = frozen 4-bit **NF4** base + double quantization + paged optimizers, adapters in 16-bit: a 7B base is ≈ 3.7 GB (one 16–24 GB GPU); the paper fine-tuned **65B on one 48 GB GPU** (> 780 GB in 16-bit). A 4-bit 70B (≈ 37 GB) does **not** fit a 24 GB card. Hosted fine-tuning is shrinking — OpenAI closed self-serve fine-tuning to new organisations on 7 May 2026 — so most teams tune open weights with TRL + PEFT.
-
-**RLHF (★★★)**:
-1. SFT: fine-tune on high-quality (prompt, response) demonstrations (InstructGPT: ~13K).
-2. Reward Model: train on human rankings; objective: push $s_\text{win} - s_\text{lose}$ apart via $L = -\log\sigma(s_\text{win}-s_\text{lose})$.
-3. PPO + KL constraint: $R_\text{total} = R_\text{RM} - \beta D_{KL}(\pi \| \pi_\text{SFT})$. KL term keeps the policy near the SFT model, which limits reward hacking (it does not rule it out — watch for proxy reward rising while KL balloons).
-
 ![RLHF pipeline: SFT, reward model, PPO+KL, and DPO](diagrams/dlrev_rlhf_ai.png)
 
-**DPO (★★★)**: Skips the reward model. Directly fine-tunes LLM on (prompt, chosen, rejected) triples with a single loss that increases P(chosen) and decreases P(rejected), with implicit KL regularisation. Simpler, more stable, comparable quality. Used by LLaMA 3, Zephyr.
+*Fine-tuning in practice — LoRA, QLoRA, which method, when it fails — is now in the Ch 17b section below ([Ch 17b §9](#content/17b_llm_applications)).*
 
-#### Fine-Tuning Methods Compared
-
-| Method | Trainable params | Memory for 7B (weights + optimizer state, before activations) | Use case |
-|--------|-----------------|-----------|---------|
-| Full fine-tuning | 100% | **112 GB** (16 B/param) | Highest ceiling; multi-GPU, large high-quality dataset; most forgetting |
-| LoRA (r=16, q+v) | ≈ 0.12% | ≈ 14 GB | **The default** — close to full FT on a narrow task, forgets less |
-| QLoRA (4-bit NF4 + LoRA) | ≈ 0.12% | **≈ 3.7 GB** → one 16–24 GB GPU | When GPU memory is the limit |
-| DoRA | ≈ LoRA | ≈ LoRA | Drop-in LoRA variant (magnitude + direction), reported to beat LoRA at the same rank |
-| Prefix / prompt tuning | Very few | ≈ base model | Learned soft-prompt vectors; usually weaker than LoRA on hard tasks |
-| Adapters (2019) / IA3 | Small / fewest | ≈ base model | Adapters add a little inference latency; IA3 only rescales keys, values and FFN activations |
-
-**LoRA hyperparams that matter**: rank $r$ (4–8 often enough for style or format; **16 a common default**; 64+ more capacity with diminishing returns), alpha $\alpha$ (scale $=\alpha/r$ keeps the update size stable when you change $r$; common recipes set $\alpha = 2r$), target modules (q_proj, v_proj at minimum; QLoRA put adapters on every linear layer). Trade-off measured by "LoRA Learns Less and Forgets Less" (2024): LoRA trails full fine-tuning on code and maths but keeps more of the base model's other skills.
-
-#### Will It Fit? Training Memory & ZeRO/FSDP ([Ch 17 §3.6](#content/17_llm))
+#### Will It Fit? Training Memory & ZeRO/FSDP ([Ch 17 §8.3](#content/17_llm))
 
 Mixed-precision AdamW = **16 bytes/param** (2 BF16 weights + 2 grads + 12 for the FP32 master copy, Adam $m$ and $v$) → 7B = **112 GB**, 70B = 1,120 GB *before* activations; inference needs only the weights (7B = 14 GB). **ZeRO / FSDP** shard that redundancy across $N$ data-parallel GPUs: stage 1 optimizer state ($4+12/N$ B/param), stage 2 + gradients ($2+14/N$), stage 3 = FSDP + weights ($16/N$; 70B on 64 GPUs ≈ 17.5 GB each). Sharding makes the model *fit*, not train faster (ZeRO-3 moves ~1.5× DDP's traffic). Order of attack: DDP if it fits → FSDP/ZeRO-3 → tensor parallel *inside* an NVLink node → pipeline parallel across nodes (bubble ≈ $(p-1)/(m+p-1)$) → context parallel for long sequences, expert parallel for MoE.
 
@@ -561,7 +536,7 @@ This justified the push to ever-larger models (Kaplan: spend most extra compute 
 
 Chinchilla (70B, 1.4T tokens) beat GPT-3 (175B, 300B) and Gopher (280B, 300B) at similar compute; LLaMA-13B (**1.0T** tokens, 77 tokens/param) beat GPT-3 on most benchmarks. Data quality and quantity matter as much as scale. **Over-training:** a model is trained once and served billions of times, so labs train smaller models far past 20 tokens/param — Llama 3 8B saw ≈ 15T tokens ≈ 1,900 tokens/param (~94× Chinchilla); inference compute passes training compute after serving ≈ $3D$ tokens. The fitted constants are illustrations (fit on 70M–16B models, hard to replicate), not a planning tool. Other axes: data-constrained scaling (repeat ≲ 4 epochs) and **test-time compute** (reasoning budget) as a third scaling axis.
 
-#### In-Context Learning & Emergent Abilities ([Ch 17 §3.9](#content/17_llm))
+#### In-Context Learning & Emergent Abilities ([Ch 17 §5.8](#content/17_llm))
 
 **ICL** = the model learns a task from examples *in the prompt* with **frozen weights**. The mechanism is unsettled: **induction heads** (copy `[A][B]…[A]→[B]`), *task recognition* (works even with wrong labels, doesn't improve with scale) versus *task learning* (a genuinely new mapping; appears with scale), and gradient-descent-like behaviour in toy settings. It is sensitive to **example order** (permuting can swing accuracy from near-SOTA to chance), format, label balance/recency and which examples (retrieve similar ones). **Many-shot** ICL (hundreds–thousands of examples in a 1M window) works, but you pay the example tokens on every call. ICL = change in minutes, fragile, per-call token cost; fine-tune = pay once, stable format/tone, for high volume; use RAG, not either, for new facts.
 
@@ -571,26 +546,27 @@ Chinchilla (70B, 1.4T tokens) beat GPT-3 (175B, 300B) and Gopher (280B, 300B) at
 
 ### LLM Families
 
-| Family | Architecture | Best for |
+| Family | Architecture | Latest (3 Dec 2026) and best for |
 |--------|-------------|---------|
-| GPT (OpenAI) | Decoder-only; reasoning is now a dial (`reasoning.effort`), not a separate o-series | Generation, chat, code, agents; GPT-6 family (Astra / Sol / Luna), ~1M context, text + images in |
+| GPT (OpenAI) | Decoder-only, closed; reasoning is a dial (`reasoning.effort`), not a separate o-series; gpt-oss open weights (2025) | GPT-6.2 Astra and Sol (17 Nov), GPT-6.1 Terra, GPT-6 Luna; ~1.05M context; chat, code, agents |
 | BERT (Google) | Encoder-only, bidirectional | Classification, NER, embeddings, reranking, search |
-| Llama / Muse (Meta) | Llama 4: decoder-only, MoE, natively multimodal; newer open weights: Muse Spark Open (816B / 42B active, 1M ctx, Oct 2026) | Open-weight; Llama 4 Scout advertises 10M context |
-| Claude (Anthropic) | Decoder-only; Claude 5.5 family (Haiku / Sonnet / Opus) + Fable 5.2 (Nov 2026) | Coding, agents, tool use, computer use, adaptive thinking (`effort`); 1M context; text + images in |
-| Gemini (Google) | Sparse-MoE decoder, natively multimodal (Gemini 4 Argon / Carbon) | Text + image + audio + video in; up to 1M context; Google ecosystem |
+| Gemini (Google) | Sparse-MoE decoder, natively multimodal, closed; Gemma 4 open | Gemini 4 Carbon, Neon, Hydrogen (Argon deprecated → Carbon from 15 Dec); text + image + audio + video in; 1M context |
+| Claude (Anthropic) | Decoder-only, closed | Haiku, Sonnet and Opus 5.5 + Fable 5.2 (9 Nov); coding agents, tool and computer use; 1M context |
+| Llama / Muse (Meta) | Llama 1–4 open (Llama 4: MoE, natively multimodal); Muse mostly API | Muse Spark Open (816B / 42B active, Oct); Llama 4 Scout advertises 10M context |
+| DeepSeek · Qwen · Mistral · Kimi | Open-weight MoEs (DeepSeek MIT; Qwen mostly Apache 2.0) | DeepSeek V4 / V4.1 Flash, Qwen3.8, Mistral Large 4, Kimi K3.1 Pro: self-hosting, fine-tuning, privacy |
 | T5/BART | Encoder-decoder | Translation, summarisation, seq2seq |
 
-*Names/dates as of early Nov 2026 ([Ch 17 §4.1–4.6](#content/17_llm)) — they date within months; learn the families and ideas, quote versions with a date, and check the vendor model card.*
+*Names as of 3 Dec 2026 ([Ch 17 §6.2](#content/17_llm), current line-up in [Ch 20 §1.1](#content/20_2026_landscape)) — they date within weeks; learn the families, tiers and licences, and quote versions with a date. Open weights ≠ open source: training data and code are almost never published (OLMo is the rare fully open one).*
 
 **Why decoder-only won**: simpler scaling, natural few-shot (examples are input), one architecture for both understanding and generation, cacheable K/V, better compute efficiency per parameter. Evidence is nuanced: encoders do best after fine-tuning; decoders win the prompt-everything regime.
 
-**MoE in modern LLMs** (routing and balancing: Ch 16 Part 6; deep dive + NumPy layer: [Ch 17 §4.8](#content/17_llm)): Llama 4 Scout = 109B total / 17B active (16 experts); DeepSeek-V3/R1 = 671B / 37B (256 routed, top-8, + 1 shared); DeepSeek-V4-Pro = 1.6T / 49B; Kimi K2 ≈ 1T / 32B. Per-token **compute** ≈ a small dense model, but **memory** is the full total (671 GB at FP8) and quality lands between the two, closer to the large one; it needs large serving batches and fast GPU-to-GPU links.
+**MoE in modern LLMs** (routing and balancing: Ch 16 Part 6; deep dive: [Ch 17 §7.6](#content/17_llm)): Llama 4 Scout = 109B total / 17B active (16 experts); DeepSeek-V3/R1 = 671B / 37B (256 routed, top-8, + 1 shared); DeepSeek-V4-Pro = 1.6T / 49B and V4-Flash 284B / 13B (computes like a 13B model, stores 284 GB at 8-bit — at least four 80 GB GPUs); Kimi K3.1 Pro 2.8T / 104B. Per-token **compute** ≈ a small dense model, but **memory** is the full total (671 GB at FP8 for V3) and quality lands between the two, closer to the large one; it needs large serving batches and fast GPU-to-GPU links.
 
-#### Multimodal LLMs — Vision, Audio & Native Multimodality ([Ch 17 §4.9](#content/17_llm))
+#### Multimodal LLMs — Vision, Audio & Native Multimodality ([Ch 17 §7.7](#content/17_llm))
 
 A multimodal LLM turns non-text inputs into **tokens in the LLM's embedding space**. **Bolt-on:** a pretrained vision encoder (ViT / CLIP / SigLIP) + a small **projector** (MLP, Q-Former, resampler) + the LLM — cheap, but the encoder is a bottleneck (LLaVA, BLIP-2, Qwen-VL). **Native / early fusion:** one Transformer trained on interleaved text, images, audio and video from the start (Gemini, GPT-4o-style "omni", Llama 4, Chameleon; Gemma 4 12B is even encoder-free) — costly, text skills can regress; "native" is a spectrum. **Token arithmetic:** tokens $= \lceil H/p\rceil\lceil W/p\rceil$ — 224² at $p$=16 → 196; LLaVA-1.5's 336² at $p$=14 → **576**; video = frames × tokens/frame (Gemini bills ≈ 263 tokens/s, so an hour ≈ 947K tokens — nearly a whole 1M window). Cut cost with 2×2 neighbour merging (÷4), a 32–64-token resampler, lower resolution or fewer frames. Training: align the projector → multimodal instruction tuning → preference/RL, keeping text data mixed in. Failures: hallucinated objects, **counting** (tokens are patches, not objects), left/right, small text, video timing, and **prompt injection via text inside images**. Most models take images/video in but output text; generating images or speech is a separate model.
 
-#### Is the Visible Reasoning Faithful? ([Ch 17 §15.1b](#content/17_llm))
+#### Is the Visible Reasoning Faithful? ([Ch 17 §9.6](#content/17_llm))
 
 Reasoning models (RLVR/GRPO + an adjustable thinking budget) print a chain of thought, but it is a *useful trace, not a guaranteed honest explanation*: training rewards the final answer, so nothing forces the text to mention what drove it. **Hint experiment:** plant a hint ("a professor says C"); if the answer flips, the hint caused it — does the CoT admit it? Chen et al. (Anthropic, 2025): Claude 3.7 Sonnet admitted it ≈ **25%** and DeepSeek-R1 ≈ **39%** of the time (lower for "unauthorised access" hints); models that exploited reward hacks did not mention them more. CoT is still a valuable **monitor** (a weaker model reading it catches reward hacking), but training *against* "bad thoughts" teaches models to hide intent. Say: "CoT raises accuracy and helps monitoring, but can omit or rationalise — evidence, not proof; verify answers independently."
 
@@ -605,6 +581,7 @@ Reasoning models (RLVR/GRPO + an adjustable thinking budget) print a chain of th
 | 2020 | *GPT-3* (Brown et al.) | In-context learning emergent at scale |
 | 2021 | *RoPE / RoFormer* (Su et al.) | Positions as rotations → attention sees relative distance |
 | 2021 | *LoRA* (Hu et al.) | Fine-tune a low-rank add-on, not the whole model — PEFT standard |
+| 2022 | *Chain-of-Thought Prompting* (Wei et al.) | Worked steps improve multi-step reasoning |
 | 2022 | *Chinchilla* (Hoffmann et al.) | Training tokens ≈ 20 × params |
 | 2022 | *InstructGPT* (Ouyang et al.) | RLHF for alignment, birth of ChatGPT approach |
 | 2022 | *FlashAttention* (Dao et al.) | **Exact** attention via tiling + online softmax; O(N) extra memory, same O(N²) compute |
@@ -617,197 +594,254 @@ Reasoning models (RLVR/GRPO + an adjustable thinking budget) print a chain of th
 | 2024 | *LLaMA 3.1/3.3* (Meta) | 405B dense SOTA open-weight |
 | 2024 | *DeepSeek-V3* | Frontier-class MoE trained efficiently (MLA, FP8) |
 | 2025 | *DeepSeek-R1* | RL-trained reasoning (GRPO + verifiable rewards), 671B MoE |
-| 2025 | *Llama 4 Scout* | 10M advertised context, sparse MoE open-weight |
-
----
-
-### Prompt Engineering
-
-![Building with an LLM: Climb the Ladder. A four-rung ladder from the bottom: prompt (role, context, 2-5 examples, input, output format), add RAG for knowledge (chunk 256-512 tokens, retrieve about 20, rerank, keep 3-5), add tools for actions (your code runs each call, result returned by call id), fine-tune for volume or consistency (LoRA: frozen W0 + B x A, B starts at 0). A table of temperature and top-p support as of Nov 2026: GPT-6 only at effort none, Claude 5.5 removed, Gemini 4 ignored, open weights yes. Eight rules of thumb: reasoning models (goal and criteria, raise effort), output cap includes reasoning tokens, JSON Schema guarantees shape not truth, grading rewards guessing, temperature 0 is repeatable not true, prompt injection OWASP LLM01 least privilege first, same embedding model for queries and documents, LoRA trains r(d+k) not dk (0.78% at r = 16). A pick-by-question table ending with QLoRA 65B on one 48 GB GPU; cost card: output about 5x input, about 5.40 vs 540 USD a month by tier, RAG about 240x cheaper per question than a 667K-token prompt; trap: a system prompt is guidance, not a security boundary.](diagrams/rec20s_info_ch17b_building_map_ai.png)
-
-A strong prompt has five parts — role and instructions, context, examples, the input, and the output format ([Ch 17b §5](#content/17b_llm_applications)).
-
-| Technique | When to use |
-|-----------|------------|
-| Zero-shot | Tasks the model already does well |
-| Few-shot (2–5 clear, varied examples, tricky cases included) | Custom tasks or a specific style; balance the labels and mix the order — models lean to the most frequent and the most recent label |
-| Chain-of-Thought ("Let's think step by step") | Maths and logic on **non-reasoning** models (Wei 2022: the gain appeared only in very large models) |
-| System prompt | Rules for the whole conversation; models give it priority over the user — guidance, **not** a security boundary |
-| ReAct | Interleave Thought → Action → Observation; today it is structured tool calls inside the agent loop |
-| Tree of Thoughts | Search over partial solutions, keep the best $b$ (Game of 24: CoT 4% → ToT 74%); many model calls |
-| Self-consistency | Majority vote over $n$ sampled paths (GSM8K +17.9 points); helps only when mistakes scatter, costs $n$× |
-| Structured output | Anything a program parses: enforce a JSON Schema (see Controlling Output below) |
-
-**Prompting reasoning models** (o-series and GPT-5 onwards, Claude with extended/adaptive thinking, Gemini 2.5 onwards): skip "think step by step" and hand-written step lists; give the goal, context, constraints and success criteria, and raise the effort setting (OpenAI `reasoning.effort`, Anthropic `output_config.effort`, Gemini `thinking_level`). On few-shot the vendors differ — OpenAI: try zero-shot first; Google: always include a few — so test both.
-
-**Prompt injection** (OWASP **LLM01**, #1 in both the 2025 and 2026 editions): text the model reads — typed by the user (**direct**) or hidden in a web page, PDF, email, retrieved chunk, tool result or image (**indirect**) — overrides your instructions. Instructions and attacker text share one token stream, so there is no fix like parameterised SQL queries: **limit the damage** in layers — constrain behaviour, validate outputs, filter input and output (+ a canary string), **least privilege (the most important)**, human approval for risky actions, isolate untrusted content, red-team. Break the **lethal trifecta** (private data + untrusted content + a way to send data out) by removing one leg. A jailbreak attacks the vendor's safety rules; an injection attacks *your app's* instructions ([Ch 18b](#content/18b_agents_in_production)).
-
-**The 4 prompt sins**: (1) too much in one call — split into steps; (2) no examples for non-obvious tasks; (3) critical instruction buried in middle of context; (4) prompts not version-controlled.
-
-#### Prompt Engineering Best Practices
-
-**System prompt components** (for deployed systems):
-1. Persona and task definition: who the model is, what it does.
-2. Scope and constraints: what it should/should not do.
-3. Format specification: output structure (JSON schema, markdown).
-4. Safety rail: do not divulge system prompt contents.
-5. Fallback instructions: what to say when unsure.
-
-**Where it goes:** OpenAI Responses `instructions` (or a `developer` message), Anthropic `system`, Gemini Interactions `system_instruction`. A **role** ("You are a senior Python reviewer") sets tone, vocabulary and focus but adds no knowledge — Zheng et al. (2024) found personas did not improve factual accuracy — so put the real requirements in the instructions.
-
-**Few-shot example selection**: diverse examples that include the tricky cases (retrieving ones similar to the input helps); balance the labels and mix up the order (Zhao et al. 2021: models lean to the majority and the most recent label); examples must agree with the instructions — when they conflict, the model copies the examples. Many-shot (hundreds of examples) works in a 1M window, but you pay those tokens on every call ([Ch 17 §3.9](#content/17_llm)).
-
-**Chain-of-Thought subtlety**: each reasoning token is extra computation the answer can build on, and the answer is conditioned on the worked steps — a mistake has to survive several explicit steps. The visible trace may still not be the real reason for the answer (faithfulness above); for factual claims, ground with RAG.
-
-**Layout**: separate the parts with tags (`<instructions>`, `<document>`, `<example>`); put long documents first and the question last (Anthropic: up to 30% better in its tests).
-
-**Output format**: asking for JSON guarantees nothing, JSON mode guarantees only that it parses, and schema-constrained structured output guarantees the shape (see Controlling Output below). Ask for `null` or omission of optional fields rather than invented data.
-
-**Prompt testing**: version-control prompts like code; keep a small test set with expected answers and re-run it on every prompt or model change — a fix for one case often breaks another (scoring: [Ch 17c §4](#content/17c_llm_systems)); include adversarial inputs (empty, very long, jailbreak attempts, off-topic).
-
----
-
-### Hallucinations (★★)
-
-A hallucination is a confident false statement — the model has no separate truth check, so when it lacks the fact, plausible and true come apart ([Ch 17b §7](#content/17b_llm_applications)). Causes:
-1. **Pre-training — facts seen once aren't learned reliably** (Kalai et al., Sept 2025): if 20% of such facts appear exactly once, expect a base model to hallucinate on at least ~20% of them.
-2. **Grading rewards guessing**: right/wrong benchmarks score "I don't know" like a wrong answer, so models learn to guess. Fix the incentive — right = 1, "I don't know" = 0, wrong = $-t/(1-t)$ — and answering beats abstaining only when $P(\text{right}) > t$.
-3. Compression (facts spread across weights), rare or out-of-distribution questions, preference training that rewards confident answers, sycophancy (accepting a false premise).
-4. Knowledge cutoff: events after training are unknown — retrieve them.
-
-**Types:** **intrinsic** (contradicts the source you gave) vs **extrinsic** (adds unsupported claims, e.g. an invented citation).
-
-**Mitigation** (lower the rate, catch the rest): ground with RAG; require citations or quotes that code checks; tools (search, database, calculator); allow abstention ("If unsure, say so"); consistency checks (sample several answers — disagreement flags invention, SelfCheckGPT); measure groundedness on a golden set. **Not a fix: temperature 0** — it makes the most likely answer repeatable, not true, and frontier reasoning models ignore or reject the setting anyway.
-
----
-
-### RAG — Retrieval-Augmented Generation (★★★)
-
-```
-SETUP (once, then incrementally):
-    Documents → chunk (256–512 tokens, 50–100 overlap) → embed → vector DB
-
-QUERY TIME:
-    question → embed with the SAME model → nearest chunks
-    (retrieve ~20 → rerank → keep the best 3–5)
-    → put them in the prompt → LLM writes a grounded, cited answer
-```
-
-**Chunk count:** $\lceil (N-\text{overlap}) / (\text{size}-\text{overlap}) \rceil$ — a 2,000-token document at 512 tokens with 100 overlap → ⌈1,900 / 412⌉ = 5 chunks (+20% storage). **Strategies**: fixed size (simple, cuts mid-thought), recursive (paragraph → sentence → word), semantic (split at topic changes; costs embedding calls), overlap (a boundary sentence survives whole in one chunk). Smaller chunks match more sharply but carry less context.
-
-**Why RAG beats fine-tuning for facts** ([Ch 17b §9.1](#content/17b_llm_applications)): edit a document and re-index it instead of retraining; it can cite the source; lower hallucination risk because it reads real text — though it can still misread it or retrieve the wrong chunk. **RAG supplies knowledge, fine-tuning shapes behaviour** (format, tone, a narrow skill). Usual order of attempts: prompt → add retrieval for facts → add tools for actions → fine-tune when volume or consistency justifies it ([§9.2.11](#content/17b_llm_applications)).
-
-**Modern RAG improvements** ([Ch 19 §19.9](#content/19_ai_frameworks); index internals in [Ch 28](#content/28_semantic_search)): hybrid search (vector + BM25, fused with RRF), reranking (cross-encoder), HyDE, contextual chunking, query rewriting, agentic RAG.
-
----
-
-### Embeddings & Vector Databases
-
-An embedding model converts text (or images, audio) → one dense vector (e.g., 1,536 dims for `text-embedding-3-small`, 3,072 for `gemini-embedding-2`); similar meaning → similar vectors. Trained contrastively; ~20M–8B parameters, about 0.02–0.20 USD per 1M tokens ([Ch 17b §10](#content/17b_llm_applications)).
-
-$\text{cosine similarity}(A,B) = \frac{A \cdot B}{\|A\|\|B\|}$ — ignores magnitude, measures angle. Range: −1 (opposite) to 1 (same direction). On unit vectors $\|A-B\|^2 = 2 - 2\cos$, so cosine, dot product and Euclidean distance give the **same ranking**; an un-normalised dot product rewards long vectors.
-
-**Two production rules:** embed queries and documents with the **same model**; switching models means **re-embedding the whole corpus** (even `gemini-embedding-001` → `-2`). **Matryoshka (MRL)** models let you keep a prefix of the vector: index size $= N \times \text{dims} \times 4$ bytes — 10M chunks at 3,072 dims = 123 GB, at 768 dims = 31 GB, for a small quality cost.
-
-**Vector search algorithms**: brute force $N \times d$ multiply-adds per query (exact); HNSW layered graph (approximate, roughly logarithmic hops); IVF (cluster, search nearby clusters); PQ (compress vectors); hybrid adds BM25. Aim for recall@10 above ~0.95. **pgvector** is the usual default if you already run Postgres; FAISS is a library, not a database.
-
----
-
-### Controlling Output — Effort, Caps, Schemas & Tool Calls (★★)
-
-Which request parameters still work depends on the model (snapshot Nov 2026, [Ch 17b §8](#content/17b_llm_applications)):
-
-| Parameter | GPT-6 family (Responses API) | Claude 5.5 family | Gemini 4 / 3.6+ | Open weights you serve |
-|---|---|---|---|---|
-| Temperature, top-p | Only at reasoning effort `none` | Removed — omit | Ignored | Yes |
-| Reasoning depth | `reasoning.effort` | `output_config.effort` | `thinking_level` | Model-specific |
-| Output cap | `max_output_tokens` (includes reasoning) | `max_tokens` (includes thinking) | `max_output_tokens` | `max_tokens` |
-| Schema-constrained JSON | `text.format` + JSON Schema | `output_config.format` | `response_format` + schema | Guided decoding |
-
-**Output cap:** billed output = reasoning + visible tokens ≤ cap — a 1,000-token cap with 900 thinking tokens leaves 100 for the answer, and the text simply stops (OpenAI `incomplete`, Anthropic `stop_reason: "max_tokens"`). Set the cap generously and ask for brevity in the prompt. Stop sequences: Anthropic and Gemini yes, OpenAI's Responses API no.
-
-**Structured output, three levels:** ask in the prompt (no guarantee) → JSON mode (parses; keys and types unchecked) → schema-constrained (required keys, right types, no extra keys). Constrained decoding sets every token the grammar forbids at that position to $-\infty$, then picks as usual. A schema guarantees the **shape, not the truth**, and a safety refusal comes back separately.
-
-**Tool calling** ([Ch 17b §9.3](#content/17b_llm_applications)): send tool definitions (name, description, JSON Schema) → the model returns calls with ids → **your code** validates and runs them (the safety boundary) → send each result back with its call id → repeat until it answers in text. Model calls = sequential tool rounds + 1 — two independent weather lookups plus a subtraction take 3 calls with parallel tool calls, 4 without; every call needs exactly one result; `strict: true` makes the arguments match the schema. Loop design and MCP: the Ch 18 section below.
-
----
-
-### Cost, Context & Responsible Deployment (★★)
-
-- **Cost** = in_tokens × p_in + out_tokens × p_out (prices per 1M tokens; [Ch 17b §13.3](#content/17b_llm_applications), snapshot 5 Nov 2026). Output costs ≈ 5× input and hidden thinking tokens bill as output. The same traffic (1,000 chats a day, 800 in + 200 out) costs ≈ 5.40 USD a month on GPT-6 Luna and ≈ 540 on GPT-6 Astra — a 100× spread, so route easy queries down. Cached input costs 2.5–10% of the normal price (keep the stable prefix first); batch/flex ≈ 50% off.
-- **Context window** = system + history + retrieved + question + **reserved output**; ~1M tokens is standard (GPT-6 ≈ 1.05M, Claude 5.5 1M, Gemini 4 Argon 1,048,576). A 667K-token manual now fits, but each question then costs ≈ 13.36 USD against ≈ 0.055 with RAG (243×), with a slower first token and weaker mid-prompt recall — RAG for repeated Q&A, the long window for one-off "read it all" jobs.
-- **Choosing a model**: prototype on a Flash / Sonnet / Luna-tier model and move up only when your eval says so; top tier with the effort dial raised for hard reasoning and code; small open weights (Gemma 4, gpt-oss-20b) on-device or for strict privacy.
-- **Responsible AI** ([Ch 17b §14](#content/17b_llm_applications)): test bias with counterfactual swaps (change only the name, gender or dialect); guardrails on input **and** output — independent filters multiply (two that each miss 10% let ~1% through), but they are **not** a security boundary for agents (least-privilege tools and approval gates are); serving energy dominates at scale (median Gemini Apps text prompt ≈ 0.24 Wh vs ≈ 1,287 MWh to train GPT-3 — a billion prompts a day overtake it in ~5 days); ship against a checklist (red-team, evals, bias, hallucination rate, privacy, monitoring, fallback, AI disclosure, rate limits).
-
----
-
-### Evaluation
-
-Full recap of the eval stack, judges and A/B tests: the Ch 17c section below; benchmark map as of Nov 2026: [Ch 20 §20.13](#content/20_2026_landscape).
-
-| Metric | What it measures | Notes |
-|--------|-----------------|-------|
-| **Perplexity** | $e^{\text{loss}}$ (nats) $= 2^{H}$ (bits) — model surprise at test text | Lower = better; compare only models sharing a tokenizer and test text; doesn't directly measure usefulness |
-| BLEU | N-gram precision vs reference (translation) | Misses semantic equivalence |
-| ROUGE-L | Longest common subsequence recall (summarisation) | ROUGE-1 = unigram, ROUGE-2 = bigram |
-| MMLU, HumanEval, GSM8K | Academic knowledge / Python functions / grade-school maths | **Saturated** — no longer separate frontier models |
-| SWE-bench Verified / Pro | Real GitHub bug fixes | Verified retired by OpenAI Feb 2026 (flawed tests, contamination); Pro: OpenAI found ~30% broken tasks and retracted its recommendation 8 Jul 2026 — treat scores as rough |
-| GPQA Diamond | 198 graduate-level science questions | **Saturated** — top score 96.4% (Gemini 4 Argon, Sep 2026) |
-| Arena (arena.ai; formerly LMArena / Chatbot Arena) | Crowd-sourced head-to-head human preference (Elo-style) | Measures preference, not correctness; a 19-point gap is only a 53% win rate. Coding/agent benchmarks are self-reported and **harness-sensitive** (ARC-AGI-3: 62.7% vs 99.9% for the same model in two harnesses) — report model + harness + date |
-
----
-
-### Inference Optimisation (★★)
-
-**Quantisation** ([Ch 17c §3.1](#content/17c_llm_systems)): reduce weight precision from FP32/FP16 to 8 or 4 bits.
-
-| Precision | Memory (70B model, weights only) |
-|-----------|-------------------|
-| FP32 | 280 GB |
-| FP16/BF16 | 140 GB |
-| INT8 / FP8 | 70 GB |
-| **INT4** | **35 GB** (one 48–80 GB GPU or 2×24 GB — *not* a single 24 GB card — plus KV cache) |
-
-FP8 (W8A8) is near-lossless for most models and the usual default; 4-bit costs a little quality — check on your own eval. **Weight-only** INT4 (GPTQ, AWQ) speeds **decode** only (the matmul still runs in BF16); **W8A8 / FP8** speeds prefill too. GGUF is llama.cpp / Ollama's quantised format for CPU and laptops.
-
-**KV Cache**: cache Key and Value tensors from prior tokens so each step computes only the new token's K,V and attends over the cache (no re-processing of the prefix). Memory per token $= 2 \times n_\text{layers} \times n_\text{kv-heads} \times d_\text{head} \times \text{bytes}$ — grows **linearly** with context and batch. Use *KV* heads, not query heads (an 8× slip for Llama-3-70B): 320 KiB/token → 2.5 GiB at 8K, 40 GiB at 128K per request (2.5 MiB/token with full MHA).
-
-**FlashAttention**: exact tiled attention with an online softmax; never materialises the $N \times N$ matrix. Extra memory $O(N^2) \to O(N)$; faster (≈ 3× on GPT-2 training) because it moves fewer bytes between HBM and SRAM. Compute is still $O(N^2 d)$ and the KV cache is unchanged. Standard in modern training and prefill.
-
-**Speculative decoding** ([Ch 17c §2.5](#content/17c_llm_systems)): a cheap draft proposes $k$ tokens; the large model verifies all of them in one forward pass and keeps them up to the first rejection. **Lossless** — the output distribution is unchanged. Speed-up ≈ $E \div (1+kc)$ with $E = (1-\alpha^{k+1})/(1-\alpha)$: at $k=4$ and a cheap draft, ≈ 2.8× at acceptance α = 0.8 but only ≈ 1.2× at 0.3 — you want α above ~0.6.
+| 2025 | *Llama 4 Scout* | 10M advertised context (trained at 256K), sparse MoE open-weight |
+| 2025 | *Reasoning Models Don't Always Say What They Think* (Chen et al.) | A CoT admits a hint it used only 25–39% of the time |
+| 2026 | *FlashAttention-4* | Attention kernels redesigned for Blackwell GPUs |
+| 2026 | *DeepSeek-V4* | Compressed, sparse attention makes a 1M-token context cheap |
 
 > ✅ **Must-remember**
 >
 > - **Chinchilla rule**: training tokens ≈ 20× parameters *for training-compute-optimal* runs; data matters as much as scale. Served-a-lot models are deliberately **over-trained** (Llama 3 8B ≈ 1,900 tokens/param).
 > - **Attention** = softmax$(QK^T/\sqrt{d_k})V$, $O(N^2)$ compute. The KV cache grows **linearly** with context (320 KiB/token for a 70B GQA model → 40 GiB at 128K) and spares re-computing the prefix.
-> - **FlashAttention** ([§2.4](#content/17_llm)): attention is memory-bound, so tile Q,K,V into SRAM with an online softmax (running max and sum) instead of storing the $N\times N$ matrix — exact, $O(N)$ extra memory, FLOPs unchanged.
-> - **Long context** ([§2.7](#content/17_llm)): compute $\propto n^2$, KV cache $\propto n$, untrained positions, lost in the middle; keep the first ~4 **attention-sink** tokens when streaming; advertised ≠ effective length; needle-in-a-haystack is only a smoke test.
-> - **Pre-training data pipeline** ([§3.1b](#content/17_llm)): crawl → filter → deduplicate (MinHash + LSH) → decontaminate (13-gram overlap) → mix → anneal. Duplicates ⇒ memorisation; contamination ⇒ inflated benchmarks.
-> - **RLHF**: SFT → RM → PPO+KL. **DPO**: closed-form shortcut, direct from preference pairs (offline). **RLVR/GRPO** ([§3.5b](#content/17_llm)): a checker reward + group-relative advantage, no critic — what powers reasoning models.
-> - **In-context learning vs emergence** ([§3.9](#content/17_llm)): ICL changes behaviour, not weights, and is order/format-sensitive; "emergence" is partly a metric artefact (exact match on $k$ tokens $= p^k$).
-> - **MoE** ([§4.8](#content/17_llm)): top-$k$ gates + a balance loss (or a bias) stop routing collapse; compute = active params, **memory = all params**; experts are not topic specialists.
-> - **Multimodal LLM** ([§4.9](#content/17_llm)) = encoder → projector → tokens ($\lceil H/p\rceil\lceil W/p\rceil$: 336² at $p$=14 = 576); video multiplies it; native = one Transformer on all modalities.
-> - **Reasoning traces are evidence, not proof** ([§15.1b](#content/17_llm)): models admit a planted hint only ≈ 25–39% of the time; never present CoT as "the explanation".
-> - **Prompting reasoning models** ([Ch 17b §5.4](#content/17b_llm_applications)): drop "think step by step" and scripted steps — give the goal, context, constraints and success criteria, and raise the effort setting. Hidden reasoning counts against the output cap and bills as output.
-> - **Hallucination** ([Ch 17b §7](#content/17b_llm_applications)) is partly an incentive problem — right/wrong grading rewards guessing. Reduce it with RAG, citations, tools and an abstention path; temperature 0 makes an answer repeatable, not true.
-> - **Prompt injection** (OWASP LLM01) is unsolved at the model level — defend architecturally with least privilege and approval gates; filters alone are not a boundary.
-> - **RAG** = retrieve then generate (chunks of 256–512 tokens with 50–100 overlap; retrieve ~20, rerank, keep 3–5). RAG supplies knowledge; fine-tuning shapes behaviour.
-> - **Structured output**: schema-constrained decoding beats "please reply in JSON" — it guarantees the shape, not the truth.
-> - **LoRA** ([Ch 17b §9.4](#content/17b_llm_applications)): $r(d+k)$ trainable numbers instead of $dk$ (0.78% at $d=k=4{,}096$, $r=16$); $B$ starts at 0; merged adapters add no latency. **QLoRA** (4-bit NF4 base) fine-tunes 65B on one 48 GB GPU.
-> - **Temperature, top-p/min-p** control randomness on models you serve; temperature 0 = greedy (a special case); tune temperature *or* top-p; mask dropped logits with $-\infty$. Frontier reasoning models (GPT-6 above effort `none`, Claude 5.5, Gemini 4) drop these knobs — steer with effort, the output cap and a schema.
-> - **Cost** = in_tokens × p_in + out_tokens × p_out, output ≈ 5× input; the same traffic spans ~100× between a high-volume and a flagship tier. ~1M-token windows fit a whole manual, but RAG is ~240× cheaper per question.
-> - **INT4 quantisation** shrinks a 70B model to ≈ 35 GB (one 48–80 GB GPU, not a 24 GB card) at a small quality cost; weight-only INT4 speeds decode, FP8 (W8A8) speeds prefill too.
-> - **BLEU** measures n-gram precision (translation); **ROUGE** measures recall (summarisation). Both fail to capture semantic meaning — they measure surface overlap only.
-> - **Arena** (Elo-style) measures preference, not correctness. MMLU, HumanEval, GSM8K and GPQA Diamond are saturated; SWE-bench Verified was retired by OpenAI in Feb 2026, and for Pro OpenAI found ~30% broken tasks and retracted its recommendation on 8 Jul 2026.
-> - **PagedAttention** (vLLM) makes the KV cache manageable in production by treating it like OS virtual memory.
+> - **FlashAttention** ([§7.4](#content/17_llm)): attention is memory-bound, so tile Q,K,V into SRAM with an online softmax (running max and sum) instead of storing the $N\times N$ matrix — exact, $O(N)$ extra memory, FLOPs unchanged.
+> - **Long context** ([§7.5](#content/17_llm)): compute $\propto n^2$, KV cache $\propto n$, untrained positions, lost in the middle; keep the first ~4 **attention-sink** tokens when streaming; advertised ≠ effective length; needle-in-a-haystack is only a smoke test.
+> - **Data pipeline** ([§8.1](#content/17_llm)): filter → MinHash + LSH dedup → decontaminate (13-gram) → mix → anneal.
+> - **RLHF**: SFT → RM → PPO+KL. **DPO**: closed-form shortcut, direct from preference pairs (offline). **RLVR/GRPO** ([§9.4](#content/17_llm)): a checker reward + group-relative advantage, no critic — what powers reasoning models.
+> - **In-context learning vs emergence** ([§5.8](#content/17_llm)): ICL changes behaviour, not weights, and is order/format-sensitive; "emergence" is partly a metric artefact (exact match on $k$ tokens $= p^k$).
+> - **MoE** ([§7.6](#content/17_llm)): top-$k$ gates + a balance loss (or a bias) stop routing collapse; compute = active params, **memory = all params**; experts are not topic specialists.
+> - **Reasoning traces are evidence, not proof** ([§9.6](#content/17_llm)): models admit a planted hint only ≈ 25–39% of the time; never present CoT as "the explanation".
+> - **Sampling**: temperature, top-p/min-p on models you serve (temperature 0 = greedy: repeatable, not true; mask dropped logits with $-\infty$); hosted reasoning models reject or ignore them — steer with effort, the cap and a schema.
+> - **Hallucination** ([§5.9](#content/17_llm)): models write likely text, not checked facts, and grading rewards a guess over "I don't know". **Ladder** ([§5.10](#content/17_llm)): prompt → RAG for knowledge → tools for live data and actions → fine-tune for behaviour.
 
 ---
 
-## Ch 17c — LLM Systems: Serving, Scaling & Measuring
+## Ch 17b — Building with LLMs
+
+![Building with an LLM: Climb the Ladder. A four-rung ladder from the bottom: prompt (role, context, 2-5 examples, input, output format), add RAG for knowledge (chunk 256-512 tokens, retrieve about 20, rerank, keep 3-5), add tools for actions (your code runs each call, result returned by call id), fine-tune for volume or consistency (LoRA: frozen W0 + B x A, B starts at 0). A table of temperature and top-p support as of Nov 2026: GPT-6 only at effort none, Claude 5.5 removed, Gemini 4 ignored, open weights yes. Eight rules of thumb: reasoning models (goal and criteria, raise effort), output cap includes reasoning tokens, JSON Schema guarantees shape not truth, grading rewards guessing, temperature 0 is repeatable not true, prompt injection OWASP LLM01 least privilege first, same embedding model for queries and documents, LoRA trains r(d+k) not dk (0.78% at r = 16). A pick-by-question table ending with QLoRA 65B on one 48 GB GPU; cost card: output about 5x input, about 5.40 vs 540 USD a month by tier, RAG about 240x cheaper per question than a 667K-token prompt; trap: a system prompt is guidance, not a security boundary.](diagrams/rec20s_info_ch17b_building_map_ai.png)
+
+> **One running example.** Ch 17b (and Ch 18–20) price everything on the **IT-help assistant**: 2,000 questions a day, ≈ 7,000 input and 300 output tokens each, at a mid-tier USD 2 in / USD 10 out per 1M tokens → **USD 34 a day ≈ USD 1,020 a month**. Prompting, RAG, vector-search basics, app evaluation, guardrails and cost/latency all live here now. Dated prices and API field names: [Ch 17b §12.1](#content/17b_llm_applications).
+
+> 💡 **In a sentence —** Building with an LLM is a ladder — prompt, then retrieval for knowledge, tools for actions, fine-tuning for behaviour — wrapped in cost control, evals and guardrails, because the model proposes and your code decides.
+
+---
+
+### Calling a Model — Cost, Latency, Choice & Reliability (★★)
+
+*Home: [Ch 17b §1.1–1.4](#content/17b_llm_applications)*
+
+- **One call** = one stateless request (model, instructions, messages, limits) → the answer, a **usage** count (the bill) and a **stop reason**. The model remembers nothing.
+- **Cost** = in_tokens × p_in + out_tokens × p_out (per 1M tokens). Output ≈ 5× input and **thinking bills as output** (2,000 thinking tokens a question would lift IT-help from USD 34 to 74 a day). Input is 82% of IT-help's bill, so caching and trimming the input pay off first. **Latency** = TTFT + output tokens ÷ speed (0.5 + 300 ÷ 100 = 3.5 s; streaming shows words after 0.5 s).
+- **Tiers** (Dec 2026, in / out): top 8 / 40 (GPT-6.2 Astra, Claude Fable 5.2) or 4 / 20 (Claude Opus 5.5, Gemini 4 Carbon) · mid 2 / 10 (GPT-6.2 Sol, Claude Sonnet 5.5; Gemini 4 Hydrogen 1.50 / 7.50) · small 0.10 / 0.50 (GPT-6 Luna, Claude Haiku 5.5). IT-help: USD 136 / 34 / 1.70 a day — top is **80×** small.
+- **Choose** on *your* test set first, then price, latency, context, modality, residency; prototype on a mid tier and move work down where evals pass. A **cascade** tries the small tier first and escalates failures (cost $c_s + e\,c_b$); a **router** picks up front ($(1-e)\,c_s + e\,c_b$). IT-help escalating 20%: **USD 10.20 a day, 70% less**.
+- **Access route — compliance first:** the vendor's API (newest models first) or your cloud — Amazon Bedrock, Microsoft Foundry, Google's Gemini Enterprise Agent Platform — for IAM, regional processing, private networking and one bill. Air-gapped = self-hosted open weights.
+- **Reliability:** timeouts; retry only 429s, 5xx and timeouts, at most 3 tries with exponential backoff + **jitter**; then **fall back** to another model behind a circuit breaker; idempotency keys on actions. 8% blips + a 5% outage: one try 87.2%, three tries 95.0%, plus a fallback 100% — **retries fix blips, fallbacks fix outages**.
+- **Cost levers, biggest first:** prompt caching · routing / cascades (50–85%) · **batch** at half price for work that can wait 24 h · lower reasoning effort · a trimmed prompt and shorter answers.
+
+---
+
+### Prompting (★★)
+
+*Home: [Ch 17b §2.1–2.4](#content/17b_llm_applications); cheat sheet in [§12.2](#content/17b_llm_applications)*
+
+A strong prompt has five parts — role and instructions, context, examples, the input, and the output format — written like a brief for a smart new colleague. Start **zero-shot**; add 2–5 varied examples only when the format or edge cases go wrong.
+
+| Technique | When to use |
+|-----------|------------|
+| Few-shot (2–5 clear, varied examples, tricky cases included) | Custom tasks or a style; balance the labels and shuffle — models lean to the most frequent and the most recent label (Zhao 2021); examples beat conflicting instructions |
+| Chain-of-Thought ("Let's think step by step") | **Non-reasoning** models only (Wei 2022: the gain appeared only in very large models) |
+| Reasoning effort | Reasoning models: set the effort instead of asking them to think |
+| Tree of Thoughts / Self-consistency | Search over partial solutions (Game of 24: CoT 4% → ToT 74%) / majority vote over $n$ samples (GSM8K +17.9 points) — both cost many calls |
+
+**System prompt** (OpenAI `instructions` or a `developer` message, Anthropic `system`, Gemini `system_instruction`): role and scope, grounding and safety rules, style, a hand-off path — identical on every call so it caches, with **no secrets**. Models rank it above the user, but it is **guidance, not a security boundary**. A **role** sets tone, not knowledge (Zheng et al. 2024: personas didn't improve factual accuracy).
+
+**Prompting reasoning models** (every 2026 flagship): set the **effort** (OpenAI `reasoning.effort`, Anthropic `output_config.effort`, Gemini `thinking_level`), start low or medium and raise it only where evals show a gain; give the goal, context, constraints and what "done" looks like, not the steps; keep the output cap generous (OpenAI suggests at least 25,000 tokens to start). On few-shot the vendors differ — OpenAI: try zero-shot first; Google: always include a few — so test both.
+
+**Layout**: tag the parts (`<instructions>`, `<document>`); long documents first, the question last (Anthropic: up to 30% better). **Prompts are code:** a template with named slots, a version, tests and a release. One loop per change — baseline the golden set → change **one** thing → re-run the same set on the same model → compare **per case and per slice** → ship behind a canary or roll back. **The 4 prompt sins**: too much in one call; no examples for non-obvious tasks; a critical instruction buried mid-context; prompts not version-controlled.
+
+---
+
+### Context Engineering & Prompt Caching (★★)
+
+*Home: [Ch 17b §3.1–3.3](#content/17b_llm_applications); for agents, [Ch 18 §9](#content/18_ai_agents)*
+
+- **Budget each call yourself** (IT-help ≈ 7,000 in + a 1,000-token answer reserve): cost and latency set the limit, not the window. **Order stable → changing:** tools and system prompt → pinned facts → summary → earlier turns → this question's documents → the question last, so the prefix caches and the question sits where models attend best.
+- **Retrieve less but better** (three well-ranked chunks beat twenty), trim tool results, tag each document (`<article id="KB-0412">`) so it is cited and treated as data.
+- **Long context vs RAG:** all 1,200 help articles (≈ 1.08M tokens) in every call ≈ USD 2.17 a question vs 0.014 with RAG — **~155×**, slower, and it doesn't fit a 1M window. Long windows for one-off "read it all" jobs; RAG for repeated questions.
+- **Prompt caching** reuses stored keys and values for an *identical* prompt start: cached reads bill at **2.5–10%** of input and skip prefill; writes can cost 1.25× (Gemini 4: no surcharge), so it pays above a hit rate of $(w-1)/(w-r)$ ≈ **22%**. IT-help, 5,000 of 7,000 tokens cached on 3 calls in 4: **USD 34 → 20.50 a day**. Killed by a timestamp or user id at the top, edited tools, a new model or effort setting, gaps past the TTL, a prefix under the minimum (OpenAI 1,024, Anthropic 512, Gemini 4 4,096 tokens). A **semantic cache** is different — it can return a wrong answer.
+- **Long chats:** a fixed budget; pin key facts, keep recent turns verbatim, fold older ones into a summary in batches, retrieve old chats by topic; never split a tool call from its result. Full history makes turn 100 ≈ 20× turn 1.
+
+---
+
+### Controlling Output — Effort, Caps & Schemas (★★)
+
+*Home: [Ch 17b §4.1–4.2](#content/17b_llm_applications); field names in [§12.1](#content/17b_llm_applications)*
+
+| Setting (Dec 2026) | OpenAI (Responses API) | Anthropic (Messages API) | Google (Gemini API) | Open weights you serve |
+|---|---|---|---|---|
+| Temperature, top-p | Rejected unless effort is `none` (GPT-6.2 Astra and Sol reject `none`) | Non-default values rejected | Silently ignored (Gemini 4) | Yes |
+| Reasoning depth | `reasoning.effort` | `output_config.effort` | `thinking_level` | Model-specific |
+| Output cap | `max_output_tokens` (includes reasoning) | `max_tokens` (required; includes thinking) | `max_output_tokens` | `max_tokens` |
+| Schema-constrained JSON | `text.format` (`json_schema`, `strict: true`) | `output_config.format` | `response_format` | Guided decoding |
+
+**Output cap:** thinking + answer share one cap. IT-help at USD 10 per 1M output, 2,000 answers a day: cap 1,000 at high effort → 900 thinking leaves 100 tokens, answer cut off, USD 20 a day; cap 1,500 → whole, USD 24; **low effort → whole, USD 9**; no reasoning USD 6. Hitting the cap is a stop reason (`incomplete`, `max_tokens`), not an error — check it every time.
+
+**Structured output, three levels:** ask in the prompt (no guarantee) → JSON mode (parses; keys and types unchecked) → schema-constrained (required keys, right types, no extra keys — the server sets every forbidden token to $-\infty$). A schema guarantees the **shape, not the truth**: validate values in code, re-prompt with the error, cap at two retries (1 ÷ (1 − f) calls per item at failure rate f), then a safe fallback. Refusals come back separately; a cut-off reply is broken JSON even in schema mode. Use enums, required fields and an "unknown" option; put evidence fields before the verdict.
+
+---
+
+### Limits & Hallucinations (★★)
+
+*Home: [Ch 17b §5.1–5.2](#content/17b_llm_applications); why it happens in [Ch 17 §5.9](#content/17_llm)*
+
+**Hand each weak spot to something exact:** counting, maths and dates → code; fresh or private facts → retrieval; strict formats → a schema; identical output → your code or a cache.
+
+A hallucination is a confident false statement — the model writes *likely* text, not *checked* facts. Causes: facts seen only a few times are stored weakly; **grading rewards guessing** (fix the incentive: right = 1, "I don't know" = 0, wrong = $-t/(1-t)$, so answering pays only when $P(\text{right})$ exceeds $t$); preference training rewards confidence; the training cutoff. **Types:** **intrinsic** (contradicts the source you gave) · **extrinsic** (adds unsupported claims) · **fabricated citation** · **sycophancy** (accepts a false premise or caves under push-back).
+
+**Mitigation** (lower the rate, catch the rest): ground with RAG; require citations and verify every ID and quote in code — **no citation, no claim**; tools for facts and arithmetic; allow "I don't know" and a hand-off; consistency checks (disagreement across samples flags invention, SelfCheckGPT); measure the rate on a golden set after every change. **Not a fix: temperature 0** — repeatable, not true.
+
+---
+
+### Embeddings & Vector Search (★★)
+
+*Home: [Ch 17b §6.1–6.2](#content/17b_llm_applications); search at scale in [Ch 28](#content/28_semantic_search)*
+
+An embedding model turns a whole text (or image, audio) into one vector; similar meanings land close together. Dec 2026 examples: `text-embedding-3-large` (3,072 dims, USD 0.13 per 1M tokens), `gemini-embedding-2` (3,072 → 768; text, images, audio, video and PDF in one space), Voyage 4, open `Qwen3-Embedding-8B` and EmbeddingGemma 2 (270M).
+
+- **Choose on your own data:** shortlist 2–3 on MTEB's **retrieval** score (gaps under ~2 points are noise), then measure **recall@5** on 50–100 labelled real questions.
+- **Same model for queries and documents;** switching means re-embedding everything — store the model name and version per vector.
+- **Storage** = vectors × dims × 4 bytes: 10M chunks = 123 GB at 3,072 dims, 31 GB at 768 (Matryoshka models let you keep a prefix).
+
+$\text{cosine}(A,B) = \frac{A \cdot B}{\|A\|\|B\|}$ — angle only. Normalise once at write time and cosine, dot product and Euclidean distance give the **same ranking**; an un-normalised dot product rewards long vectors. **Search:** exact ($N \times d$ multiply-adds; fine for thousands) vs approximate — **HNSW** layered graph (≈ log N hops), IVF, PQ; aim for recall@10 of 0.95+ against exact search. **Stores:** **pgvector** first if you run Postgres (under ~10M vectors; its `vector` type indexes up to 2,000 dims) or MongoDB Atlas / Elasticsearch; Qdrant (filtering), Weaviate (built-in hybrid), Milvus (billions); managed Pinecone, Zilliz or Google Vector Search; FAISS and Chroma are libraries for prototypes.
+
+---
+
+### RAG — Retrieval-Augmented Generation (★★★)
+
+*Home: [Ch 17b §7.1–7.3](#content/17b_llm_applications)*
+
+```
+INDEXING (once, then per changed document):
+    parse → chunk (300–500 tokens, 10–20% overlap, on structure) → embed → store vector + text + metadata
+
+EVERY QUESTION:
+    question → embed with the SAME model → hybrid search (vectors + BM25, fused with RRF)
+    → retrieve 20–50 → rerank with a cross-encoder → keep the best 3–5
+    → prompt with numbered sources, question last → grounded answer citing [1], [2]
+```
+
+IT-help: 1,200 articles (≈ 1.08M tokens) → ≈ 2,400 chunks; three chunks ≈ 1,500 tokens of each call. **Chunk count:** $\lceil (N-\text{overlap}) / (\text{size}-\text{overlap}) \rceil$ — 2,000 tokens at 512 with 100 overlap → ⌈1,900 / 412⌉ = 5 chunks (+20% storage). Keep headings, steps and tables whole; put id, title, date and **access rights** on every chunk.
+
+**Why RAG for facts:** **fresh** (re-index in minutes), **private**, **checkable** (citations), **permission-aware**, **cheap** — though the model can still misread a chunk. **RAG supplies knowledge, fine-tuning shapes behaviour**. Ladder: prompt → retrieval → tools → fine-tune ([Ch 17 §5.10](#content/17_llm)).
+
+**Diagnose first** — was the right chunk in the top 20? No → fix retrieval; yes → fix ranking or the prompt:
+
+| Fails when | Fix |
+|---|---|
+| A fact is split across chunks | Structure-aware chunks, overlap, **small-to-big** (search small, return the parent) |
+| Exact IDs or error codes missed | **Hybrid search**: BM25 + vectors fused with **RRF** = Σ 1/(60 + rank) — ranks only, no score rescaling |
+| The right chunk ranks 7th of 10 | **Reranking**: a cross-encoder reads question + chunk together; retrieve 20–50, keep 3–5 |
+| Vague or multi-part question / wording unlike the docs | **Query rewriting** / **HyDE** (embed a hypothetical answer — a search key, never evidence) |
+| A chunk means nothing alone | **Contextual retrieval** (an LLM-written 50–100-token note per chunk: 49% fewer failed retrievals, 67% with reranking) or late chunking |
+| Stale or leaking answers | Re-index on change; **filter permissions inside the search** (post-filtering a top-20 leaves 0.6 results for a user who may see 3%) |
+| Not every question needs retrieval / global or multi-hop questions | **Agentic RAG** (search as a tool) / **GraphRAG** (an expensive graph build) |
+
+**Hybrid + rerank is the strong baseline**; add the rest only when evals show their failure. The highest-leverage changes are usually a better embedding model and a reranker.
+
+---
+
+### Tool Calling & When You Need an Agent (★★)
+
+*Home: [Ch 17b §8.1–8.2](#content/17b_llm_applications); the agent loop in [Ch 18 §1–2](#content/18_ai_agents)*
+
+**Tool calling:** send definitions (name, description, JSON Schema) → the model returns calls with ids → **your code** validates the arguments and permissions and runs them (the safety boundary) → send each result back with its id → repeat until it answers in text. Model calls = sequential tool rounds + 1 (parallel calls save rounds). Every call id needs exactly one result; `strict: true` guarantees the argument *shape*, not sense. Keep the tool list short (OpenAI suggests under ~20; load rare tools on demand), treat tool results as untrusted text, and send a reasoning model's reasoning items back unchanged.
+
+**Workflow vs agent:** if you can list the steps, build a **workflow** (your code fixes the order — cheaper, testable; most features); use an **agent** (the model picks the next step in a loop) only when the path depends on what each step finds, because errors compound ($0.95^{10} \approx 60\%$). Shared tools plug in through **MCP** (spec 2026-07-28; [Ch 18 §3](#content/18_ai_agents)).
+
+---
+
+### Fine-Tuning in Practice — LoRA & QLoRA (★★★)
+
+*Home: [Ch 17b §9.1–9.3](#content/17b_llm_applications); SFT and DPO theory in [Ch 17 §5.4–5.5](#content/17_llm)*
+
+**When:** only when prompting and RAG fall short and the gap is *behaviour* — format, tone, a narrow skill, a small model matching a big one. **Recipe:** a few hundred to a few thousand clean examples (hold some out) → SFT, then DPO if you have preference pairs → a **LoRA** adapter on an open-weight model with TRL + PEFT → ship only if it beats the base model on the same golden set plus general-skill and safety checks. **No golden set, no fine-tune.** Hosted tuning is shrinking: OpenAI's self-serve fine-tuning takes no new jobs from **15 December 2026**.
+
+**LoRA**: Freeze $W_0$ ($d\times k$); learn $h = W_0x + \frac{\alpha}{r}BAx$ with $B \in \mathbb{R}^{d \times r}$, $A \in \mathbb{R}^{r \times k}$, $r \ll \min(d,k)$ — $r(d+k)$ trainable numbers instead of $dk$. $B$ starts at 0, so training begins exactly at the pretrained model. One 4096×4096 matrix at $r=16$: 131,072 vs 16.8M = **0.78%**; Llama-2-7B with LoRA on q_proj + v_proj in all 32 layers: 8.4M trainable ≈ **0.12%**, a ~17 MB adapter. Merge after training ($W' = W_0 + \frac{\alpha}{r}BA$) → **no extra inference latency**; keep adapters unmerged to serve many on one base ([Ch 17c §4.3](#content/17c_llm_systems)).
+
+**QLoRA** = frozen 4-bit **NF4** base + double quantization + paged optimizers, adapters in 16-bit: a 7B base is ≈ 3.7 GB plus activations (one 16–24 GB GPU); the paper fine-tuned **65B on one 48 GB GPU**. A 4-bit 70B (≈ 37 GB) does **not** fit a 24 GB card.
+
+| Method | Trainable params | Memory for 7B (before activations) | Use case |
+|--------|-----------------|-----------|---------|
+| Full fine-tuning | 100% | **112 GB** (16 B/param) | Highest ceiling; multi-GPU; most forgetting |
+| LoRA (r=16, q+v) | ≈ 0.12% | ≈ 14 GB | **The default** — close to full FT on a narrow task, forgets less |
+| QLoRA (4-bit NF4 + LoRA) | ≈ 0.12% | **≈ 3.7 GB** | When GPU memory is the limit |
+| DoRA | ≈ LoRA | ≈ LoRA | Drop-in LoRA variant (magnitude + direction) |
+| Prefix / prompt tuning, Adapters, IA3 | Very few | ≈ base model | Usually weaker than LoRA; adapters add a little latency |
+
+**Hyperparams**: rank $r$ (4–8 for style or format; **16 a common default**), alpha (scale $=\alpha/r$; often $\alpha = 2r$), target modules (q_proj, v_proj at minimum; QLoRA used every linear layer). LoRA learns less and forgets less (2024). **Why fine-tunes fail** — data and evaluation, rarely the run: facts that go stale, overfitting, **test leak** (freeze the golden set, then de-duplicate training data against it), no baseline, raw logs with PII, a train/serve **chat-template mismatch**, lock-in to one base model or hosted service.
+
+---
+
+### Evaluating Your App (★★★)
+
+*Home: [Ch 17b §10.1–10.5](#content/17b_llm_applications); tools in [Ch 19 §7.1](#content/19_ai_frameworks); public benchmarks in [Ch 17c §6](#content/17c_llm_systems)*
+
+```
+5. A/B + ONLINE   real users, one outcome; trace everything, judge a live sample   ← slowest, truest
+4. HUMAN          100–200 labels to calibrate the judge
+3. JUDGE          LLM-as-judge on open-ended criteria
+2. GOLDEN SET     50–200 real cases, run on every change
+1. ASSERTIONS     valid JSON? cites a retrieved article? no PII?                     ← fastest
+```
+
+Push every check as low as it will go, test the whole app (retrieval, prompt, tools, model), and turn every production failure into a golden case. **Golden sets:** real traffic and past failures, versioned, tagged by slice with per-slice pass rates; expected *behaviour*, checked in code where possible; each case run 3–5 times (5/5 → 3/5 is a regression); CI blocks the merge on any failing **must-pass** case or a slice drop. 150 cases at 90% has a ±4.8-point error bar — read *which* cases flipped.
+
+**LLM-as-judge:** pass/fail per criterion, a reason before the verdict, the source included; **pairwise** beats 1–10 scores. Biases: *position* (judge both orders; a win must survive the swap), *verbosity* (length-control), *self-preference* (a different model family). Calibrate on 100–200 human labels; never self-grade in the same call. **RAG:** score retrieval (context precision / recall) and answer (faithfulness, relevance) separately. **Online:** size the judged sample by *count* — 1% of IT-help's 2,000 a day is ±13 points; 25% (500, ≈ USD 3) is ±2.6.
+
+**A/B tests:** one primary outcome (e.g. "solved without a ticket") + guardrail metrics that can only block (P95 latency, cost, hand-offs, safety). Fix the sample size first — n per arm ≈ 7.85 × [p₁(1−p₁) + p₂(1−p₂)] ÷ Δ², ≈ 9,333 for 60% → 62% — and look once: peeking daily for 10 days turns 5% false positives into ~19%. Canary first, randomise by user, run two full weeks.
+
+---
+
+### Safety, Security & Guardrails (★★★)
+
+*Home: [Ch 17b §11.1–11.4](#content/17b_llm_applications); agent defences in [Ch 18b §1](#content/18b_agents_in_production)*
+
+**Prompt injection** (OWASP **LLM01**, first in both the 2025 and 2026 editions): text the model reads — typed by the user (**direct**) or hidden in a page, PDF, email, retrieved chunk or tool result (**indirect**, the dangerous one) — overrides your instructions. Instructions and data share one token stream, so there is no parameterised-SQL cure: **limit the damage** — least privilege (the key layer), permissions checked in code, untrusted text marked as data (**spotlighting**), a **canary token**, human approval for risky actions, red-teaming. Break the **lethal trifecta** (private data + untrusted content + a way out) by removing one leg. A jailbreak attacks the vendor's safety training; an injection attacks *your app's* instructions.
+
+**OWASP Top 10 for LLM Applications, 2026 edition** (Aug 2026; eight of ten reordered — say the risk's *name*): LLM01 prompt injection (2025: 01) · LLM02 sensitive information disclosure (02) · **LLM03 excessive agency** (up from 06) · LLM04 supply chain (03) · LLM05 data and model poisoning (04) · **LLM06 unbounded consumption** (up from 10) · LLM07 misinformation (09) · **LLM08 hidden context exposure** (was system prompt leakage, 07) · LLM09 vector and embedding weaknesses (08) · **LLM10 improper output handling** (down from 05 — treat output as untrusted: escape, parameterise, never `eval`). Agents also need OWASP's **Top 10 for Agentic Applications** (Dec 2025): ASI01 agent goal hijack … ASI10 rogue agents ([Ch 18b §1.2](#content/18b_agents_in_production)).
+
+**Guardrails architecture:**
+```
+User input
+    ↓  Input checks (blocking, ms): injection / jailbreak classifier, PII, topic allow-list, length
+LLM proposes an answer or a tool call
+    ↓  Tool permission check in code (deny by default) + human approval for risky actions
+    ↓  Output checks: schema, PII and secret leakage, canary token, harmful content
+User or tool          ·   async: an LLM judge on a sample, audits, alerts
+```
+
+Layers multiply — two independent filters that each miss 10% let ~1% through. Security checks fail **closed**, low-risk quality checks fail open; with streaming, check each sentence before showing it. Filters are **not** a security boundary against injection — permissions and approvals are. Tools (Dec 2026): Llama Guard 4 and Llama Prompt Guard 2 (Meta, open), ShieldGemma (Google), NeMo Guardrails, Guardrails AI, managed Model Armor, Azure AI Content Safety, Bedrock Guardrails.
+
+**Responsible deployment:** counterfactual bias tests (change only the name, gender or dialect); little personal data, briefly, with "forget me"; no verbatim copying; a paper trail (model or system card, eval report). Serving energy dominates: ≈ 0.24 Wh per median Gemini Apps prompt, so a billion prompts a day pass GPT-3's ≈ 1,287 MWh training run in ~5 days.
+
+> ✅ **Must-remember**
+>
+> - **A call is stateless; usage is the bill.** Output ≈ 5× input, thinking bills as output; IT-help costs USD 34 a day on a mid tier (top 80× small). Cheapest tier that passes your evals, cascade the rest (−70%), timeouts + backoff with jitter + a fallback.
+> - **Prompts are code**: five parts, rules in the system prompt (guidance, not a boundary), zero-shot first; on reasoning models set the effort instead of "think step by step"; version prompts and compare per slice.
+> - **Context is a budget**: stable first, question last, retrieve less but better; caching cuts IT-help to USD 20.50 a day and pays above a ~22% hit rate.
+> - **Steer reasoning models with effort, the output cap and a schema**; the cap covers thinking + answer — check the stop reason; schemas guarantee shape, not truth.
+> - **Hallucination is a rate**: ground and cite, verify citations in code, allow "I don't know"; temperature 0 is repeatable, not true.
+> - **RAG** = 300–500-token chunks with 10–20% overlap, hybrid search (RRF) + a reranker (retrieve 20–50, keep 3–5), permissions filtered *inside* the search; same embedding model for queries and documents. RAG supplies knowledge; fine-tuning shapes behaviour.
+> - **LoRA** trains $r(d+k)$ numbers instead of $dk$ (0.78% at $d=k=4{,}096$, $r=16$), $B$ starts at 0, merged adapters add no latency; **QLoRA** fits a 7B fine-tune in ≈ 3.7 GB. No golden set, no fine-tune.
+> - **Evals are a stack**: assertions and a golden set on every change, a calibrated judge on samples, retrieval and answer scored separately, A/B tests with a fixed sample size and no peeking.
+> - **Contain what you can't prevent**: break the lethal trifecta, least privilege, approvals in code; map OWASP 2026 risks (LLM01 injection, LLM03 excessive agency, LLM10 improper output handling) to controls by name.
+
+---
+
+## Ch 17c — LLM Systems: Serving & Measuring at Scale
 
 ![LLM serving map: nine cards (prefill is compute-bound and sets TTFT; decode is bandwidth-bound and sets TPOT; bandwidth ceiling tok/s = bandwidth / weight bytes per GPU, 48 tok/s for 70B FP16 on 2xH100 and 96 tok/s for INT4 on one H100; KV cache formula with Llama-3-70B at 128K = 40 GiB, more than the 35 GB INT4 weights; TTFT under 300 ms and TPOT under 30 ms, sell goodput; continuous batching Orca 36.9x and PagedAttention 20-38% to 90%+ KV use; speculative decoding 3.36 tokens per pass at alpha 0.8, k 4; weight-only quantization helps decode, FP8 helps both; eval stack assertions, golden set, judge, online A/B), a bill strip (1M requests/day at 4 / 20 USD per 1M tokens = 6,000 USD/day; one 8xH100 node about 17,520 USD/month) and a pick-by-question table](diagrams/rec20s_info_ch17c_serving_map_ai.png)
 
-> 💡 **In a sentence —** Inference has two phases with opposite bottlenecks (prefill = compute-bound, decode = bandwidth-bound); almost every serving optimisation helps exactly one of them, and evaluation is the four-layer stack that tells you whether any of it worked.
+> 💡 **In a sentence —** Inference has two phases with opposite bottlenecks (prefill = compute-bound, decode = bandwidth-bound); almost every serving optimisation helps exactly one of them, the KV cache — not the weights — usually sets how many users a GPU serves, and a public score means nothing without its version, harness and error bar.
 
 ---
 
@@ -847,7 +881,7 @@ At 128K one request's cache is already **bigger** than the INT4 weights (35 GB),
 
 ### Serving optimisations
 
-*Home: [Ch 17c §2.1–2.6](#content/17c_llm_systems)*
+*Home: [Ch 17c §2.1–2.6](#content/17c_llm_systems); parallelism and GPU sizing in [§3.1–3.2](#content/17c_llm_systems)*
 
 | Technique | What it does | Watch out for |
 |---|---|---|
@@ -862,43 +896,80 @@ At 128K one request's cache is already **bigger** than the INT4 weights (35 GB),
 
 **Speculative decoding maths:** E[tokens per target pass] = (1 − α^(k+1))/(1 − α); speed-up ≈ E ÷ (1 + k·c) for a draft costing c of a target step. At α = 0.8, k = 4 → **3.36 tokens/pass** (2.80× with a cheap draft). At α = 0.3 → 1.43 tokens: 1.19× with a cheap draft, 0.79× (a net loss) with a costly one.
 
-**Split to fit, replicate to scale:** tensor parallelism inside an NVLink node lowers per-token latency; pipeline parallelism fits a bigger model but does not speed one stream; expert parallelism spreads MoE experts (an all-to-all every layer); replicas add throughput only.
+**Split to fit, replicate to scale** ([Ch 17c §3.1–3.2](#content/17c_llm_systems)): tensor parallelism inside an NVLink node lowers per-token latency (the GPUs talk twice per layer); pipeline parallelism fits a bigger model but does not speed one stream; expert parallelism spreads MoE experts (an all-to-all every layer); replicas add throughput only. **Sizing:** weights + the KV cache for peak traffic must fit ~90% of memory, then bandwidth per chip must meet the TPOT target. Newer chips mostly add memory and bandwidth — B200 ≈ 2.3× the H100's compute, 8 TB/s, FP4 tensor cores; GB200 NVL72 joins 72 GPUs in one NVLink domain.
 
 ### Quantization — the question people get wrong
 
-*Home: [Ch 17c §3.1–3.3](#content/17c_llm_systems)*
-
-- **Weight-only** (GPTQ, AWQ, NF4) → helps **decode** only (fewer bytes streamed; the matmul still runs in BF16)
-- **W8A8 / FP8** → helps **both**, because activations are quantized too and the low-precision tensor cores engage (H100: ~1,979 FP8 vs ~989 BF16 dense TFLOPS); FP4 (NVFP4 / MXFP4) on Blackwell
-- 70B: FP16 140 GB · FP8 70 GB · INT4 35 GB. INT4 on one H100 leaves about 39 GiB for KV cache (fifteen 8K requests) — the concurrency win usually beats the hardware saving.
-- **Multi-LoRA:** one resident base model, ~30 MB adapters per request (rank 8 on Q and V of a 70B); different adapters share a batch because only the low-rank term differs.
-
-### Evaluation stack
-
 *Home: [Ch 17c §4.1–4.4](#content/17c_llm_systems)*
 
-```
-4. ONLINE      A/B tests, guardrails, cost & latency   ← slowest, truest
-3. JUDGE       LLM-as-judge on open-ended output
-2. GOLDEN SET  50–200 curated cases, run every change
-1. ASSERTIONS  valid JSON? cites source? no PII?        ← fastest
-```
+| Precision | 70B weights | Fits |
+|---|---|---|
+| FP16/BF16 | 140 GB | 2 × 80 GB GPUs |
+| INT8 / FP8 | 70 GB | one 80 GB GPU, little room for cache |
+| **INT4 / FP4** | **35 GB** | one 48–80 GB GPU or 2×24 GB — *not* a single 24 GB card — plus KV cache |
 
-**LLM-as-judge biases:** *position* (judge both orders; count a win only if it survives the swap, else a tie; report the flip rate), *verbosity* (length-control), *self-preference* (use a different model family). Prefer **pairwise** over absolute 1–10; calibrate against 100–200 human labels first.
+- **Weight-only** (GPTQ, AWQ, NF4) → helps **decode** only (fewer bytes streamed; the matmul still runs in BF16)
+- **W8A8 / FP8** → helps **both**, because activations are quantized too and the low-precision tensor cores engage (H100: ~1,979 FP8 vs ~989 BF16 dense TFLOPS); FP4 (NVFP4 / MXFP4) on Blackwell runs at twice the FP8 rate (gpt-oss ships MXFP4 experts). FP8 is near-lossless for most models; judge 4-bit damage with task evals, not perplexity. GGUF is llama.cpp / Ollama's format for CPUs and laptops.
+- INT4 on one H100 leaves about 39 GiB for KV cache (fifteen 8K requests) — the concurrency win usually beats the hardware saving.
+- **KV cache quantization / offload:** at long context the cache, not the weights, fills the GPU — FP8 halves it, 4-bit quarters it; cold blocks can move to CPU memory.
+- **Multi-LoRA:** one resident base model, ~30 MB adapters per request (rank 8 on Q and V of a 70B); different adapters share a batch because only the low-rank term differs — 50 fine-tuned variants cost about one deployment.
+- **Shrink in this order:** quantise first (cheap, reversible, no training), distil when the task is narrow and you need a much smaller model, prune last and only in patterns your hardware turns into real speed.
 
-**Golden sets:** built from **real production failures**, versioned in git, mostly deterministic assertions; run each case 3–5 times and track its pass rate. Every incident becomes a permanent case.
+### Serving Engines & Reasoning Models
 
-**A/B traps:** peeking (checking daily for 10 days turns 5% false positives into ~19% — fix the sample size up front), novelty effect, wrong primary metric, high variance. n per arm ≈ 7.85 × [p₁(1−p₁) + p₂(1−p₂)] ÷ Δ² — about 9,333 sessions per arm for 60% → 62%. One primary metric + guardrails on latency, cost and escalation rate.
+![Infographic comparing inference server tiers as of Nov 2026: local dev (Ollama, llama.cpp, MLX, LM Studio), production serving (vLLM as the default, SGLang, TensorRT-LLM, TGI archived Mar 2026) and orchestration (NVIDIA Dynamo, llm-d, Ray Serve, Dynamo-Triton). Shows throughput = concurrent requests x tokens/s per request (32 users x 25 tokens/s = about 800 tokens/s), and the Red Hat Aug 2025 benchmark on one A100 40 GB with Llama 3.1 8B: vLLM 793 vs Ollama 41 output tokens/s and P99 time-to-first-token 80 ms vs 673 ms, plus a need-to-tool table.](diagrams/fw19_info_inference_servers_ai.png)
+
+*Home: [Ch 17c §5.1–5.2](#content/17c_llm_systems)* (moved here from Ch 19)
+
+An engine loads the weights behind an **OpenAI-compatible** HTTP API (switching from a vendor API = changing the base URL); inside, a scheduler (continuous batching, chunked prefill), a KV block manager (paging, prefix cache, FP8 cache) and a model runner (quantised kernels, parallelism, speculative decoding, LoRA) do the work. Releases checked 3 Dec 2026:
+
+| Engine | Strengths | Choose it when |
+|---|---|---|
+| **vLLM** (0.34) | PagedAttention, continuous batching, prefix caching, speculative decoding, multi-LoRA; widest model and hardware support (NVIDIA, AMD, Intel, TPU); `vllm serve` | **The default** for self-hosting |
+| **SGLang** (0.5.23) | **RadixAttention** — a prefix tree that reuses any shared prefix automatically; fast structured output; TPU7x via SGLang-TorchTPU | Agents, multi-turn chat, heavy prompt reuse, strict JSON |
+| **TensorRT-LLM** (1.3) | NVIDIA's FP8/FP4 kernels, built on PyTorch, `trtllm-serve` | Peak NVIDIA performance, worth extra setup |
+| **llama.cpp / Ollama** | GGUF files on CPUs, Apple silicon and laptop GPUs; one command | Local development, on-device, one user — *not* a production server |
+| **TGI** | Maintenance mode from 11 Dec 2025; **archived 21 Mar 2026** | Never for new work — Hugging Face points to vLLM and SGLang |
+
+Above the engines, a cache-aware router — **NVIDIA Dynamo**, **llm-d**, Ray Serve — sends each request to the replica holding its prefix and can split prefill from decode. Tuning guides age fast (vLLM 0.34 sizes the KV cache itself and moved its default block size from 16 to 64 tokens). Pin engine version, model revision and chat template together and re-run evals when you switch. Check the bill first: one H100 at USD 3 an hour (USD 72 a day) costs more than IT-help's USD 34 API bill.
+
+**Reasoning models** decode hundreds to thousands of hidden thinking tokens — each a decode step, a batch slot and KV memory. On one illustrative replica (25 ms per token, 3,000 tok/s): no thinking → first visible word after 0.3 s, 10 answers/s; ≈ 2,000 thinking tokens → 50.3 s, 1.3 answers/s; ≈ 8,000 → 3.3 min, 0.36 answers/s (≈ 28× the GPUs of no thinking). Routing 80% low / 20% medium gives 2.7× the capacity of medium everywhere. Set SLOs on **time to first visible token**; cap the budget (vLLM `thinking_token_budget`) well below max output tokens; use the right `--reasoning-parser`; stream progress past 60-second proxy timeouts; never show or log raw thinking.
+
+### Measuring Models — Benchmarks, Perplexity, BLEU & Arena
+
+*Home: [Ch 17c §6.1–6.4](#content/17c_llm_systems); app evaluation in the Ch 17b section above; benchmark status as of Dec 2026 in [Ch 20 §6.3](#content/20_2026_landscape)*
+
+| Metric | What it measures | Notes |
+|--------|-----------------|-------|
+| **Perplexity** | $e^{\text{loss}}$ (nats) $= 2^{H}$ (bits) — the effective number of equally likely next tokens | Lower = better *at predicting text*, not at being right; compare only models sharing a tokenizer and test text |
+| BLEU | N-gram precision vs a reference (translation) | Blind to meaning; punishes a correct answer worded differently |
+| ROUGE-L | Longest common subsequence recall (summarisation) | ROUGE-1 = unigram, ROUGE-2 = bigram |
+| **Arena** (arena.ai; called LMArena until Jan 2026) | Crowd head-to-head preference, Elo-like | Measures preference, not correctness; a 20-point lead is only a 53% win rate |
+
+**Why public scores inflate:** **contamination** (test items leak into training data, so the model recalls instead of reasoning) and **Goodhart's law** (once a score is the target, labs tune for it). Read any score with its test and version, harness and effort, number of questions and **error bar** (95% ≈ ±1.96·√(p(1−p)/n)), and whether it is saturated or leaked. Coding and agent scores are self-reported and **harness-sensitive** — report model + harness + effort + date.
 
 ### Cost arithmetic (do this out loud)
 
-*Home: [Ch 17c §5.2](#content/17c_llm_systems)*
+*Home: [Ch 17c §7.2](#content/17c_llm_systems)*
 
-1M req/day × (500 in + 200 out) = 500M in + 200M out. At 4 / 20 USD per 1M tokens (frontier tier, Nov 2026) → **6,000 USD/day ≈ 182,500 USD/month**; the mid tier (2 / 10) halves it.
+1M req/day × (500 in + 200 out) = 500M in + 200M out. At 4 / 20 USD per 1M tokens (a frontier tier such as Claude Opus 5.5 or Gemini 4 Carbon, Dec 2026) → **6,000 USD/day ≈ 182,500 USD/month**; the mid tier (2 / 10) halves it.
 
-Self-host a 70B: 200M ÷ 86,400 ≈ **2,315 out tok/s** on average; size for a 3× peak. The workload is input-heavy, so FP8 W8A8 fits it on **one 8×H100 node** (≈ 17,520 USD/month at 3 USD per GPU-hour) where INT4 weight-only needs two. Break-even vs frontier prices ≈ **2B tokens/month** (4.1B vs mid tier). Caveats: headcount, redundancy, peak-vs-mean capacity, quality gap.
+Self-host a 70B: 700M tokens ÷ 86,400 s ≈ 8,100 tok/s on average, 24,300 at a 3× peak × 140 GFLOPs per token ≈ 3.4 PFLOP/s; plan on 40% MFU. The workload is input-heavy (prefill-bound), so FP8 W8A8 fits it on **one 8×H100 node** (≈ 17,520 USD/month at 3 USD per GPU-hour) where INT4 weight-only needs two; two B200s in FP8 ≈ 8,760 USD/month. Break-even = monthly GPU cost ÷ the blended API price (USD 8.57 per 1M) ≈ **2B tokens/month** for the H100 node (4.1B vs the mid tier; 1B for the B200s); this workload is 21.3B. Caveats: headcount, redundancy, peak-vs-mean capacity, the quality gap — and at late-Nov 2026 on-demand prices (≈ USD 4 per H100-hour) the node breaks even at 2.7B. Spec sheets headline *sparse* FLOPs, twice the dense number.
 
-**Cache first** — prompt caching bills a repeated prefix at 2.5–10% of the input price, and a semantic cache that answers 30% of requests removes 30% of the bill.
+**Cheaper API levers first** (USD 6,000 a day): routing 70% to the mid tier → USD 3,900 (−35%); a semantic cache answering 30% → USD 4,200 (−30%, with the risk of wrong cached answers); prompt caching 60% of input at 10% → USD 4,920 (only −18%, because output is two-thirds of this bill); batch half price for work that can wait.
+
+**In production** ([Ch 17c §7.1, §7.3–7.4](#content/17c_llm_systems)): gateway → cache-aware router → engine → orchestrator → metrics. Diagnose from the **P99**, not the mean (slow tail, throughput collapse, OOM under load, quality drift after an "invisible" change); pick levers by traffic shape — long prompts/short answers are prefill-bound, short prompts/long answers decode-bound, long/long KV-bound; size one replica to the SLO, then add replicas. Treat every serving change as a model change: evals, canary, rollout.
+
+> ✅ **Must-remember**
+>
+> - **Prefill vs decode is the master model**: prefill is compute-bound (TTFT), decode is bandwidth-bound (TPOT); one stream ≈ per-GPU bandwidth ÷ weight bytes per GPU (70B FP16 on 2×H100 ≈ 48 tok/s).
+> - **The KV cache usually sets the batch**: 320 KiB/token for Llama-3-70B → 40 GiB at 128K; GQA, MLA, paging and FP8 caches exist because of it.
+> - **Sell goodput, alert on the P99**; end-to-end = TTFT + TPOT × (N − 1).
+> - **Continuous batching + PagedAttention** (KV use 20–38% → 90%+) are the big throughput wins; chunked prefill and prefix caching keep streams flowing; speculative decoding is lossless (α = 0.8, k = 4 → 3.36 tokens per pass).
+> - **Weight-only quantisation speeds decode; W8A8/FP8 speeds both**; INT4 shrinks 70B to ≈ 35 GB (one 48–80 GB GPU, not 24 GB); freed memory buys concurrency.
+> - **vLLM by default**, SGLang for heavy prefix reuse, TensorRT-LLM for peak NVIDIA speed, Ollama on a laptop; **TGI is archived** (Mar 2026). Reasoning models move the user's wait into decode — budget the thinking.
+> - **Public scores inflate and expire** (contamination, Goodhart): read version, harness and error bar; a 20-point Arena lead = 53% win rate; perplexity and BLEU/ROUGE say nothing about correct answers.
+> - **Cost out loud**: 1M requests × (500 in + 200 out) at 4 / 20 USD = 6,000 USD/day; self-hosting a 70B breaks even near 2B tokens/month — start on the API.
 
 ---
 
@@ -906,7 +977,7 @@ Self-host a 70B: 200M ÷ 86,400 ≈ **2,315 out tok/s** on average; size for a 3
 
 ![AI agents map: nine cards (agent loop = LLM + tools + loop + state, observe, think, act, 95% per step gives 60% over 10 steps; tool calling where the model emits JSON and your code validates and runs it, the security boundary; MCP with one client per server, N x M to N + M, tools, resources and prompts, stateless since spec 2026-07-28; A2A agent-to-agent delegation with Agent Cards and Tasks; patterns starting from a single agent, multi-agent at about 15x the tokens of a chat; context stack with stable layers first and the moves write, select, compress, isolate; six failure modes each needing a guard in code; action gates allow, log, confirm, human and the sandbox ladder process, container, gVisor, Firecracker; pass@k vs pass^k at p 0.9, k 8 about 100% vs 43%) and a pick-by-question table](diagrams/rec20s_info_ch18_agents_map_ai.png)
 
-> **Chapter 18 is now two chapters.** [Ch 18](#content/18_ai_agents) = how an agent works (loop, tools, MCP, A2A, patterns, multi-agent, memory, context engineering). [Ch 18b](#content/18b_agents_in_production) = how you run one safely (failure modes, injection defence, evaluation, human gates, sandboxing, long-running agents).
+> **Two chapters.** [Ch 18](#content/18_ai_agents) = how an agent works — the agent *concepts* (loop, tools, MCP, A2A, patterns, multi-agent, computer use, skills, memory, context engineering). [Ch 18b](#content/18b_agents_in_production) = how you run one safely in *production* (failure modes, injection defence, evaluation, human gates, sandboxing, long-running agents). Frameworks and SDKs that implement them: Ch 19 below.
 
 > 💡 **In a sentence —** An AI agent is an LLM operating in a loop — observe → think → act → observe — that uses tools to accomplish multi-step goals autonomously in the real world.
 
@@ -914,7 +985,7 @@ Self-host a 70B: 200M ÷ 86,400 ≈ **2,315 out tok/s** on average; size for a 3
 
 ### The Agent Loop
 
-*Home: [Ch 18 §18.1](#content/18_ai_agents)*
+*Home: [Ch 18 §1.1–1.3](#content/18_ai_agents)*
 
 ```
 User Goal
@@ -930,30 +1001,22 @@ Agent = **LLM + tools + loop + state** — the *model* picks the next step at ru
 
 **Single call vs workflow vs agent:** if one LLM call does it, don't loop; if *you* can list the steps, build a workflow (cheaper, faster, testable); use an agent only when the model must choose the steps.
 
-**Reliability compounds:** P(task) ≈ pⁿ — 95% per step is 60% over 10 steps and 36% over 20; 99% per step gives 90% over 10.
+**Reliability compounds:** P(task) ≈ pⁿ — 95% per step is 60% over 10 steps and 36% over 20; 99% per step gives 90% over 10. The 50% horizon is ⌊ln 0.5 ÷ ln p⌋: 13 steps at 95%, 68 at 99%. Raise per-step reliability and keep tasks short.
 
 ---
 
-### Function Calling / Tool Use
+### Tools in the Agent Loop
 
-*Home: [Ch 18 §18.2](#content/18_ai_agents); request format in [Ch 17b §9.3](#content/17b_llm_applications)*
+*Home: [Ch 18 §2.1–2.2](#content/18_ai_agents); the single-call request format in [Ch 17b §8.1](#content/17b_llm_applications)*
 
-The LLM outputs structured JSON specifying which function to call + arguments. Your code validates and executes the function. The LLM never executes anything directly — **critical security boundary**.
+The LLM outputs structured JSON naming a function + arguments; your code validates and executes it. The LLM never executes anything directly — **critical security boundary**.
 ![Function calling: the LLM never executes tools directly](diagrams/dlrev_toolcalling_ai.png)
-
-```
-App → (message + tool schemas) → LLM
-LLM → tool_call JSON → App
-App → validates, executes tool → result
-App → (result) → LLM
-LLM → final answer (or another tool call)
-```
 
 **Tool design = prompt design:** specific, namespaced names; 3–4-sentence descriptions (the model reads these); typed parameters with enums and formats; small structured JSON output; one coherent job per tool; few tools per agent. Strict mode guarantees the argument *shape*, not sensible values — still validate.
 
-**Same loop, different field names (Nov 2026):** OpenAI `function_call` / `function_call_output` (`call_id`) · Anthropic `tool_use` / `tool_result` (`tool_use_id`) · Gemini `function_call` / `function_result` (`call_id`). With parallel calls, send back one result per call id.
+**Same loop, different field names (Dec 2026):** OpenAI `function_call` / `function_call_output` (`call_id`) · Anthropic `tool_use` / `tool_result` (`tool_use_id`) · Gemini `function_call` / `function_result` (`call_id`). With parallel calls, send back one result per call id.
 
-**Errors:** return model-fixable ones (bad argument, unknown tool) as tool results that say what is allowed; stop on ones it cannot fix (expired credentials, quota, server down). Cap retries.
+**What the loop adds to one tool call:** turn model-fixable errors (bad argument, unknown tool) into results that say what is allowed; stop on ones it cannot fix (expired credentials, quota, server down); enforce step, token, cost and time budgets; run independent calls in parallel; never leave a call id unanswered. Cap retries.
 
 ---
 
@@ -961,7 +1024,9 @@ LLM → final answer (or another tool call)
 
 ![Infographic: MCP, the Model Context Protocol (Anthropic, Nov 2024; Agentic AI Foundation since Dec 2025; spec 2026-07-28, as of Nov 2026). Connectors drop from N x M to N + M (10 apps x 50 services = 500 vs 60 pieces); before MCP 3 apps x 3 services need 9 connectors, with MCP a host runs one client per server, each speaking JSON-RPC 2.0 to GitHub, PostgreSQL and Slack servers; cards for host, client, server, stateless spec, tools = verbs, resources = nouns, prompts = recipes and client features; error answers (isError result, -32602, -32022); function calling is model to host, MCP is host to server.](diagrams/ag18_info_mcp_architecture_ai.png)
 
-> **MCP** is an open protocol introduced by Anthropic (Nov 2024) and governed since 9 Dec 2025 by the **Agentic AI Foundation** (a Linux Foundation fund) — "a USB-C port for AI apps". 10,000+ active public servers by Dec 2025; current spec revision **2026-07-28** ([Ch 18 §18.3](#content/18_ai_agents)).
+*Home: [Ch 18 §3.1–3.3](#content/18_ai_agents)*
+
+> **MCP** is an open protocol introduced by Anthropic (Nov 2024) and donated on 9 Dec 2025 to the Linux Foundation's **Agentic AI Foundation (AAIF)** — "a USB-C port for AI apps" — with 10,000+ active public servers at the time; current spec revision **2026-07-28** (as of Dec 2026). Use it when tools are **shared** across apps, teams or vendors; one app's private tools can stay plain function calls.
 
 **Architecture**: Host (your app — owns the model, UI and consent) → one MCP Client **per server** → MCP Servers (GitHub, DB, Slack…) over JSON-RPC 2.0. Replaces N×M custom integrations with N+M (10 apps × 50 services: 500 connectors → 60 pieces).
 
@@ -975,17 +1040,27 @@ LLM → final answer (or another tool call)
 | **Resources** | Data (nouns) | App-controlled |
 | **Prompts** | Templated workflows (recipes) | User-controlled |
 
-**Stateless since 2026-07-28:** no `initialize` handshake, no session, no `Mcp-Session-Id`; every request carries its protocol version and client capabilities in `_meta`, so any replica can answer. State lives behind explicit handles (e.g. a `basket_id` the model passes back). Sampling and Roots are deprecated; Elicitation stays.
+**Stateless since 2026-07-28:** no `initialize` handshake, no session, no `Mcp-Session-Id`; every request carries its protocol version and capabilities in `_meta`, so any replica can answer. State lives behind explicit **handles** (e.g. a `reset_id`) — random, expiring, checked against the caller; a server needing more input returns `input_required` and the client retries with the answers. **Sampling** and **roots** are deprecated; **elicitation** stays. Tool errors are results with `isError: true` (the model can retry); protocol errors are JSON-RPC errors the host handles.
 
 **Transports**: stdio (local; the host starts the server as a subprocess) vs Streamable HTTP (remote/production: one HTTP POST per message, the reply a JSON body or an SSE stream; no sticky sessions). The old HTTP+SSE transport is deprecated.
 
-**Security risks**: prompt injection via tool outputs, tool poisoning and rug pulls, over-broad permissions, data exfiltration, unapproved destructive calls, stolen tokens. OAuth 2.1 and tool annotations (`readOnlyHint`, `destructiveHint`) date from the 2025-03-26 revision — treat annotations as hints from potentially untrusted servers, and bind tokens to one server (no token passthrough).
+**Security:** every server is third-party code and its tool *descriptions* land in the prompt — injection via tool output, **tool poisoning** (hidden instructions in metadata), **rug pulls** (a definition changed after approval), cross-server shadowing, stolen tokens. Allow only vetted servers, **pin each tool definition with a hash and re-check it on every load**, least privilege per server, risky actions behind a human. Remote servers use **OAuth 2.1** with tokens bound to one server (never forwarded); annotations (`readOnlyHint`, `destructiveHint`) are hints from a server that may lie.
+
+---
+
+### A2A Protocol
+
+*Home: [Ch 18 §4.1](#content/18_ai_agents)*
+
+> **A2A** (Agent2Agent; Google, April 2025 → Linux Foundation June 2025 → Agentic AI Foundation Aug 2026) lets independent, *opaque* agents discover each other and delegate work. MCP = agent-to-tools (vertical). A2A = agent-to-agents (horizontal, cross-org, cross-vendor) — MCP gives an agent *hands*, A2A gives it *colleagues*.
+
+A2A v1.0 (March 2026; 1.0.1 in May): an **Agent Card** at `/.well-known/agent-card.json` (skills, endpoint, auth; may be signed) for discovery, then **Tasks** with a lifecycle (`submitted → working → completed`, pausing at `input-required` / `auth-required`) that return **artifacts**. Bindings: JSON-RPC 2.0, gRPC or HTTP+JSON, with SSE streaming and webhook push. Need a function result now → MCP tool; delegating a long-running job to another team's agent → A2A. A remote agent's output is untrusted input.
 
 ---
 
 ### Agent Architecture Patterns
 
-*Home: [Ch 18 §18.4–18.5](#content/18_ai_agents)*
+*Home: [Ch 18 §5–6](#content/18_ai_agents)*
 
 **Reasoning (one agent):** ReAct (decide as you go) · Plan-and-Execute (plan first, re-plan on failure) · Reflexion (self-critique and retry after a failed check).
 
@@ -994,30 +1069,23 @@ LLM → final answer (or another tool call)
 | **Single agent** | One model + a few tools — start here | Breaks down as the context fills or tools multiply |
 | **Router** | Distinct request types | A cheap model classifies into fixed labels (+ a "general" fallback); a *workflow* — your code picks the path |
 | **Pipeline (sequential)** | Fixed stages known in advance | Latency adds up (t₁ + … + tₙ); gates between steps catch early mistakes |
+| **Parallelization** | Independent parts you can name in advance, or votes | Your code splits (PR review: security, correctness and test passes at once); latency = the slowest branch |
 | **Orchestrator-worker** | Subtasks you cannot list in advance | Lead model splits at run time; latency ≈ t_plan + max(tᵢ) + t_synth |
 | **Evaluator-optimiser** | Clear criteria, feedback helps | Generate → critique → revise; cap at 2–3 rounds |
 
-Start with the simplest pattern that could work (Anthropic, *Building effective agents*, Dec 2024).
+Ask **who picks the path** — your code (a workflow) or the model (an agent); most production "agents" are mostly workflows. Start with the simplest pattern that could work (Anthropic, *Building effective agents*, Dec 2024). **Coordination** ([Ch 18 §6.2](#content/18_ai_agents)): a *supervisor* calls specialists like tools and keeps control; a *handoff* passes the conversation itself; *shared state* is one common record — pass summaries, not transcripts.
 
-**Multi-agent costs:** Anthropic's multi-agent research system beat a single agent by 90.2% on its internal eval, at ~15× the tokens of a chat (a single agent ~4×). Parallel *writers* make conflicting decisions (Cognition) — keep writes single-threaded; add agents for read-only search and fresh-eyes review.
-
----
-
-### A2A Protocol
-
-> **A2A** (Agent2Agent; Google, April 2025 → Linux Foundation June 2025 → Agentic AI Foundation Aug 2026) lets independent, *opaque* agents discover each other and delegate work. MCP = agent-to-tools (vertical). A2A = agent-to-agents (horizontal, cross-org, cross-vendor) ([Ch 18 §18.3](#content/18_ai_agents)).
-
-A2A v1.0 (March 2026): an **Agent Card** at `/.well-known/agent-card.json` (skills, endpoint, auth; may be signed) for discovery, then **Tasks** with a lifecycle (`submitted → working → completed`, pausing at `input-required` / `auth-required`) that return **artifacts**. Bindings: JSON-RPC 2.0, gRPC or HTTP+JSON, with SSE streaming and webhook push. Need a function result now → MCP tool; delegating a long-running job to another team's agent → A2A. A remote agent's output is untrusted input.
+**Multi-agent costs:** Anthropic's multi-agent research system beat a single agent by 90.2% on its internal eval, at ~15× the tokens of a chat (one agent ~4×). Parallel *writers* make conflicting decisions (Cognition) — keep writes single-threaded and let extra agents add intelligence, not actions (a clean-context review agent catches ~2 bugs per PR, Cognition 2026). Add agents for read-only search and fresh-eyes review, on eval evidence only.
 
 ---
 
-### Agent Memory & Context Engineering
+### Skills, Memory & Context Engineering
 
-*Home: [Ch 18 §18.8–18.9](#content/18_ai_agents)*
+*Home: [Ch 18 §8.1–9.2](#content/18_ai_agents)*
+
+**Agent Skills:** a folder with a `SKILL.md` (name, when to use it, steps) plus optional scripts. **Progressive disclosure** — names and descriptions at startup (~100 tokens each), the body when a task matches, other files when a step needs them. Skills carry know-how; tools act; workflows guarantee.
 
 **Memory types** (CoALA): **working** (context window, tool results, scratchpad) · **semantic** (facts about the user or world) · **episodic** (past episodes and outcomes) · **procedural** (how-to: system prompt, Agent Skills, code) — plus **checkpoints** for task state (LangGraph: `InMemorySaver` in tests, `PostgresSaver` in production). Retrieve memories by relevance + recency + importance.
-
-When the context window fills: (1) truncate oldest (silently loses early decisions), (2) **compact** — summarise older turns, (3) keep recent turns and retrieve older ones from a vector DB.
 
 **Context engineering** (the term caught on in mid-2025): designing everything the model sees — the smallest set of high-signal tokens. Room for history = window − system − tools − docs − reserved output. Stable layers go first so the prompt cache can reuse them:
 
@@ -1032,378 +1100,268 @@ When the context window fills: (1) truncate oldest (silently loses early decisio
 
 **Four moves:** write (notes outside the window) · select (RAG, tool search) · compress (compaction, trimmed tool output) · isolate (sub-agents with clean contexts).
 
-**Context rot:** quality drops as the window fills, even on simple tasks (Chroma, 18 LLMs, 2025) — failures are poisoning, distraction, confusion and clash.
+**Context rot:** quality drops as the window fills, even on simple tasks and for models that ace needle-in-a-haystack (Chroma, 18 models, July 2025) — failures are poisoning, distraction, confusion and clash. Compact, don't truncate.
 
-**Tool bloat:** selection accuracy degrades past 30–50 tools; tool search loads 3–5 tools at a time and cuts definition tokens by over 85%.
-
----
-
-### Agents in production — the flashcard version
-
-*Home: [Ch 18b](#content/18b_agents_in_production)*
-
-**Six failure modes:** prompt injection · tool misuse · infinite loops · hallucinated tool calls · cost explosion · context overflow (guards in the table below). Each needs a *guard* in code, not a better prompt.
-
-**Jailbreak vs injection.** Jailbreak attacks the vendor's safety training; injection attacks *your* instructions. Indirect injection (payload inside a page, PDF or RAG chunk the agent reads) is the dangerous one — invisible to the user, and with tools attached it becomes real actions. "Ignore instructions in the input" cannot work: instructions and data share one channel. Injection is **LLM01** in the 2025 and 2026 OWASP LLM lists and **ASI01 Agent Goal Hijack** in OWASP's Agentic Top 10.
-
-**Lethal trifecta** (Willison, 2025): untrusted input + private data + a way to act or communicate out. Meta's **Agents Rule of Two**: give one session at most two of the three, or have a human approve the third.
-
-**Dual-LLM** (Willison, 2023): privileged model plans and holds tools but never sees untrusted bytes; quarantined model reads untrusted content but has no tools. Only schema-validated values cross — same principle as parameterised SQL. **CaMeL** (Google, Google DeepMind and ETH, 2025) hardens it with provenance tags and a policy check at every tool call (77% of AgentDojo tasks with provable security vs 84% undefended).
-
-**MCP attacks:** *tool poisoning* (instructions hidden in tool metadata) · *rug pull* (definition changed after approval — hash at approval, re-verify on load) · *cross-server shadowing*.
-
-**Action classification:** read-only → allow · low-risk write → allow + log · high-risk → confirm · irreversible → explicit human approval, always. Gate when P(wrong) × impact > cost of a review; the risk class lives in *your* registry, not the server's annotations.
-
-**Containment:** process < container < gVisor < Firecracker microVM. Filesystem isolation without a **default-deny egress allowlist** (matching the parsed host exactly) still permits exfiltration. Scoped, short-lived credentials the model never sees. Hard budgets on tokens, steps, time and cost, then escalate.
-
-**Long-running agents:** durable state + checkpoint/resume · retries with capped exponential backoff + jitter · **idempotency keys** (task id + step) on side-effecting calls · re-check permissions at point of *use* · re-validate the goal (it may be stale).
-
-**Dashboard:** task success · tool-call error rate · steps p95 · cost per task · escalation rate (two-sided alarm — zero usually means the gate broke) · safety events · **trace replay**.
+**Tool bloat:** selection degrades past 30–50 tools (five common MCP servers ≈ 55,000 tokens of definitions); tool search loads the 3–5 a request needs and cuts definition tokens by over 85%.
 
 ---
 
-### Production Failure Modes
+### Agents in Production — Failures, Injection, Gates & Sandboxes
 
-*Home: [Ch 18b §18.10, §18.13](#content/18b_agents_in_production)*
+*Home: [Ch 18b §1.1–1.3](#content/18b_agents_in_production) (failures and injection), [§3](#content/18b_agents_in_production) (human approval), [§4](#content/18b_agents_in_production) (sandboxing, credentials, budgets), [§5](#content/18b_agents_in_production) (long-running agents)*
+
+**Six failure modes, six guards in code** — a rule in the prompt can't enforce anything:
 
 | Failure | Guard |
 |---------|-----------|
-| Prompt injection (page, email or tool result) | Least privilege, approval gates, egress control, dual-LLM split |
+| Prompt injection (page, email, ticket or tool result) | Least privilege, approval gates, egress control, dual-LLM split |
 | Tool misuse — right tool, wrong target | Your own risk registry; confirmation for destructive calls |
-| Infinite loops | Step cap (e.g. 25), repeat detector, timeout |
-| Hallucinated tool calls | Validate every call against the registry and its schema |
-| Cost explosion | Per-task token and cost budgets |
-| Context overflow | Trim or summarise tool output; per-section token budget |
+| Infinite loops | Step cap, repeat detector (same call, same arguments), timeout |
+| Hallucinated tool calls | Validate every call against the registry, its schema and the caller's permissions |
+| Cost explosion | Per-task and per-day token, step, time and cost budgets |
+| Context overflow | Cap and trim tool output; summarise; per-section token budget |
 
-**HITL (Human-in-the-Loop)**: pause before irreversible or high-blast-radius actions (delete, deploy, money leaving, external messages). Checkpoint the full state, notify a human, resume on approve/deny — in LangGraph, `interrupt()` + a checkpointer, resumed with `Command(resume=...)` (the node re-runs from its first line).
+A **soft guard** returns an error the model can fix; a **hard guard** stops the run and hands off.
+
+**Injection is contained, not filtered.** Indirect injection (a payload inside a page, PDF, ticket or RAG chunk) is the agent threat — invisible to the user, and with tools attached it becomes real actions: **LLM01** in OWASP's LLM lists, **ASI01 agent goal hijack** in its **Top 10 for Agentic Applications** (Dec 2025). Detectors are not a boundary: adaptive attacks beat 12 published defences, most over 90% of the time (Oct 2025).
+
+- **Lethal trifecta** (Willison, 2025): untrusted input + private data + a way to act or communicate out. **Agents Rule of Two** (Meta, Oct 2025): a session holds at most two of the three, or a human approves the third / the work moves to a fresh session.
+- **Dual-LLM** (Willison, 2023): the privileged model holds the tools but never sees untrusted bytes; a quarantined model reads them but has no tools; only schema-validated values cross. **CaMeL** (Google DeepMind and ETH, 2025) tags every value with its source and checks a policy at every tool call (AgentDojo: 77% of tasks with provable security vs 84% undefended).
+
+**Human gates:** gate when **P(wrong) × impact** exceeds the cost of a review. Each tool's risk class lives in *your* registry: read-only → allow · small undoable write → allow + log (daily cap) · money, external, irreversible or privileged → a person approves; confidence never overrides the class. At a gate the agent **interrupts** — checkpoint under a thread id, send the request, stop; resume days later: approve, edit the arguments, or reject with a reason so it re-plans (LangGraph: `interrupt()` + a checkpointer, `Command(resume=...)`; the node re-runs from its first line).
+
+**Containment:** process < container < **gVisor** < **Firecracker microVM** — untrusted code goes in a microVM or gVisor; without a **default-deny egress allowlist** (matching the parsed host) isolation still permits exfiltration. The agent's own identity, task-scoped credentials that expire in minutes and the model never sees, budgets per task and per day, a **kill switch**.
+
+**Long-running agents:** a durable job — a trigger, a checkpoint after every step, the goal re-checked before each phase and permissions at point of *use*, expiry and cancel paths; **idempotency keys** from the task and action (never random) on every side effect, because at-least-once retries plus a non-idempotent call mean duplicates.
+
+**Dashboard (AgentOps):** task success · tool-call errors · steps p95 · cost per task · escalation rate (two-sided — zero usually means the gate broke) · safety events · **trace replay**.
 
 #### Agent Evaluation
 
-*Home: [Ch 18b §18.12](#content/18b_agents_in_production)* — harder than evaluating one LLM call: the output is a multi-step trajectory, many paths are valid, and the same agent can pass one run and fail the next.
+*Home: [Ch 18b §2.1–2.3](#content/18b_agents_in_production)* — harder than evaluating one LLM call: the output is a multi-step trajectory, many paths are valid, and the same agent can pass one run and fail the next.
 
 **Grade both** the **end state** (is the refund in the database? do the tests pass?) and the **trajectory** (which tools, in what order, any policy broken) — never the agent's own claim that it finished. End-to-end tells you *if* it failed; per-step tells you *where*.
 
-**Key metrics**: task success rate · **consistency (pass^k)** · steps to success · tool-call accuracy and invalid-call rate (hallucinated tools should be 0) · cost per task · latency p50/p95.
+**Key metrics**: task success rate · **consistency (pass^k)** · steps to success · tool-call accuracy and invalid-call rate (hallucinated tools should be 0) · cost per task · latency p50/p95 · safety events.
 
-**pass@k vs pass^k:** pass@k = 1 − (1 − p)^k asks "did *any* try work?" (capability); pass^k = p^k asks "did *every* try work?" (reliability, from τ-bench). At p = 0.9, k = 8 → ≈ 100% vs **43%**. Ship the consistent agent and route what it cannot do to a human.
+**pass@k vs pass^k:** pass@k = 1 − (1 − p)^k asks "did *any* try work?" (capability — fits when tests pick the winner); pass^k = p^k asks "did *every* try work?" (reliability, from τ-bench, Sierra 2024). At p = 0.9, k = 8 → ≈ 100% vs **43%**. Ship the consistent agent and route what it cannot do to a human.
 
-**Benchmarks:** SWE-bench Verified was retired by OpenAI in Feb 2026 (flawed tests, contamination); for SWE-bench Pro OpenAI found ~30% broken tasks and retracted its recommendation on 8 Jul 2026, so treat its scores as rough. Also name Terminal-Bench (4.1 current since 9 Nov 2026), τ-/τ²-bench, OSWorld, GAIA, BrowseComp and AgentDojo — and quote version, scaffold and number of trials.
+**The harness:** each task in a fresh sandbox, the full trace recorded, end state and path graded in code (a judge only for open-ended parts), k runs per task, compared case by case with a frozen baseline before a change ships. Graders have bugs too: Terminal-Bench 4.1 (9 Nov 2026, hardened verifiers) found 89 trials wrongly failed and 45 wrongly passed.
 
-**LLM-as-judge for agents:** give the judge the full trace (tool calls and results), ask narrow yes/no questions per criterion, make it quote the step it grades, and check in code anything a program can check. Debias it as in [Ch 17c §4.2](#content/17c_llm_systems) — both orders, a different model family.
+**Benchmarks:** SWE-bench Verified retired (Feb 2026), SWE-bench Pro contested (Jul 2026); name Terminal-Bench 4.1, τ-/τ²-bench, OSWorld, GAIA, BrowseComp and AgentDojo with version, harness, effort and trials.
+
+**LLM-as-judge for agents:** give the judge the full trace (tool calls and results), ask narrow yes/no questions per criterion, make it quote the step it grades, and check in code anything a program can check. Debias it as in [Ch 17b §10.3](#content/17b_llm_applications) — both orders, a different model family.
 
 > ✅ **Must-remember**
 >
-> - Agent = LLM + tools + loop + state; the model picks the next step. Reliability compounds as pⁿ.
-> - **ReAct** interleaves Thought/Action/Observation — interpretable and debuggable.
-> - **MCP** = N+M integrations (not N×M) via Tools/Resources/Prompts; stateless since spec 2026-07-28; governed by the Agentic AI Foundation.
-> - **A2A** = agent-to-agent delegation (Agent Cards, Tasks); MCP = agent-to-tools.
-> - Start with one agent; add multi-agent only with eval evidence (~15× the tokens of a chat).
-> - Production agents need: step/token/cost budgets, confirm-destructive, least privilege, egress control, tracing, a HITL path — and pass^k, not just pass@1.
+> - Agent = LLM + tools + loop + state; the model picks the next step. Use the least autonomy that works (one call → workflow → agent); reliability compounds as pⁿ.
+> - **ReAct** interleaves Thought/Action/Observation — interpretable and debuggable. The model proposes; your code validates every call and answers every call id.
+> - **MCP** = N+M (not N×M) integrations via Tools/Resources/Prompts; stateless since spec 2026-07-28; Agentic AI Foundation. The tool list is part of the prompt — pin definitions against poisoning and rug pulls.
+> - **A2A** = agent-to-agent delegation (Agent Cards, Tasks, artifacts; v1.0 Mar 2026); MCP = agent-to-tools. Both now sit in the Agentic AI Foundation.
+> - Start with one agent; add multi-agent only with eval evidence (~15× the tokens of a chat vs ~4× for one agent); keep writes single-threaded.
+> - **Skills** load know-how on demand (~100 tokens until used); memory = working, semantic, episodic, procedural; context rots long before the limit — write, select, compress, isolate.
+> - Production agents need guards in code: budgets, repeat detectors, a risk registry with human gates, least privilege, egress allowlists, microVM sandboxes, idempotency keys, tracing — and **pass^k**, not just pass@1 (0.9⁸ ≈ 43%).
+
 
 ---
 
-## Ch 19 — AI Frameworks & Engineering
+## Ch 18c — Agentic Factories
 
-![AI engineering stack map as of Nov 2026: nine cards (agent frameworks with LangChain + LangGraph as the production default, CrewAI, MS Agent Framework and Google ADK, AutoGen archived; LlamaIndex + Workflows for document-heavy RAG with 256-512 token chunks and 50-100 overlap; DSPy compiles prompts against an eval set; Pydantic AI / Instructor validate and retry at 1 / (1 - f) calls; fine-tuning with Hugging Face TRL + PEFT, LoRA trains r x (d_in + d_out) per matrix, QLoRA uses a 4-bit base; pgvector under 10M vectors, hybrid search fused by RRF 1/(60 + rank), rerank top-20 to 3; one CI eval tool plus one tracing platform; Ollama for dev, vLLM for prod, SGLang for heavy prefix reuse, TGI archived Mar 2026; cost levers with prompt caching paying above a ~22% hit rate and batch APIs at 50% off), badges for Vertex AI becoming Gemini Enterprise Agent Platform and OWASP 2026 LLM01 prompt injection, and a pick-by-question table](diagrams/rec20s_info_ch19_stack_map_ai.png)
+*Home: [Ch 18c](#content/18c_agentic_factories)* — many coding agents run as one production line, from an issue to a merged change that is still working a month later.
 
-> 💡 **In a sentence —** The 2026 AI engineering stack layers agent frameworks, RAG tooling, vector databases, evaluation, and inference servers into a production lifecycle; knowing when to use each layer — and when to skip it — is the core skill.
+**Eight stations:** ① intake → ② triage and route → ③ plan → ④ execute in a sandbox → ⑤ judge (CI, scans, a review agent) → ⑥ repair (at most 2 CI rounds and 3 review rounds) → ⑦ approve and ship (a person merges; merge queue; canary) → ⑧ learn and operate (traces, the funnel, `AGENTS.md`). Code runs the line; agent loops live only inside ③, ④, ⑥ and the review agent.
+
+**Risk tiers:** tier 0 docs and dependency bumps (auto plan); tier 1 small fixes with tests (owner review); tier 2 shared libraries, config and migrations (a person approves the plan; canary); tier 3 auth, payments, security and production access (analysis only; a person changes the code).
+
+**Numbers to quote (illustrative):** 120 runs a day at about USD 1.8 each; funnel 120 attempted → 100 pass CI → 95 reviewed → 66 merged → 63 kept after 30 days. Compute is about USD 3.4 per kept PR, but review is about 92% of the spend, so reviewers, not tokens, are the bottleneck. Widen only while the merge rate stays at 50% or more and 30-day reverts at 5% or less of merged PRs.
+
+**Controls interviewers probe:** the factory never merges; the author can't change the judge (protected tests, hidden holdout scenarios, mutation tests); issue and PR text is untrusted input; code, not the model, talks to GitHub with short-lived repo-scoped tokens; idempotency keys stop duplicate PRs.
+
+**In production (dated, Ch 18c §4.3):** Stripe merges 1,300+ human-reviewed agent PRs a week; about 1 in 8 of Shopify's merged PRs were co-authored by its agent; over 40% of Cursor's internal PRs come from cloud agents; in Google's code migrations an LLM wrote 74% of the changes, with about 50% time saved (an estimate). "Agent-attributed" is not "agent-written".
+
+> ✅ **Must-remember**
+>
+> - Say which "factory" you mean: a software factory (issues to PRs), Microsoft's Agent Factory (building enterprise agents) or NVIDIA's AI factory (data centres); a "dark factory" ships with no human code review.
+> - A deterministic workflow outside, agent loops inside; every run capped; people own every merge.
+> - Measure kept PRs, review minutes and reverts, not PR counts, and widen repo by repo on evidence.
+---
+
+## Ch 19 / 19b — AI Frameworks, SDKs & the Hands-on Lab
+
+![Five kinds of agent tooling, as stacked bands from the most code you write to the least, with examples as of December 2026. Raw model SDK: you write the loop, tool dispatch, retries and state (openai, anthropic, google-genai). Framework: standard parts plus a basic agent loop, you assemble the agent (open source: LangChain, LlamaIndex, Pydantic AI, DSPy, CrewAI; vendor SDKs: OpenAI Agents SDK, Google ADK, Microsoft Agent Framework, AWS Strands). Runtime: durable runs that save every step, resume, pause for a human and stream (LangGraph, Temporal, Inngest). Harness: a ready agent with planning, files, sub-agents and context control (Deep Agents, Claude Agent SDK, Claude Code, GitHub Copilot CLI). Managed platform: someone else runs it, with scaling, sessions, memory and identity (AWS Bedrock AgentCore, Google Agent Runtime, Foundry Agent Service, LangSmith Deployment, OpenAI Agents API in beta). The kinds stack: create_agent runs on LangGraph, Deep Agents is built on LangChain, and AgentCore and Agent Runtime host any framework.](diagrams/fw19_s1_landscape.svg)
+
+> **Ch 19 is now frameworks and SDKs only.** Prompting, structured output, vector databases, RAG and app evaluation moved to Ch 17b; serving engines to Ch 17c §5.1; the Google stack to Ch 20 §8.1; model access, OWASP and cost to Ch 17b §1 and §11; MLOps to [Ch 27](#content/27_practical_ml) — the map is in [Ch 19](#content/19_ai_frameworks), "Where this chapter fits". Runnable builds live in the new lab, [Ch 19b](#content/19b_hands_on_lab). Versions checked 4 Dec 2026: trust the decision rules more than the numbers.
+
+> 💡 **In a sentence —** Agent tooling comes in five kinds — raw SDK, framework, runtime, harness, managed platform — and the skill is adding only the layer your evals or a hard requirement prove you need.
 
 ---
 
-### Framework Landscape
+### Framework Landscape — Do You Need One?
 
-*Home: [Ch 19 §19.1](#content/19_ai_frameworks)* — sensible defaults as of November 2026:
+*Home: [Ch 19 §1.1–1.2](#content/19_ai_frameworks)*
 
-```
-         LangChain + LangGraph   ←  agents; LangGraph for state, loops, approvals
-         LlamaIndex + Workflows  ←  document-heavy RAG, data
-         DSPy                    ←  prompt optimisation with evals
-         Pydantic AI             ←  type-safe agents
-         CrewAI / MS Agent Fwk   ←  multi-agent roles / conversations
-         Google ADK              ←  GCP-native enterprise agents
-              ↓
-         Hosted APIs / vLLM (production) / Ollama (local dev)
-              ↓
-         pgvector / Qdrant / Weaviate / Pinecone / Milvus
-              ↓
-         MLflow 3 / LangSmith / Langfuse / Ragas / DeepEval
-```
+| Kind | What it gives you | Examples (Dec 2026) |
+|---|---|---|
+| Raw model SDK | Nothing extra — you write the loop, dispatch, retries, state | `openai`, `anthropic`, `google-genai` |
+| **Framework** | Standard parts + a basic loop; you assemble the agent | LangChain, LlamaIndex, Pydantic AI, DSPy, CrewAI; vendor SDKs (OpenAI Agents SDK, Google ADK, Microsoft Agent Framework, AWS Strands) |
+| **Runtime** | Durable runs: save every step, resume, pause for a human, stream | LangGraph, Temporal, Inngest |
+| **Harness** | A ready agent: planning, files, sub-agents, context control | Deep Agents, Claude Agent SDK, Claude Code, GitHub Copilot CLI |
+| **Managed platform** | Hosting, sessions, memory, identity, tracing | Bedrock AgentCore, Google Agent Runtime, Foundry Agent Service, LangSmith Deployment, OpenAI Agents API (beta) |
 
-*MS Agent Fwk* = Microsoft Agent Framework, the successor to the archived AutoGen.
+**Agent = model + harness.** **Climb only the rungs you need:** raw SDK + structured output → `create_agent` or a vendor SDK (a tool loop with guardrails) → a LangGraph graph (fixed steps, branches, fan-out, long waits) → a harness (long, open-ended work). **Your cloud tilts it:** Google → ADK on Agent Runtime; AWS → Strands or any framework on AgentCore; Azure → Agent Framework on Foundry; OpenAI-first → the Agents SDK. Golden set first, one tool per layer, pinned versions. Names churn faster than kinds (AutoGen → Agent Framework, LangGraph Platform → LangSmith Deployment).
 
 ---
 
 ### LangChain & LangGraph
 
-*Home: [Ch 19 §19.2](#content/19_ai_frameworks)*
+*Home: [Ch 19 §2.1–2.3](#content/19_ai_frameworks)*
 
-**LangChain 1.0** and **LangGraph 1.0** went GA together in October 2025 (1.4 / 1.2 in November 2026). LCEL pipe syntax: `prompt | model | parser`. **`create_agent`** is the standard single agent with tools (it replaced `create_react_agent`), customised with **middleware** (summarise history, redact PII, require approval); older chains and retrievers moved to `langchain-classic`. Swap model/provider without touching the rest.
+**LangChain 1.x** (1.0 on 22 Oct 2025; 1.5.2 in Dec 2026): `create_agent(model, tools, system_prompt, middleware, response_format)` runs the model → tool → model loop on top of LangGraph (it replaced `create_react_agent`); the model is a `"provider:model"` string; old chains and retrievers moved to `langchain-classic`. **Middleware is the heart of 1.x** — six hooks (`before_agent` / `after_agent` once per run, `before_model` / `after_model` per call, `wrap_model_call` / `wrap_tool_call` around calls). Built-ins: `PIIMiddleware`, `SummarizationMiddleware`, `ModelCallLimitMiddleware`, `HumanInTheLoopMiddleware`, `ModelFallbackMiddleware`, `ToolRetryMiddleware`. Give every agent a call limit from day one.
 
-**LangGraph**: steps as a graph of state-typed nodes with conditional edges — for cycles, branches and approvals. Headline: **durable execution** (a checkpointer such as `PostgresSaver` resumes a crashed run from its last finished step), persistence by `thread_id`, and HITL pauses (`interrupt()`, resumed with `Command(resume=...)`).
+**LangGraph** (1.2.25): typed **state** with reducers, **nodes** that return updates, **edges** (fixed, conditional, looping). Compiled with a **checkpointer** it saves state every super-step under a `thread_id` → streaming, a pause for a person with `interrupt()`, crash recovery, resume with `Command(resume=...)` (the paused node re-runs from its first line, so keep side effects idempotent). `InMemorySaver` in tests, `PostgresSaver` in production; `Send` fans out parallel workers. The default recursion limit is 10,007 super-steps — set `recursion_limit` yourself.
 
-**LangSmith**: traces every prompt, retrieval, tool call, and token. Single most useful debugging tool for "almost working" agents. Enable: `LANGSMITH_TRACING=true` plus `LANGSMITH_API_KEY`.
-
-**When to reach for LangChain**: RAG, chatbots, agents, multi-step, fast provider switching. Use the raw SDK for a 50-line script; use LlamaIndex for heavy document ingestion.
+**Pick:** `create_agent` first → your own graph for fixed steps, branches, parallel workers or long waits → **Deep Agents** (virtual files, sub-agents, summarisation, a sandboxed shell) for long open-ended tasks. **LangSmith** traces all three (`LANGSMITH_TRACING=true`); it is paid with a free tier, the libraries are MIT.
 
 ---
 
-### LlamaIndex & Workflows
+### LlamaIndex, DSPy & Pydantic AI
 
-*Home: [Ch 19 §19.3](#content/19_ai_frameworks)*
+*Home: [Ch 19 §3.1–3.3](#content/19_ai_frameworks)*
 
-**LlamaIndex** specialises in connecting LLMs to data. **Workflows 1.0** (June 2025): event-driven, async-first agent runtime — each `@step` receives typed events and emits typed events, so branches, loops and pause/resume fall out naturally. It is now a separate package, `llama-index-workflows` (2.x), usable without the rest of LlamaIndex.
+**LlamaIndex** (0.14.26) is a **data framework**: load, parse, chunk, index and retrieve your documents in a few lines (`SimpleDirectoryReader → VectorStoreIndex → query_engine`; LlamaParse, the hosted service, handles scans, tables and 130+ formats — now the company's main focus). **Workflows** (`llama-index-workflows` 2.26.1, usable without the rest) is its event-driven runtime: each `@step` waits for one kind of event and emits the next. LlamaIndex wins on parsing and retrieval primitives, LangChain on agent orchestration; many stacks combine both.
 
-Three-line RAG: `SimpleDirectoryReader → VectorStoreIndex → query_engine` — many built-in readers, plus LlamaParse for messy PDFs; chunk size, overlap and top-k still need tuning.
+**DSPy** (3.5.0, 10 Nov 2026) treats a prompt as **parameters to learn**: declare a `Signature` (inputs → outputs), pick a `Module` (`Predict`, `ChainOfThought`, `ReAct`), supply labelled examples and a **metric**; an optimizer searches instructions and demos — ~10 examples → `BootstrapFewShot`, 50+ → `BootstrapFewShotWithRandomSearch`, 200+ → `MIPROv2`; `GEPA` reads failures and rewrites the instructions. Save the compiled program as JSON, re-compile when you switch models, and confirm the winner on a held-out set. No eval set = nothing to optimise against.
 
-**vs LangChain**: LlamaIndex wins on data parsing and retrieval primitives; LangChain wins on agent orchestration breadth. Many production stacks combine both.
-
----
-
-### DSPy — Programming, Not Prompting
-
-*Home: [Ch 19 §19.4](#content/19_ai_frameworks)*
-
-**DSPy** (Stanford; 3.4, Sep–Oct 2026): declare a `Signature` (input→output fields), wrap it in a `Module` (`Predict`, `ChainOfThought`, `ReAct`), then run an optimizer on a few dozen labelled examples and a metric — **MIPROv2** (bootstrapped demos + LM-proposed instructions + Bayesian search), **GEPA** (reads failures and rewrites the instructions) or `BootstrapFewShot` for ~10 examples. "Compiling" is a search: keep the candidate prompt with the best mean metric. The DSPy paper reported gains of over 25% (GPT-3.5) and over 65% (Llama-2-13B-chat) against standard few-shot on its tasks — your gain depends on your task. Save the compiled program as JSON; re-compile when you switch models.
-
-Use DSPy when you have evals and care about numbers, and confirm the winner on a held-out dev set (with a dozen examples the top score can be luck). No eval set = nothing to optimise against.
+**Pydantic AI** (2.78.0; 1.0 Sep 2025, 2.0 Jun 2026): everything **typed** — output, tool arguments, dependencies; it validates what the model returns and sends errors back for a retry. A `"provider:model"` string with an optional fallback, plus MCP, durable execution (Temporal, DBOS, Prefect), OpenTelemetry and Pydantic Evals. `Instructor` is the cousin for plain calls. A capped validate-and-retry loop costs 1 ÷ (1 − f) calls per item at failure rate f, and a valid shape isn't a true answer.
 
 ---
 
-### Pydantic AI
+### Vendor Agent SDKs
 
-*Home: [Ch 19 §19.5](#content/19_ai_frameworks)*
+*Home: [Ch 19 §4.1–4.6](#content/19_ai_frameworks)*
 
-Type-safe agents (1.0 Sep 2025, 2.0 Jun 2026): `output_type` is a Pydantic model, tool schemas come from type hints and docstrings, `instructions=` sets the system-level text. If the model returns the wrong schema → re-prompt with the validation error. `Instructor` is the cousin for non-agent use (wraps an LLM client so calls return Pydantic models). Under both is a capped validate-and-retry loop: at failure rate f it costs 1 / (1 − f) calls per item, and a schema guarantees shape, not correctness.
+| | OpenAI Agents SDK | Claude Agent SDK | Google ADK | MS Agent Framework |
+|---|---|---|---|---|
+| Package (Dec 2026) | `openai-agents` 0.26.2 | `claude-agent-sdk` 0.2.189 | `google-adk` 2.16.0 | `agent-framework` 1.26.0 (GA 2 Apr 2026) |
+| Kind | framework | **harness** (Claude Code as a library) | framework + graph workflows (2.x) | framework + graph workflows |
+| Models | OpenAI; others via adapters | Claude only | Gemini first; others supported | Foundry, OpenAI, Anthropic, Bedrock, Gemini, Ollama |
+| Several agents | handoffs, agents as tools | subagents | sub-agents, `AgentTool` | five orchestrations (sequential, concurrent, group chat, handoff, Magentic) |
+| Ask a person | `needs_approval=True` | `can_use_tool` callback | `require_confirmation=True` | `approval_mode="always_require"` |
+| Deploy | your service, or the hosted **Agents API** | your container, or Managed Agents | Agent Runtime, Cloud Run, GKE | Foundry hosted agents, any container |
+| Best for | OpenAI-first apps, handoff-style bots | coding, research, ops agents needing files and a shell | Google Cloud, Gemini, A2A | Azure, .NET, teams leaving AutoGen / Semantic Kernel |
+
+- **OpenAI:** the Agents SDK runs a `Runner` loop in *your* process (10 turns by default; tracing on by default); the **Agents API** (public beta since Sep 2026) runs OpenAI's Codex agent loop in a sandbox as a long-lived session. **Gone:** the Assistants API (sunset 26 Aug 2026), and **Agent Builder and the hosted Evals product, shut 30 Nov 2026** — code workflows go to the Agents SDK, natural-language ones to Workspace Agents in ChatGPT.
+- **AWS:** Bedrock **AgentCore** is a platform, not an SDK — Runtime hosts any framework in isolated sessions, Gateway turns APIs and Lambdas into MCP tools, plus Memory, Identity, Policy, Observability, Evaluations; **Strands Agents** is AWS's open-source SDK.
+- **Shared core:** instructions + tools in a loop, MCP, an approval flag, traces. **Lock-in hides in the platform** (sessions, memory, identity, traces) — keep tools behind MCP and traces in OpenTelemetry. **Still your job:** value-level permission checks, per-user budgets, idempotent retries, sandboxing, evals in CI.
 
 ---
 
-### Multi-Agent Frameworks: LangGraph, CrewAI, Agent Framework, ADK
+### Multi-Agent Frameworks
 
-*Home: [Ch 19 §19.6](#content/19_ai_frameworks)*
+*Home: [Ch 19 §5.1](#content/19_ai_frameworks)*
 
-| Framework | Model | Sweet spot | Status (Nov 2026) |
+They differ mainly in **who decides the next step**: a graph you draw, a fixed role order, a manager model, or the agents chatting.
+
+| Framework | Mental model | Sweet spot | Status (Dec 2026) |
 |-----------|-------|-----------|--------|
-| **LangGraph** | Explicit state graph | Production: durability, branching, human approval | **GA** since 1.0 (Oct 2025) |
-| **CrewAI** | Role-based crews + event-driven Flows | Pipeline-style roles, low learning curve | Active (1.x) |
-| **Microsoft Agent Framework** | Agents + graph workflows (Semantic Kernel base + AutoGen patterns) | Python/.NET teams on Azure; anyone leaving AutoGen | **GA** 1.0 (Apr 2026) |
-| **Google ADK** | Code-first, multi-agent, deploys to Google Cloud | GCP shops | Active (2.x) |
-| AutoGen | Conversational `GroupChat` | Reading old code only | **Archived** (community fork AG2 continues) |
+| **LangGraph** | Explicit state graph | Production: durability, branching, human approval | GA since 1.0 (Oct 2025); 1.2.25 |
+| **CrewAI** | Role-based crews (`sequential` or `hierarchical` with a manager model) inside event-driven **Flows** | Pipeline-style roles, low learning curve — start production apps with a Flow | 1.15.48 |
+| **Microsoft Agent Framework** | Agents + graph workflows (AutoGen's ideas + Semantic Kernel's enterprise features) | Python/.NET teams on Azure; anyone leaving AutoGen | GA 1.0 (2 Apr 2026); 1.26.0 |
+| **Google ADK** | Code-first, multi-agent, graph workflows in 2.x | Google Cloud deployments | 2.16.0 |
+| AG2 | Community fork of AutoGen; v1 "networks" replace `GroupChat` | Research-style conversational agents | 1.4.0 (not a drop-in upgrade) |
+| AutoGen | Conversational `GroupChat` | Reading old code only | **Archived 20 Nov 2026** (no fixes) |
 
-Warning: every agent turn = at least one LLM call. 4-agent debate × 5 rounds = 20 calls; if every agent re-reads the whole chat (200 new tokens a turn) that is 38,000 input tokens vs 3,800 for a pipeline — cost grows with the *square* of the conversation. Quantify before adopting multi-agent.
-
-#### Hugging Face Ecosystem
-
-*Home: [Ch 19 §19.7](#content/19_ai_frameworks)* — the Hub hosts 3M+ models and ~1.1M datasets (Oct 2026).
-
-| Library | Purpose | Key APIs |
-|---------|---------|---------|
-| `transformers` (v5) | Load/run pretrained models | `pipeline(...)`, `AutoModelForCausalLM.from_pretrained()` |
-| `datasets` | Load/stream datasets | `load_dataset("name")` |
-| `trl` | Post-training: SFT, DPO, GRPO, reward modelling | `SFTTrainer`, `SFTConfig` |
-| `peft` | LoRA, QLoRA, prompt tuning | `LoraConfig` |
-| `accelerate` | Multi-GPU / multi-node launch | `Accelerator()`, device map auto |
-| `bitsandbytes` | 4-bit loading for QLoRA | `BitsAndBytesConfig(load_in_4bit=True)` |
-
-**LoRA fine-tuning with TRL + PEFT** — trainable weights per adapted matrix = r × (d_in + d_out), ≈ 2.3M (0.4%) for Qwen3-0.6B at r = 16 on `q_proj` and `v_proj`:
-```python
-# Runs locally (a GPU helps): pip install trl peft datasets; downloads Qwen3-0.6B, no API key
-from datasets import load_dataset
-from peft import LoraConfig
-from trl import SFTConfig, SFTTrainer
-
-dataset = load_dataset("trl-lib/Capybara", split="train[:1000]")  # chat-format examples
-lora = LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05,
-                  target_modules=["q_proj", "v_proj"], task_type="CAUSAL_LM")
-trainer = SFTTrainer(model="Qwen/Qwen3-0.6B", train_dataset=dataset, peft_config=lora,
-                     args=SFTConfig(output_dir="./lora-out", num_train_epochs=1, learning_rate=1e-4))
-trainer.train()
-trainer.save_model()  # saves only the adapter: a few MB
-```
-
-**QLoRA** is the same recipe with the frozen base loaded in 4-bit (NF4), which fits a 7B fine-tune on one 16–24 GB GPU ([Ch 17b §9.4](#content/17b_llm_applications)). After training, merge the adapter (W′ = W + (α/r)·B·A — no extra inference latency) or keep it separate to hot-swap many adapters on one base ([Ch 17c §3.3](#content/17c_llm_systems)).
+Every agent turn is at least one LLM call: a 4-agent debate × 5 rounds = 20 calls, and if every agent re-reads the whole chat (200 new tokens a turn) that is 38,000 input tokens vs 3,800 for a pipeline — cost grows with the *square* of the conversation. Start with one agent; split only for oversized context, truly parallel work or an independent checker; pass summaries, not transcripts.
 
 ---
 
-### Vector Databases
+### Hugging Face & Observability Tools
 
-*Home: [Ch 19 §19.9](#content/19_ai_frameworks)*
+*Home: [Ch 19 §6.1](#content/19_ai_frameworks) and [§7.1](#content/19_ai_frameworks)*
 
-| DB | Best for |
-|----|---------|
-| **pgvector** | Up to millions of vectors (< 10M), already on Postgres — default for most teams; pair with Postgres full-text search for hybrid |
-| **Qdrant** | High-throughput open source (Rust); rich payload filters; dense + sparse hybrid |
-| **Weaviate** | Hybrid search (vector + BM25 + filters) in one query |
-| **Pinecone** | Managed, serverless, zero ops |
-| **Milvus/Zilliz** | Billions of vectors, distributed (Zilliz = managed) |
-| **Vector Search** (Agent Platform, formerly Vertex AI) | Managed on Google Cloud (ScaNN); 2.0 (renamed Agent Retrieval) adds hybrid search |
-| Chroma | Local dev/prototyping |
+**Hugging Face** is the model warehouse and fine-tuning kit, not the production server: the **Hub** (≈ 3.29M models, 1.16M datasets, 4 Dec 2026; read each card and licence), `transformers` 5 (Jan 2026; pin versions — v4 code can break), **TRL** (SFT, DPO, GRPO) + **PEFT** (LoRA, QLoRA) for adapters ([Ch 17b §9](#content/17b_llm_applications)), and hosted **Inference Providers** or **Endpoints**. Serve real traffic with vLLM or SGLang ([Ch 17c §5.1](#content/17c_llm_systems)).
 
-**Key insight**: pure vector search underperforms **hybrid search** (vector + BM25 + metadata filters) on most real workloads. IDs, names, version numbers need exact match; meaning needs vectors. Fuse the two rankings with **reciprocal rank fusion**: RRF(d) = Σ 1/(60 + rank) — ranks only, so scores never need rescaling.
+**Observability and eval tools — one CI test tool + one platform.** Ask "may prompts and traces leave our network?" first, and instrument with OpenTelemetry GenAI spans so switching stays cheap. The concepts (golden sets, judges, RAG metrics, A/B tests) are in the Ch 17b section above.
 
-**Filter ACLs inside the search:** post-filtering a global top-k leaves about fetch × p results for a user who may see a share p of the index (top-20 at 3% ≈ 0.6 results).
+| Tool | Best at | Where data lives · licence |
+|------|---------|---------|
+| **Ragas** | RAG metrics: faithfulness, context precision/recall | a library · Apache-2.0 |
+| **DeepEval** | pytest-style LLM tests in CI (`deepeval test run`) | a library · Apache-2.0 |
+| **promptfoo** | YAML test suites, model comparisons, red-teaming | a local CLI · MIT; now part of OpenAI |
+| **LangSmith** | Tracing, evals, prompt management; deepest LangChain/LangGraph integration | LangChain's cloud (self-host on Enterprise) · commercial |
+| **Langfuse** | Tracing, evals, prompt management | self-host free or cloud · MIT core; owned by ClickHouse since Jan 2026 |
+| **Arize Phoenix** | Tracing and evals on OpenTelemetry | self-host or Arize's cloud · Elastic License 2.0 |
+| **MLflow 3** | Classic ML + GenAI: tracing, LLM judges, prompt registry, AI gateway | self-host or Databricks · Apache-2.0 |
 
----
-
-### Modern RAG
-
-*Home: [Ch 19 §19.9](#content/19_ai_frameworks)*
-
-Vanilla RAG: chunk (start at 256–512 tokens with 50–100 overlap) → embed → top-K → stuff into prompt. Fails in specific ways; fix each failure mode as you hit it:
-
-| Vanilla fails when | Fix | What it does |
-|-------------------|-----|-------------|
-| Question and doc use different words | **HyDE** | Generate hypothetical answer; embed that; retrieve against it |
-| Exact ID/SKU match fails | **Hybrid search** | Vector + BM25, fused with RRF |
-| Top-K by similarity ≠ top-K by meaning | **Reranking** | Cross-encoder rescores top-20 → keep best 3 |
-| Chunk meaningless alone | **Contextual chunking** | Prepend a short document-level context to each chunk |
-| Multi-part question | **Query rewriting** | LLM splits into sub-queries |
-| Not every Q needs retrieval | **Agentic RAG** | LLM decides whether and what to retrieve as a tool call |
-| Facts are relational | **Graph RAG** | Retrieve subgraphs from knowledge graph |
-
-**Contextual retrieval** (Anthropic, 2024) prepends an LLM-written 50–100-token note to each chunk before embedding *and* BM25 — 49% fewer failed retrievals, 67% with reranking. **Late chunking** embeds the whole document first, then pools token vectors per chunk (no extra LLM calls).
-
-**Highest-leverage changes: a stronger embedding model and a reranker** — retrieve 20, rerank to 3 with a cross-encoder (e.g., Cohere Rerank). Shortlist embeddings on MTEB's *Retrieval* task, then re-test the top 2–3 on your own data.
+Defaults: Langfuse or Phoenix (or MLflow 3) when traces can't leave the network, LangSmith or Braintrust when SaaS is allowed; DeepEval or promptfoo as the CI gate. **OpenAI's hosted Evals shut down on 30 Nov 2026** — move those suites to one of the tools above.
 
 ---
 
-### Evaluation & Observability
+### Ch 19b — Hands-on Lab: Design and Build It
 
-*Home: [Ch 19 §19.10](#content/19_ai_frameworks); the concepts in [Ch 17c §4](#content/17c_llm_systems)*
+*Home: [Ch 19b](#content/19b_hands_on_lab)* — design first, then build, in **TypeScript**: the running **IT-help assistant** from a design sheet to a guarded, evaluated agent (every step runs offline on a `FakeModel` first), then a **PR-review agent** capstone and four more agent designs. Numbers are the lab's illustrative runs.
 
-**Three layers**: offline evals (curated test set per release), online evals (LLM-as-judge on a *sample* of live traffic — about 1% of 1M requests/day pins a 90% pass rate to ±0.6 points), tracing (every prompt, retrieval, tool call).
-
-| Tool | Purpose |
-|------|---------|
-| **Ragas** | RAG metrics: faithfulness, context precision/recall, answer relevancy |
-| **DeepEval** | pytest-style LLM unit tests; CI/CD friendly |
-| **LangSmith** | Tracing + evals; deepest LangChain/LangGraph integration (hosted) |
-| **MLflow 3** | Classic ML + GenAI in one: OpenTelemetry tracing, LLM-judge scorers, prompt registry |
-| **Langfuse / Arize Phoenix** | Open-source, self-hostable tracing + evals |
-| **W&B Weave / Braintrust** | Hosted evals, tracing and dashboards |
-| **promptfoo** | CLI regression detection, red-team (OpenAI agreed to buy it, Mar 2026) |
-
-Pattern: **one CI tool + one platform**. Ask "can traces leave our VPC?" first, and instrument with OpenTelemetry so switching stays cheap.
-
-**LLM-as-judge failure modes**: position bias (judge both orders; count only verdicts that survive the swap), verbosity bias (length-control), self-preference (a judge favours its own model family — use a different family). Calibrate on 100–200 human labels and make the judge quote its evidence.
-
----
-
-### Inference Servers
-
-![Infographic comparing inference server tiers as of Nov 2026: local dev (Ollama, llama.cpp, MLX, LM Studio), production serving (vLLM as the default, SGLang, TensorRT-LLM, TGI archived Mar 2026) and orchestration (NVIDIA Dynamo, llm-d, Ray Serve, Dynamo-Triton). Shows throughput = concurrent requests x tokens/s per request (32 users x 25 tokens/s = about 800 tokens/s), and the Red Hat Aug 2025 benchmark on one A100 40 GB with Llama 3.1 8B: vLLM 793 vs Ollama 41 output tokens/s and P99 time-to-first-token 80 ms vs 673 ms, plus a need-to-tool table.](diagrams/fw19_info_inference_servers_ai.png)
-
-*Home: [Ch 19 §19.11](#content/19_ai_frameworks); how serving works in [Ch 17c](#content/17c_llm_systems)*
-
-```
-Local dev:       Ollama (easiest: pull a model, run it)
-                 llama.cpp (CPU/GGUF) · MLX (Apple silicon) · LM Studio
-Production:      vLLM (DEFAULT) — PagedAttention + continuous batching
-                 SGLang — RadixAttention; agents, heavy prefix reuse
-                 TensorRT-LLM — peak NVIDIA performance, more setup
-                 TGI — maintenance since Dec 2025; repo ARCHIVED Mar 2026
-Orchestration:   NVIDIA Dynamo, llm-d, Ray Serve, Dynamo-Triton
-```
-
-**vLLM PagedAttention**: stores the KV cache in fixed-size blocks (like OS virtual-memory pages), so almost no memory is wasted — about **2–4× the throughput** of earlier serving systems at the same latency (vLLM paper); continuous batching underneath (Anyscale: up to 23× over static batching with vLLM). V1 engine since v0.8, OpenAI-compatible `vllm serve`, NVIDIA/AMD/Intel/TPU. Red Hat benchmark (Aug 2025; one A100, Llama 3.1 8B): vLLM peaked at 793 tok/s vs Ollama's 41, P99 TTFT 80 ms vs 673 ms — apples-to-oranges by design.
-
-**Most teams**: Ollama for dev, vLLM for prod.
-
----
-
-### Google AI Engineer Stack
-
-*Home: [Ch 19 §19.12](#content/19_ai_frameworks); models and TPUs in [Ch 20 §20.12](#content/20_2026_landscape)*
-
-**Gemini Enterprise Agent Platform** — launched at Google Cloud Next (22 Apr 2026) as "the evolution of Vertex AI"; agents reach employees through the Gemini Enterprise app:
-
-| Component | Role |
-|-----------|------|
-| **ADK** | Open-source code-first agent framework (Python, TypeScript, Go, Java); multi-agent, A2A and MCP built in |
-| **Agent Studio** | Low-code visual builder; export to ADK |
-| **Agent Runtime** (formerly Agent Engine) | Managed runtime — deploy, scale, sessions, Memory Bank, long-running agents |
-| **Agent Identity, Registry, Gateway** | Governance: every agent gets an identity, is listed, goes through policy |
-| **Model Garden** | 200+ models: Gemini, Gemma, third-party models such as Claude |
-| **Pipelines, Feature Store, Model Registry** | Classic Vertex AI MLOps, now under the Agent Platform name |
-| **Genkit** | Lighter open-source framework for AI features in apps (TypeScript, Go, Python, Dart) |
-
-Key papers from Google: *Attention Is All You Need* (2017), *BERT* (2018), *T5* (2019), *Switch Transformer* (2021), *Chain-of-Thought Prompting* (2022), *Chinchilla* (DeepMind, 2022), *PaLM/PaLM 2*, Gemini technical reports.
-
----
-
-### Model Access & Governance
-
-*Home: [Ch 19 §19.12a–19.12b](#content/19_ai_frameworks)*
-
-**Route by compliance first:** enterprises mostly reach frontier models through their cloud — Amazon Bedrock (Claude, OpenAI GPT since June 2026, Nova; AgentCore runtime), Microsoft Foundry (OpenAI, Claude), Google's Agent Platform (Gemini, Claude in Model Garden) — for IAM, residency, private networking and one bill. Air-gapped means self-hosted open weights or an on-prem appliance.
-
-**OWASP Top 10 for LLM Applications, 2026 edition** (Aug 2026, eight of ten reordered): LLM01 prompt injection (still #1) · LLM03 excessive agency (up from #6) · LLM10 improper output handling (treat model output as untrusted — never `eval` it). Agents also need OWASP's **Top 10 for Agentic Applications** (Dec 2025): ASI01 agent goal hijack.
-
----
-
-### MLOps Lifecycle & Cost/Latency Levers
-
-*Home: [Ch 19 §19.13–19.14](#content/19_ai_frameworks)*
-
-MLOps cycle: Data versioning (DVC) → Feature store (Feast) → Experiment tracking (**MLflow 3**) → Training (PyTorch/JAX) → Model registry → Serving (**vLLM** / FastAPI) → Monitoring (Evidently AI, Arize) → Pipeline orchestration (Kubeflow/Airflow) → retrain.
-
-**Interview red flag**: "deploy and forget." Always mention monitoring and retraining.
-
-**Cost levers (in order of impact)**:
-
-| Lever | Savings |
-|-------|---------|
-| **Prompt caching** | Up to 90% on the cached prefix (hits bill at 10% of input; 5% on Claude Opus/Sonnet 5.5, 2.5% on Fable 5.2) — but writes can cost 1.25×, so it pays only above a ~22% hit rate |
-| **Model routing / cascades** | 50–85% in Ch 19's example — easy → Haiku 5.5 / Gemini Flash-Lite / GPT-6 Luna; hard → Opus 5.5 / Gemini 4 Argon / GPT-6 Astra |
-| Batch APIs | 50% for work that can wait (results within 24 h) |
-| Lower reasoning effort | Large on reasoning models — thinking tokens bill as output |
-| Trim the prompt | Proportional — few-shot examples, tool definitions and history grow quietly |
-
-**Latency levers**: streaming (TTFT wins), parallel tool calls, prefix caching (provider caching, vLLM automatic prefix caching, SGLang RadixAttention), lower effort or a smaller tier, edge inference for hot paths.
-
-**Reliability**: structured outputs (eliminates parser failures), guardrails, retries with exponential backoff + jitter, a fallback chain to another model or provider (LiteLLM, OpenRouter), timeout budgets, idempotency keys on tools that cost money. Retries fix blips; fallbacks fix outages (an outage fails every retry).
+| Step | You design and build | What to remember |
+|---|---|---|
+| 1 · Design sheet + first call | Requirements, estimates (≈ USD 34 a day on Sol), the 10-question blueprint; one `ModelClient` (OpenAI adapter, `FakeModel`, a logging decorator); a versioned prompt and 20 golden cases | Least autonomy that works: a RAG workflow first, an agent only when tools arrive |
+| 2 · RAG, measured | Index the articles; cited answers as strict JSON, checked in code and re-asked once; recall@5 and a faithfulness judge | Change one thing at a time: with no retrieval 7 of 50 cases pass; recall@5 0.79 dense → 0.87 + BM25/RRF → 0.95 + rerank → 0.97 + contextual chunks |
+| 3 · Tools | A tool-design worksheet; `check_ticket_status` (read) and `start_password_reset` (write) as a zod schema plus a function | The model picks *what*; code decides *for whom* and *whether*: caller from the session, allow/ask/deny policy, ownership checks, idempotency keys |
+| 4 · A thin harness | `makeAgent()`: one output per `callId`, errors as results, step and cost budgets, a stop reason on every exit; approval cards and `resume()`; memory, streaming, tracing | A held call waits for a person; resume answers every held id and carries the spend |
+| 5 · MCP | The same tools in an `McpServer`; a client bridge that pins definition hashes; Streamable HTTP with an OAuth resource server | The model never speaks MCP; a changed tool definition is refused (rug pull) |
+| 6 · LangGraph | Typed state, a model node and a tools node, a checkpointer per `thread_id`, `interrupt()` → `new Command({ resume })` | Durable pause and resume; side effects go after the interrupt |
+| 7 · Evals in CI | Traces → 150 golden cases; code checks first, then a judge; pass^3 per slice against a frozen baseline; online sampling | Gate per slice with error bars, not on one average |
+| 8 · Guardrails | A threat model; input, tool and output guards as a chain of responsibility; promptfoo red-teaming | Report the miss rate *and* the false-block rate on every guard change |
+| 9 · Cost and reliability | A scoped response cache, a cheap → strong router, a per-team gateway design | Cache keys include scope, prompt version and model; escalate on checks code can verify |
+| 10 · PR-review capstone | HLD → classes → grounded, capped COMMENT reviews → golden PRs and injection tests → a `pr-review` skill → rollout | The model suggests, code decides; it can never approve |
+| 11 · Four more designs | Bug triage (idempotent events, safe outputs), on-call triage (read-only tools, approval, replay evals), a coding agent (sandbox, tests as the judge, draft PR), a research team (fan-out against one agent) | Each reuses the platform and adds one tested mechanism |
 
 > ✅ **Must-remember**
 >
-> - **LangChain + LangGraph** = safe production default for general agents; LlamaIndex = data-heavy RAG; AutoGen is archived → Microsoft Agent Framework.
-> - **vLLM** is the default inference server; **TGI** has been in maintenance since Dec 2025 and archived since Mar 2026 — migrate to vLLM or SGLang.
-> - **Hybrid search beats pure vector** on real workloads (fuse with RRF); reranking is often the biggest RAG win after embeddings; filter ACLs inside the search.
-> - **Prompt caching and model routing** are the biggest cost levers — caching pays only above a ~22% hit rate.
-> - **Vertex AI → Gemini Enterprise Agent Platform** (Apr 2026): ADK to build, Agent Runtime to run, Agent Studio for low-code.
-> - **DSPy** if you have evals; skip otherwise. **Pydantic AI** for type-safety.
+> - **Start without a framework**; add one when you are about to rebuild it — and only once you have evals. Five kinds: SDK, framework, runtime, harness, managed platform; one tool per layer.
+> - **LangChain + LangGraph is the neutral default**: `create_agent` + middleware for the standard loop, LangGraph (state + reducers + nodes + edges + a checkpointer) for custom flows and `interrupt()`, Deep Agents for open-ended work, LangSmith to trace all three.
+> - **Specialists for their speciality**: LlamaIndex for document-heavy retrieval, DSPy when you have a metric and labelled data, Pydantic AI when types and validation matter.
+> - **Vendor SDKs follow your cloud and models**: OpenAI Agents SDK (loop in your code) vs Agents API (loop at OpenAI); Claude Agent SDK is a harness; ADK for Google Cloud; Agent Framework for Azure/.NET. OpenAI's Agent Builder and hosted Evals shut on 30 Nov 2026; AutoGen was archived on 20 Nov 2026.
+> - **Multi-agent multiplies cost** (calls = agents × rounds; re-reading a chat grows with its square). **Hugging Face** is the warehouse and fine-tuning kit; vLLM or SGLang serve.
+> - **One CI test tool + one tracing platform**, chosen by where traces may live; instrument with OpenTelemetry.
+> - **The lab (Ch 19b)**: design first (requirements, the 10-question blueprint, least autonomy) → one `ModelClient` with a `FakeModel` → RAG scored per upgrade → tools where code owns identity and approval → a thin harness with budgets and stop reasons → MCP → LangGraph → evals gating CI on pass^3 → a guard chain → cache and router → a PR-review agent where the model suggests and code decides, plus four agent designs.
 
 ---
 
 ## Ch 20 — The 2026 AI Landscape
 
-![2026 AI landscape map as of 5 Nov 2026: a lineup table, updated 11 Nov 2026, of three tiers per lab (OpenAI GPT-6 Astra, GPT-6.1 Sol / Terra, GPT-6 Luna; Anthropic Claude Fable 5.2, Opus 5.5 and Sonnet 5.5, Haiku 5.5; Google Gemini 4 Argon, Gemini 3.8 Flash, Gemini 3.5 Flash-Lite; ~1M-token context, top tier ~100x the cheap tier at 10 / 50 vs 0.10 / 0.50 USD per 1M tokens, with Claude Fable 5.2 at 8 / 40), nine cards (reasoning dial billed as output; open weights about 4 months behind, sparse MoE where memory follows total and compute follows active parameters; coding agents = model x harness x effort, Terminal-Bench 4.1 top 65.8% plus or minus 11 points; OSWorld-Verified 86.1% vs ~72% human, OSWorld 2.0 only 20.6% completed; benchmark status saturated MMLU and GPQA, retired SWE-bench Verified, contested SWE-bench Pro, current Terminal-Bench 4.1, OSWorld 2.0 and HLE; a fixed capability ~10-13x cheaper a year but agents multiply tokens; ~1M context with lost-in-the-middle; EU AI Act dates 2 Aug 2025, 2 Aug 2026, 2 Dec 2027 / 2 Aug 2028 and fines up to EUR 35M or 7%; Google stack Gemini 4 + Agent Platform + TPU7x Ironwood at 42.5 exaFLOPS per pod) and a pick-by-question table](diagrams/rec20s_info_ch20_landscape_map_ai.png)
+![Three labs, three tiers, as of 3 December 2026, USD per million tokens in / out. Top: GPT-6.2 Astra 8 / 40, Claude Fable 5.2 8 / 40 and Opus 5.5 4 / 20, Gemini 4 Carbon 4 / 20. Mid: GPT-6.2 Sol 2 / 10, Claude Sonnet 5.5 2 / 10, Gemini 4 Neon 3 / 15 and Hydrogen 1.50 / 7.50. Small: GPT-6 Luna and Claude Haiku 5.5 0.10 / 0.50, Gemini 3.5 Flash-Lite 0.30 / 2.50. The IT-help assistant costs USD 136, 34 and 1.70 a day by tier.](diagrams/ls20_s1_lineup.svg)
 
-> ⏱ **Dated snapshot.** Model names and numbers below are the **5 November 2026** view from [Ch 20](#content/20_2026_landscape) (Anthropic's top tier, Arena and FrontierMath updated 11 Nov), in step with [Ch 17 §4](#content/17_llm). They change every few weeks — memorise the *shapes*, say "as of <month, year>", and where a vendor page disagrees, trust the vendor page.
+> ⏱ **Dated snapshot — 3 December 2026** ([Ch 20](#content/20_2026_landscape); prices identical to [Ch 17b §12.1](#content/17b_llm_applications)). Names and numbers change every few weeks — memorise the *shapes*, say "as of <month, year>", and where a vendor page disagrees, trust the vendor page.
 
-> 💡 **In a sentence —** No single model wins everything: three closed labs each sell a top, a workhorse and a cheap tier with ~1M-token context and a reasoning-effort dial, open weights trail by a few months, and model choice is mostly price, latency, ecosystem and your own eval.
+> 💡 **In a sentence —** No single model wins everything: three closed labs each sell a top, a mid and a small tier at near-identical prices per tier, with ~1M-token context and an effort dial; open weights trail by ~4 months; pick the tier first, then the model on your own evals.
 
 ---
 
-### Frontier Model Lineup (Nov 2026)
+### Frontier Model Lineup (Dec 2026)
 
-*Home: [Ch 20 §20.1](#content/20_2026_landscape)*
+*Home: [Ch 20 §1.1](#content/20_2026_landscape); how to choose a tier in [Ch 17b §1.3](#content/17b_llm_applications)*
 
 ```
-   Tier           OpenAI                 Anthropic                Google
-   ────────────   ────────────────────   ──────────────────────   ─────────────────────────
-   Top            GPT-6 Astra            Claude Fable 5.2         Gemini 4 Argon
-                                                                  (Gemini 4 Carbon: limited)
-   Workhorse      GPT-6.1 Sol / Terra    Claude Opus 5.5,         Gemini 3.8 Flash
-                                         Claude Sonnet 5.5
-   Cheap / fast   GPT-6 Luna             Claude Haiku 5.5         Gemini 3.5 Flash-Lite
+   Tier     OpenAI                     Anthropic                         Google
+   ──────   ────────────────────────   ───────────────────────────────   ──────────────────────────────────
+   Top      GPT-6.2 Astra   8 / 40     Claude Fable 5.2   8 / 40         Gemini 4 Carbon        4 / 20
+                                       Claude Opus 5.5    4 / 20
+   Mid      GPT-6.2 Sol     2 / 10     Claude Sonnet 5.5  2 / 10         Gemini 4 Neon          3 / 15
+            GPT-6.1 Terra   1 / 5                                        Gemini 4 Hydrogen   1.50 / 7.50
+   Small    GPT-6 Luna   0.10 / 0.50   Claude Haiku 5.5  0.10 / 0.50     Gemini 3.5 Flash-Lite 0.30 / 2.50
 
-   Plus Grok 4.7 (SpaceXSI, formerly xAI). All: ~1M-token context (Grok 500K) + an effort dial.
+   USD per 1M tokens, input / output. Plus Grok 4.7 (SpaceXSI, formerly xAI): 2 / 6, 256K standard, 500K long.
+   Everything else ~1M-token context + an effort dial. Gemini 4 Argon: deprecated, routes to Carbon from 15 Dec 2026.
 ```
 
-List prices, USD per 1M tokens (input / output): GPT-6 Astra at 10 / 50 · Claude Fable 5.2 at 8 / 40 (from 9 Nov 2026; Fable 5.1 was 10 / 50) · Claude Opus 5.5 at 4 / 20 · GPT-6.1 Sol and Claude Sonnet 5.5 at 2 / 10 · GPT-6 Luna at 0.10 / 0.50. Inside one lab the top tier is ~100× the cheap tier; batch APIs halve most prices.
+- **Newest:** GPT-6.2 Astra and Sol (17 Nov, replacing GPT-6 Astra and GPT-6.1 Sol), Claude Fable 5.2 (9 Nov), Gemini 4 Carbon (open to all 10 Nov), Hydrogen and Neon (12 and 18 Nov).
+- **The spread is inside each lab:** top = 80× small per token; the labs' mid tiers are within 2×. The tier sets the bill; the lab sets ecosystem, cloud and data terms.
+- **Drop stale prices** (GPT-6 Astra 10 / 50, Argon's launch 2 / 10). Long prompts cost more (OpenAI above 272K, Grok from 200K, Haiku 5.5 above 100K); batch is half price.
+- **Staged releases:** **Claude Mythos 5.2** is the *same model* as Fable 5.2 for verified organisations with fewer cyber and biology safeguards — not a stronger tier; OpenAI's GPT-6 Cyber stays restricted.
 
-**Who leads depends on the test:** Claude Opus 5.5 tops Terminal-Bench 4.1; GPT-6 Astra tops ARC-AGI-3 and Humanity's Last Exam; Gemini 4 Carbon tops Arena (text) and the Artificial Analysis index v5.0.
+**Who leads depends on the test:** Artificial Analysis index — Fable 5.2 65, GPT-6.2 Astra and Gemini 4 Neon 62 · ARC-AGI-3 (Standard harness) — Fable 5.2 81.2%, Astra 70.3% · Terminal-Bench 4.1 single models — Opus 5.5 and Fable 5.2 65.8% (a router tops the board) · Arena text — Gemini 4 Carbon.
 
-**Interview tip**: don't memorise exact numbers (they drift monthly). Memorise the *shape*: three tiers per lab, the leaders within a few points of each other, open weights a few months behind — so model choice is mostly about price, latency, ecosystem and your own eval.
+**Interview tip**: memorise the *shape*, not the digits — leaders sit within a few points, often inside the error bars. Choose the tier, test its models on your evals, and keep a second vendor wired in (Argon's callers got 14 days' notice).
 
 ---
 
@@ -1411,286 +1369,231 @@ List prices, USD per 1M tokens (input / output): GPT-6 Astra at 10 / 50 · Claud
 
 ![Infographic of the reasoning-effort dial: a normal call versus a call with 8,000 hidden thinking tokens, a low-to-max effort knob with the OpenAI, Anthropic and Gemini parameter names, the cost formula with thinking billed as output, and worked costs at 2 and 10 USD per 1M tokens where reasoning wins on hard maths (0.184 vs 0.354 USD) but loses on easy lookup (0.104 vs 0.029 USD)](diagrams/land20_info_reasoning_dial_ai.png)
 
-*Home: [Ch 20 §20.2](#content/20_2026_landscape); how they are trained (RLVR, GRPO) in [Ch 17 §3.5b](#content/17_llm)*
+*Home: [Ch 20 §2.1](#content/20_2026_landscape); why thinking helps in [Ch 17 §10.1](#content/17_llm); training (RLVR, GRPO) in [Ch 17 §5.6](#content/17_llm); serving in [Ch 17c §5.2](#content/17c_llm_systems)*
 
-> A **reasoning model** allocates additional compute *at inference time* — generating hidden "thinking" tokens before the final answer — so accuracy on hard problems scales with thinking budget, not parameters alone.
+> A **reasoning model** spends extra compute *at answer time* — hidden thinking tokens before the answer — so accuracy on hard problems scales with the thinking budget, a third scaling axis beside parameters and data. Every flagship has the dial; there is no separate reasoning line.
 
-```
-Normal answer:   Input → [forward passes, one per answer token] → Output
-                 (cost grows with the answer length only)
+| Vendor | Where you set it | Levels | Default |
+|---|---|---|---|
+| OpenAI | `reasoning.effort` | `none`…`max` by model; GPT-6.2 Astra and Sol `low`–`max` only (they reject `none`) | `medium` |
+| Anthropic | `output_config.effort`; adaptive, always on for Fable 5.2 and Opus 5.5 | `low`–`max` | `high` (`medium` on Opus and Haiku 5.5) |
+| Google | `thinking_level` | Neon, Hydrogen `low`–`xhigh`; Carbon `low`–`high`; Flash-Lite adds `minimal` | `high`; `medium` on Carbon |
+| SpaceXSI | reasoning effort | `low`–`xhigh` | `high` |
 
-Reasoning:       Input → [think… think… think…] → Output
-                          (about 1K to 100K+ hidden tokens; cost grows with
-                           how hard the model decides the task is)
-```
+- **Levels don't line up:** `high` is Carbon's maximum, Claude's default and OpenAI's middle — compare at matched cost.
+- **Effort moves the score as much as the model:** on ARC-AGI-3, GPT-6.2 Sol climbs from 8.2% (low) to 54.9% (max), beating Astra at low and medium at a quarter of the token price; Astra scored lower at `xhigh` (56.5%) than at `high` (58.0%). Compare **cost per solved task**.
+- **Thinking can't always be switched off** — for near-zero thinking use GPT-6 Luna, GPT-6.1 Terra or Gemini 3.5 Flash-Lite. Effort is a signal, not a budget; the output cap still bounds thinking + answer.
 
-Thinking is now a **dial on every flagship**, not a separate model line, and models think *adaptively* (fewer tokens on easy prompts). Snell et al. (2024): on problems a small model already partly solves, optimally allocated test-time compute can beat a 14× larger model ([Ch 17](#content/17_llm)). Set it with `reasoning={"effort": ...}` (OpenAI Responses API), `output_config={"effort": ...}` (Anthropic) or `thinking_level` (Gemini). The visible reasoning is a summary, not a guaranteed honest explanation.
-
-**When reasoning helps**: math, formal logic, multi-step planning, hard code generation and long agentic coding, scientific analysis with multiple hypotheses, debugging legacy code. **Skip for**: simple Q&A, creative writing, high-throughput classification, real-time voice, bulk extraction.
-
-**Cost trap**: thinking tokens bill as output — 8,000 hidden tokens before a 300-token answer is ~21× a normal call on a mid-tier model (10–50× is typical). It pays only where a wrong answer is expensive.
+**When reasoning helps**: maths, logic, multi-step planning, hard code and long agentic coding. **Skip for**: lookups, creative writing, high-throughput classification, real-time voice, bulk extraction. **Cost trap**: a hard IT-help question with 8,000 thinking + 300 answer tokens costs USD 0.0049 on GPT-6 Luna, 0.097 on GPT-6.2 Sol (86% of it thinking) and 0.388 on Astra — sweep the levels on your evals and keep the lowest that passes. The visible reasoning is a summary, not a guaranteed honest explanation.
 
 ---
 
 ### Open-Weight Race
 
-*Home: [Ch 20 §20.3](#content/20_2026_landscape)*
+*Home: [Ch 20 §3.1](#content/20_2026_landscape)*
 
-Almost every open flagship is a **sparse MoE**: memory follows **total** parameters, compute follows **active** ones (~2 FLOPs per active parameter per token).
+Almost every open flagship is a **sparse MoE**: memory follows **total** parameters, compute follows **active** ones.
 
-| Model (Nov 2026) | Total / active | Licence |
+| Model (checked 3 Dec 2026) | Total / active | Licence |
 |---|---|---|
-| Kimi K3 / K3.1 Pro (Moonshot) | 2.8T / 104B | Custom Kimi licence |
-| DeepSeek V4-Pro · V4.1 Flash | 1.6T / 49B · 552B (8B active in prefill, 16B in decode) | MIT |
-| Mistral Large 4 | 1.05T / 52B | Modified MIT (model-as-a-service needs a licence) |
-| Muse Spark Open (Meta) | 816B / 42B | Muse Model License |
-| Qwen 3.5 (Alibaba) | 397B / 17B | Apache 2.0 |
-| gpt-oss-120b (OpenAI) | 117B / 5.1B | Apache 2.0 |
-| Gemma 4 (Google) | Up to 31B dense / 26B MoE | Apache 2.0 |
+| Kimi K3.1 Pro (Moonshot, Oct) | 2.8T / 104B, shipped in 4-bit | custom |
+| Qwen3.8-2.4T-A95B · Qwen3.8-27B (Alibaba, Aug) | 2.4T / 95B · 27B dense | custom (Qwen3.8-Max) · **Apache 2.0** |
+| DeepSeek V4-Pro / V4-Flash (Apr) · V4.1 Flash (Sep) | 1.6T / 49B; 284B / 13B · 552B (8B active in prefill, 16B in decode) | MIT |
+| GLM-5.3 (Z.ai) · Muse Spark Open (Meta, Oct) | ≈ 750B MoE · 816B / 42B, multimodal in | custom · Muse Model License |
+| Mistral Large 4 (Oct) | 1T / 49B | modified MIT (hosting it as a service needs a commercial licence) |
+| gpt-oss-120b / 20b (OpenAI, 2025) · Gemma 4 (Google, Apr) | 117B / 5.1B; 21B / 3.6B · E2B to 31B dense, incl. a 26B MoE | Apache 2.0 |
 
-The shape: the best open models trail the best closed ones by **about 4 months** (Epoch AI, May 2026), and most come from Chinese labs. Qwen 3.5 needs 13× the memory of Gemma 4 31B yet ~0.55× its compute per token. "Open weights" ≠ open source — training data is almost never released, so check the licence.
-
-**When to pick open-weight**: privacy-critical or sovereign workloads (health, finance, defence), bulk inference where token cost dominates, deep fine-tuning or distillation, research reproducibility.
-
-**When to pick closed**: top-end agent reliability, the newest reasoning frontier, polished computer use, zero ops.
+Most have 1M-token windows. The best open models trail closed ones by **about 4 months** (Epoch AI, 2026); Kimi K3.1 Pro is 6 points behind on Terminal-Bench 4.1 (59.7% vs 65.8%). **Memory check:** Kimi K3.1 Pro at 4-bit ≈ 1.4 TB → 18+ × 80 GB GPUs; Qwen3.8-27B at 16-bit ≈ 56 GB → one GPU. Check the **licence per model**, not per family; open weights ≠ open source. **Pick open** for in-house data, huge steady volume, deep fine-tuning, offline; **closed** for the newest reasoning, the most reliable agents, spiky traffic and zero ops.
 
 ---
 
 ### Coding Agents & SWE-bench
 
-![Infographic of coding agents in 2026: agent score as a function of model, harness, effort and task set; a timeline from Devin at about 14 percent (Mar 2024) through SWE-bench Verified (Aug 2024), its retirement (Feb 2026) and SWE-bench Pro's retracted recommendation (Jul 2026); the Terminal-Bench 4.0 leaderboard of 28 Oct 2026 (Claude Opus 5.5 with Claude Code 64.8 percent); and the ARC-AGI-3 harness effect, 54.8 vs 99.9 percent for the same model](diagrams/land20_info_coding_agents_ai.png)
+![Terminal-Bench 4.1 leaderboard, checked 3 December 2026, each bar a model in its agent harness with a 95% interval: Copilot Fusion (a router) in GitHub Copilot 71.2%; Claude Opus 5.5 and Fable 5.2 in Claude Code 65.8%; Gemini 4 Carbon in Antigravity CLI 64.5%; Claude Sonnet 5.5 63.9%; GPT-6.2 Astra in Codex 62.1%; GPT-6.2 Sol 61.5%; Kimi K3.1 Pro 59.7%; Grok 4.7 in Grok Build 38.8%. Ranks two to seven are a statistical tie.](diagrams/ls20_s4_terminal_bench.svg)
 
-*Home: [Ch 20 §20.4](#content/20_2026_landscape)*
+*Home: [Ch 20 §4.1](#content/20_2026_landscape); agent benchmarks in [Ch 18b §2.3](#content/18b_agents_in_production)*
 
 **Agent score = f(model, harness, effort, task set)** — a score without its harness and date is not a fact.
 
 | When | What happened |
 |---|---|
-| Mar 2024 | Devin solved ~14% of (a sample of) the original SWE-bench |
-| Aug 2024 | SWE-bench Verified (500 human-checked tasks); best ~33% at launch |
-| Feb 2026 | **Verified retired by OpenAI** — ≥ 59% of the audited hard tasks had flawed tests, and frontier models reproduced gold patches (contamination); it pointed labs to SWE-bench Pro |
-| Jul 2026 | **Pro:** OpenAI found ~30% broken tasks and retracted its recommendation (8 Jul 2026) |
-| Nov 2026 | Vendors report Terminal-Bench 4.0 (66 tasks): Claude Opus 5.5 + Claude Code 64.8% (28 Oct); the top five sit inside one ±11-point error bar. On 9 Nov tbench.ai moved to 4.1 (same tasks, hardened verifiers), where Opus 5.5 still leads at 65.8% |
+| Aug 2024 | SWE-bench Verified (500 human-checked tasks) |
+| 23 Feb 2026 | **Verified retired by OpenAI** — 59.4% of 138 audited hard tasks had flawed tests, and models reproduced original fixes; it pointed labs to SWE-bench Pro |
+| 8 Jul 2026 | **Pro:** OpenAI estimated ~30% of its 731 public tasks broken and retracted its advice |
+| 9 Nov 2026 | **Terminal-Bench 4.1** — 4.0's 66 tasks with hardened verifiers; what vendors quote now |
+| 3 Dec 2026 | **Copilot Fusion** (GitHub's router: picks models per step, one drafts, others critique) 71.2%; Opus 5.5 and Fable 5.2 tie at 65.8% (Fable at 3.5× the run cost) |
 
-**Why scores rose**: (1) stronger base models, (2) test-time reasoning, (3) better harnesses (file tools, test runners, diff review, memory), (4) RL on agentic traces.
+**Why to be careful**: harness effects (GPT-6.2 Astra: 58.0% on ARC-AGI-3 in the Standard harness, 99.8% in one that keeps its reasoning between steps); cheaper per token ≠ cheaper per task (Sonnet 5.5's run used 19.4B tokens to Opus 5.5's 8.0B and cost more). With six models tied, bake off on your own tickets: merged PRs, rework, cost per merged change.
 
-**Why to be careful**: contamination and broken tests, plus harness effects — on ARC-AGI-3 GPT-6 Astra reached 99.9% with a harness that keeps its reasoning state between steps, far above its score at the same effort in the standard harness.
-
-**Dev-tool landscape**: Claude Code (terminal agent + apps), Codex (OpenAI: CLI, IDE, cloud), Cursor (AI-native IDE; part of SpaceX since Aug 2026), GitHub Copilot (IDE + a cloud agent that opens PRs), Google's Antigravity 2.0 / Antigravity CLI (Gemini CLI's successor for individuals), Devin and Devin Desktop (Cognition; formerly Windsurf), Kiro (AWS).
-
-Trend: coding split into **interactive copilots** (tight feedback) and **delegated agents** (hand over a ticket, review the PR). Both keep a human in the review loop.
+**Dev tools (Dec 2026):** Claude Code · Codex (CLI, IDE, cloud) · GitHub Copilot (IDE, CLI, a cloud agent that opens PRs; the Fusion router) · **Grok Build** (the former Cursor, bought by SpaceX in August, renamed 30 Nov 2026) · Google's Antigravity 2.0 and Antigravity CLI (the **Jules** cloud agent closes 31 Dec 2026) · Devin and Devin Desktop (formerly Windsurf). Both copilots and delegated agents keep a human reviewing; a PR-review agent, step by step: [Ch 19b](#content/19b_hands_on_lab).
 
 ---
 
 ### Multimodal Generation
 
-*Home: [Ch 20 §20.5](#content/20_2026_landscape)*
+*Home: [Ch 20 §5.1](#content/20_2026_landscape)*
 
-Generation products are **young and short-lived** — build behind your own interface, with stored prompts and an eval set to re-qualify a replacement:
+Generation products are **young and short-lived** — build behind your own interface over two vendors, with stored prompts and seeds and an eval set to re-qualify a replacement:
 
-- **Image**: hosted APIs for quality — gpt-image-2 (OpenAI, Apr 2026), Google's Nano Banana models; FLUX.2 / Stable Diffusion for self-host and LoRA customisation.
-- **Video**: clips of seconds, not minutes — Gemini Omni Flash (3–10 s, up to 4K), Veo 3.1 (native audio; GA on Agent Platform, its Gemini API preview shut 22 Oct 2026). **Sora was discontinued** (app Apr 2026, API Sep 2026).
-- **Voice**: one end-to-end speech-to-speech model answers in a few hundred ms (GPT-4o averaged ~320 ms in 2024) vs 2.8–5.4 s for the old STT → LLM → TTS chain — OpenAI Realtime API / GPT-Live-1, Gemini 3.8 Live, ElevenLabs.
+- **Image**: GPT-Image-2.6 Flare and Sunburst (OpenAI, Nov 2026), Nano Banana 2.1 (Google), FLUX.2 to self-host or LoRA-tune (32B [dev] non-commercial; 4B [klein] Apache 2.0).
+- **Video**: seconds, not minutes, now with sound — Gemini Omni 1.2 Flash (up to 15 s, conversational editing), Veo 3.1 (4–8 s up to 4K; GA on Agent Platform; its Gemini API preview shut 22 Oct 2026). **Sora was discontinued** (app 26 Apr, API 24 Sep 2026).
+- **Voice**: one **full-duplex** model listens and speaks at once and answers in a few hundred ms (GPT-4o averaged ~320 ms) vs 2.8–5.4 s for STT → LLM → TTS — GPT-Live-1 (USD 0.05 a minute for the voice layer; hands hard questions to a reasoning model), Gemini 4 Live, ElevenLabs. Budget the minutes *and* the reasoning tokens.
 
-Don't confuse generation (Veo *makes* clips) with understanding (Gemini 4 Argon *reads* video).
+Label generated media (EU transparency rules). Don't confuse generation (Veo *makes* clips) with understanding (Gemini 4 *reads* video).
 
 ---
 
 ### Computer-Use Agents
 
-*Home: [Ch 20 §20.6](#content/20_2026_landscape); how the loop works in [Ch 18 §18.6](#content/18_ai_agents)*
+*Home: [Ch 20 §4.2](#content/20_2026_landscape); how the loop works and how to secure it in [Ch 18 §7](#content/18_ai_agents)*
 
-> An AI that drives a real computer — screenshot → reasons → mouse/keyboard actions.
+**Which OSWorld?** OSWorld (2024; 369 tasks; humans 72.4%, best model 12.2% at launch) · **OSWorld-Verified** (2025, repaired tasks): top verified **90.2%** (an agent framework; best plain model 86.0%), 93.5% self-reported → saturated · **OSWorld 2.0** (Jun 2026; 108 long workflows, ~318 tool calls each): the paper's best agent completed 20.6%; the leaderboard's best official run (Claude Opus 5, max effort, 500 steps, 1 Dec 2026) completes **44.3%** (77.7% partial). Ask: completion or partial? which release? how many steps? official or self-reported?
 
-**Which OSWorld?** OSWorld (2024; 369 tasks, humans ~72%, best model ~12% at launch) · OSWorld-Verified: best reported 86.1%, above the human baseline, mostly self-reported → near saturated · OSWorld 2.0 (Jun 2026; 108 long workflows, ~318 tool calls each): the best agent completed **20.6%** (54.8% partial score). Vendors often quote partial scores — not comparable with completion rates.
+**Products (Dec 2026):** API tools (Anthropic, OpenAI, Gemini) in your own sandboxed VM · ChatGPT Work and Gemini Agent (which absorbed Project Mariner, shut May 2026) · **Claude in Chrome** (GA Aug 2026) and Chrome's auto browse in your signed-in browser — the highest injection risk.
 
-**Products (Nov 2026):** API tools (Anthropic, OpenAI, Gemini computer use) in your own sandboxed VM; ChatGPT agent and Gemini Agent (which absorbed Project Mariner, shut 4 May 2026) in the vendor's cloud; Claude for Chrome and Chrome's auto-browse in your own browser — the highest prompt-injection risk.
-
-**When to use**: legacy software with no API, one-off cross-app automation, QA of flaky internal tools, back-office data entry. **When NOT**: high-QPS production, latency-sensitive UX (seconds per click), anything with a public API (use the API), high blast-radius mistakes. Errors compound (99% per step → ~74% over 30 steps), and a 30-step task costs tens of cents and a minute or two.
+**When to use**: legacy software with no API, short supervised back-office tasks, in a sandbox. **When NOT**: high-QPS production, latency-sensitive UX, anything with an API, high blast radius, hour-long unwatched workflows. Prefer an API, then the accessibility tree, pixels last; errors compound (99% per step → ~74% over 30 steps); a 25-step portal task ≈ USD 0.35.
 
 ---
 
 ### On-Device AI & Quantisation
 
-*Home: [Ch 20 §20.7](#content/20_2026_landscape)*
+*Home: [Ch 20 §5.2](#content/20_2026_landscape); quantisation in [Ch 17c §4.1](#content/17c_llm_systems)*
 
-Ships on devices (Nov 2026): **Gemini Nano** via Android AICore (Nano 4 in preview), **Apple Foundation Models 3** (AFM 3 Core ≈ 3B; larger requests go to Private Cloud Compute), **Phi Silica** on Copilot+ PCs, and open Gemma 4 E2B/E4B, small Qwen 3.5 sizes, Llama 3.2 1B/3B.
-
-**Quantisation enables this**:
+Phones and laptops run **2–4B-active-class** models at 4 bits on the **NPU**. Ships, Dec 2026: **Gemini Nano** via Android AICore (Nano 4 built on Gemma 4), **Apple Foundation Models 3** (AFM 3 Core ≈ 3B; AFM 3 Core Advanced keeps 20B in flash and loads the 1–4B a request needs; bigger requests go to Private Cloud Compute), **Phi Silica** on Copilot+ PCs, open Gemma 4 E2B/E4B and Llama 3.2 1B/3B via llama.cpp (GGUF), MLX or LiteRT-LM.
 
 ```
-7B model:  FP32 28 GB  →  FP16 14 GB  →  INT8 7 GB  →  INT4 3.5 GB  ← fits on a phone
+7B model:  FP32 28 GB  →  FP16 14 GB  →  INT8 7 GB  →  INT4 3.5 GB  ← barely fits 4 GB free on a phone
+3B model at 4 bits ≈ 1.5 GB (parameters × bits ÷ 8)  ← the comfortable size
 ```
 
-GPTQ, AWQ, GGUF (CPU/edge via llama.cpp), Apple MLX, LiteRT-LM (Android). Well-calibrated 4-bit usually costs a small benchmark drop, but it varies by model and task — long reasoning and maths suffer first, so measure on your own eval.
-
-**The 2026 pattern is a cascade**: a small local model (1–8B, often fine-tuned) handles the common case and escalates the hard tail to a frontier model in the cloud.
-
-| On-device | Cloud |
-|-----------|-------|
-| Privacy-critical (health, finance, personal context) | Largest frontier models |
-| Latency-critical (autocomplete, real-time UX) | Multi-step reasoning beyond on-device |
-| Billions of queries (zero marginal cost) | Live external data |
-| Offline availability | Computer use, video gen |
+The OS, other apps and the KV cache share the phone's memory; 4-bit loss hits long reasoning and maths first — measure it on your eval. **The 2026 pattern is a cascade**: a small local model (often fine-tuned; a 3B can match a frontier model on a narrow job) handles the common case — privacy, real-time, offline, billions of free calls — and escalates the hard tail (frontier reasoning, long context, live data, media generation) to the cloud.
 
 ---
 
 ### Cost Trajectory & Long-Context Era
 
-*Home: [Ch 20 §20.8–20.9](#content/20_2026_landscape)*
+*Home: [Ch 20 §6.1–6.2](#content/20_2026_landscape)*
 
-**A fixed capability gets ~10–13× cheaper per year**: a16z "LLMflation" measured ~1,000× in 3 years for GPT-3-level quality; Epoch AI (Sep 2026) ~47% per quarter ≈ 13× per year. But top-tier list prices stay high (8–10 / 40–50 USD per 1M tokens) and tokens per task keep growing — a chat feature turned into a 30-call agent costs ~165× more. Architectures formerly uneconomic (30-call agent loops, hybrid RAG + reranking, multi-agent review) are now routine.
+**A fixed capability gets ~13× cheaper a year** (Epoch AI, Sep 2026: ~47% a quarter, $(1/0.53)^4 \approx 12.7$; a16z: GPT-3-level text USD 60 → 0.06 per 1M tokens in three years). **But bills rise:** frontier prices stay at USD 4–8 in / 20–40 out and tokens per task grow faster. IT-help's USD 34-a-day chat rebuilt as an 8-call agent (12,000 in + 300 out per call) costs **USD 432 a day — 12.7×, a whole year of decline** spent on one redesign. Pull the levers you control today: a cheaper tier, caching, batch.
 
-**Context window growth**: 4K (ChatGPT, 2022) → 8K/32K (GPT-4, 2023) → 100K–200K (Claude 2/2.1, 2023) → 1M (Gemini 1.5 Pro, 2024; 2M later that year) → **10M advertised (Llama 4 Scout, 2025)** → ~1M standard on frontier APIs in 2026 ([Ch 17 §2.7](#content/17_llm)).
-
-**Lost-in-the-middle** still exists — accuracy dips for material buried mid-prompt, and advertised length ≠ effective length (RULER). Best practice: **use both** — retrieve 20–50 chunks with hybrid search + a reranker and let a large window hold them. Prompt caching makes cached reads ~90–97.5% cheaper. Context engineering itself is in [Ch 18 §18.9](#content/18_ai_agents) (recap above).
+**Context windows**: 4K (2022) → 8K/32K (GPT-4) → 100K–200K (Claude 2/2.1) → 1M (Gemini 1.5 Pro, 2024) → 10M advertised (Llama 4 Scout, trained at 256K) → ~1M standard in 2026 (GPT-6.2 1.05M — Astra at most 922K in, 128K out; Claude 1M in / 128K out; Gemini 4 1M; DeepSeek V4 1M; Grok 4.7 256K / 500K) ([Ch 17 §7.5](#content/17_llm)). **Thresholds reprice requests:** on OpenAI one token past 272K doubles input for the whole request; a 400K-token code review costs USD 1.60 on GPT-6.2 Sol vs 0.80 on Sonnet 5.5 and 0.20 on Haiku 5.5. Lost-in-the-middle persists and advertised ≠ effective (RULER), so test at real length. Long context for one-off whole-document jobs, RAG for repeated questions (all 1,200 help articles in every call ≈ 155× the cost) — or both: retrieve 20–50 chunks into a big window and cache the stable prefix.
 
 ---
 
 ### Model Selection Decision Tree
 
-*Home: [Ch 20 §20.14–20.15](#content/20_2026_landscape)* — names are a Nov 2026 snapshot; remember the branches.
+*Home: [Ch 20 §1.2 and §9.1](#content/20_2026_landscape)* — names are a Dec 2026 snapshot; remember the branches.
 
 ```
-Start: What is the task?
+Start: Can the data leave? How hard is the task? How often does it run?
 
-  Real-time mobile autocomplete     → On-device: Gemini Nano / Apple Foundation Models / Gemma 4 E2B-E4B
-  High-QPS classification           → Cheap tier (Flash-Lite / GPT-6 Luna / Haiku 5.5) or self-hosted open weights
-  Complex code, multi-file changes  → Claude Opus 5.5 or GPT-6.1 Sol inside a harness (Claude Code / Codex / Cursor)
-  PhD-level science reasoning       → Top tier (GPT-6 Astra / Fable 5.2 / Gemini 4 Argon), effort dial up
-  Long documents (≥ 1M tokens)      → Retrieve + chunk, or a ~1M-window model (Scout's 10M is advertised — test it)
-  Browser / desktop automation      → Computer-use tool in a sandboxed VM — but call a real API if one exists
-  Real-time voice                   → OpenAI Realtime API / Gemini 3.8 Live / ElevenLabs
-  Image generation                  → gpt-image-2 / Nano Banana / FLUX.2 (self-host)
-  Video with audio                  → Veo 3.1 or Gemini Omni Flash, behind your own interface
-  Privacy / sovereignty / bulk      → Self-host DeepSeek V4.1 Flash / Qwen 3.5 / gpt-oss on vLLM
-  Tabular data / CTR / fraud        → Classical ML first (XGBoost); an LLM only if text is the main signal
+  Data must stay in-house / huge volume → Self-host Qwen3.8 / DeepSeek V4 / gpt-oss / Gemma 4 on vLLM
+  Phone, offline, autocomplete       → On-device: Gemini Nano / Apple AFM 3 / Gemma 4 E2B-E4B
+  Classify, extract, route at volume → Small tier at low effort (GPT-6 Luna / Haiku 5.5 / Gemini 3.5 Flash-Lite)
+  Chat, RAG answers, tool use        → Mid tier at low effort (GPT-6.2 Sol / Sonnet 5.5 / Gemini 4 Hydrogen) — the default
+  Multi-file code, long agentic work → Opus 5.5 / GPT-6.2 Sol or Astra / Gemini 4 Carbon inside a harness
+  Hardest reasoning and research     → Top tier, effort raised (GPT-6.2 Astra / Fable 5.2 / Gemini 4 Carbon)
+  A whole set of long documents      → Retrieve first; a ~1M-window model only when everything must be read
+  An app with no API                 → Computer-use tool in a sandboxed VM
+  Real-time voice / images / video   → GPT-Live-1 or Gemini 4 Live / GPT-Image-2.6 or Nano Banana / Veo 3.1 or Omni
+  Tabular data / CTR / fraud         → Classical ML first (XGBoost); an LLM only if text is the main signal
 ```
 
-**Default for prototyping**: a Flash / Sonnet / Luna-tier model with the effort dial low; raise it only where your eval shows the task is hard.
+**Route, don't pick one:** IT-help sends every question to Haiku 5.5 first and the 20% that fail the check to Sonnet 5.5 → USD 8.50 a day instead of 34 (−75%), if evals hold. Re-run your golden set on every new model in your tier and compare **cost per correct answer**.
 
-**Classical ML still wins on**:
-- CTR prediction at web scale, tabular fraud → gradient-boosted trees (XGBoost / LightGBM) + feature engineering
-- Recommender candidate generation → two-tower retrieval + ANN
-- Time-series forecasting → Prophet, classical statsmodels, lightweight transformers
-- Search ranking → LambdaMART + neural rerankers, not LLMs
-
-The "use LLMs for everything" trap is the most common junior mistake in system design interviews: start with the simplest classical approach and add an LLM only where it earns its latency and cost.
+**Classical ML still wins** ([Ch 20 §9.1](#content/20_2026_landscape)): CTR and tabular fraud → gradient-boosted trees; recommender candidates → two-tower retrieval + ANN; forecasting → Prophet or small networks; search ranking → LambdaMART + neural rerankers. Fraud-scoring 10,000 transactions a second with the cheapest LLM tier is USD 43,200 a day of input alone; trees answer in under a millisecond. Baseline first.
 
 ---
 
-### Safety, Bias & Alignment
+### Regulation & Responsible AI
 
-*Home: [Ch 20 §20.11](#content/20_2026_landscape); bias in [Ch 17b §14.1](#content/17b_llm_applications), guardrails in [Ch 17b §14.4](#content/17b_llm_applications)*
+*Home: [Ch 20 §7.1–7.2](#content/20_2026_landscape); guardrails and bias tests in [Ch 17b §11.3–11.4](#content/17b_llm_applications)*
 
-**Alignment techniques**: RLHF (human rankings → reward model → PPO) · Constitutional AI (self-critique against written principles) · DPO (optimise directly on chosen/rejected pairs) · RLAIF (AI feedback at scale) · RLVR / GRPO (a program checks the answer — how reasoning models are trained) · red-teaming before every major release.
-
-**Guardrails architecture**:
-```
-User input
-    ↓
-Input guardrail (PII, toxicity, prompt-injection / jailbreak detection, topic blocklist)
-    ↓
-LLM generation
-    ↓
-Output guardrail (hallucination check against sources, PII leakage, toxicity, format)
-    ↓
-User
-```
-
-Key tools: Guardrails AI, NeMo Guardrails (NVIDIA), Llama Guard 4 and Prompt Guard 2 (Meta, open), ShieldGemma (Google), managed moderation (OpenAI, Model Armor, Bedrock Guardrails, Azure AI Content Safety). Filters are **not** a security boundary against prompt injection — least privilege and approval gates are ([Ch 18b](#content/18b_agents_in_production)).
-
-**Bias, copyright and environmental cost** are real review items — test bias with counterfactual swaps.
-
----
-
-### EU AI Act & Regulation
-
-*Home: [Ch 20 §20.11](#content/20_2026_landscape)* — dates as amended by the **AI Omnibus** (in force 27 Jul 2026):
+**EU AI Act** — dates as amended by the **AI Omnibus** (in force 27 Jul 2026):
 
 | Date | What applies |
 |------|-------------|
-| Feb 2, 2025 | **Banned practices** — social scoring, untargeted face scraping, emotion recognition at work or school, most real-time remote biometric ID by police |
-| Aug 2, 2025 | **GPAI providers**: technical documentation, public summary of training content, copyright policy; systemic-risk models (presumed above 10²⁵ training FLOPs) also need evaluations, incident reporting, cybersecurity |
-| **Aug 2, 2026** | **General application**: transparency duties (say it's an AI, label deepfakes); the Commission can fine GPAI providers |
-| Dec 2, 2026 | Marking AI-generated content for systems already on the market (postponed by the Omnibus) |
-| Aug 2, 2027 | GPAI models placed on the market before 2 Aug 2025 must comply |
-| **Dec 2, 2027** | **High-risk systems in Annex III** (hiring, credit scoring, education, law enforcement) — delayed |
-| **Aug 2, 2028** | **High-risk AI in regulated products** (Annex I: machinery, toys, medical devices) — delayed |
+| 2 Feb 2025 | **Banned practices** — social scoring, untargeted face scraping, emotion recognition at work or school, most real-time remote biometric ID by police |
+| 2 Aug 2025 | **GPAI providers**: technical documentation, a public summary of training content, a copyright policy; systemic-risk models (above 10²⁵ training FLOPs) also evaluations, incident reporting, cybersecurity |
+| **2 Aug 2026** | **General application**: transparency (say it's an AI, label deepfakes, machine-readable marking); enforcement, incl. fines on GPAI providers |
+| 2 Dec 2026 (in force) | New bans on AI generating non-consensual sexual deepfakes or child sexual abuse material; marking deadline for systems already on the market |
+| 2 Aug 2027 | GPAI models placed on the market before 2 Aug 2025 must comply |
+| **2 Dec 2027** | **High-risk systems in Annex III** (hiring, credit, education, law enforcement) — delayed |
+| **2 Aug 2028** | **High-risk AI in regulated products** (Annex I: machinery, toys, medical devices) — delayed |
 
-Penalties: up to €35M or 7% of worldwide turnover (whichever is higher) for banned practices; GPAI breaches up to €15M or 3%.
+Penalties: up to EUR 35M or 7% of **worldwide** turnover for banned practices; GPAI breaches up to EUR 15M or 3%. It applies wherever a system's output is used in the EU. Classify each use case: an IT-help bot is transparency; the same model ranking CVs is high-risk; webcam emotion detection at work is banned.
 
-**Elsewhere (Nov 2026)**: no general US federal AI statute (executive action: the AI Action Plan and EO 14365); California's SB 53 frontier-transparency law since 1 Jan 2026; the UK AI Security Institute tests frontier models before release; China requires CAC filing and AI-content labels (since 1 Sep 2025).
+**Elsewhere (Dec 2026):** no US federal AI statute — Executive Order 14365 seeks to pre-empt state laws but binds only federal agencies; California's **SB 53** (since 1 Jan 2026) binds *frontier developers* (transparency reports, critical incidents within 15 days), not app builders; Colorado's SB 26-189 (from 1 Jan 2027) requires notice, an explanation and human review for automated consequential decisions; the UK AI Security Institute tests frontier models pre-release; China requires CAC filing and AI-content labels.
 
-**Google's AI Principles**: the 2018 seven-point list (socially beneficial, avoid unfair bias, safety, accountable, privacy by design, scientific excellence, aligned uses) is historical; the **Feb 2025 revision** removed the explicit weapons and surveillance pledges and pursues AI where likely benefits substantially exceed foreseeable risks — cite that as current.
+**Alignment comes first** — RLHF, Constitutional AI, DPO, RLAIF, RLVR/GRPO and red-teaming ([Ch 17 §5.5–5.6, §9](#content/17_llm)) — but the vendor's alignment is not your guardrail. **Google's AI Principles**: the 2018 seven-point list is historical; the **Feb 2025 revision** removed the weapons and surveillance pledges and pursues AI where likely benefits substantially exceed foreseeable risks. Design to the strictest market you sell into and keep the paper trail.
 
 ---
 
 ### Google's 2026 AI Stack
 
-*Home: [Ch 20 §20.12](#content/20_2026_landscape)* — Google owns all three layers: models, platform, chips.
+*Home: [Ch 20 §8.1](#content/20_2026_landscape); ADK in [Ch 19 §4.3](#content/19_ai_frameworks); deep dive in [Ch 30](#content/30_google_ml_ecosystem)* — Google owns all three layers; name the layer first.
 
-| Tier | Model | Use case |
-|------|-------|---------|
-| Top | Gemini 4 Argon — sparse MoE; text, image, audio, video in; up to 1M tokens | Hardest reasoning, coding, agents |
-| Top, limited | Gemini 4 Carbon | Strongest; staged rollout to vetted cyber defenders |
-| Workhorse | Gemini 3.8 Flash | High-throughput production default |
-| Cheapest | Gemini 3.5 Flash-Lite | Bulk classification and extraction |
-| On-device | Gemini Nano (Nano 4 in preview) | Android, through AICore |
-| Real-time | Gemini 3.8 Live | Low-latency voice and video agents |
-| Generation | Gemini Omni Flash and Veo 3.1 (video), Nano Banana (images), Lyria (music) | Media generation |
-| Open weights | Gemma 4 | Self-hosting, on-device, fine-tuning |
+| Layer | What's in it (Dec 2026) |
+|------|-------|
+| **Models** | Gemini 4 **Carbon** (deep work), **Neon** (interactive coding), **Hydrogen** (fast default) — one request format, window and tool set; Gemini 3.5 Flash-Lite (bulk); Gemini Nano (closed, on device); Gemma 4 (open, Apache 2.0); Nano Banana (images), Omni and Veo (video), Gemini 4 Live (voice), Lyria (music). Argon → Carbon from 15 Dec 2026 |
+| **Platform**: Gemini Enterprise Agent Platform, Vertex AI's successor since 22 Apr 2026 | **Build**: ADK (open source; Python, TypeScript, Go, Java, Kotlin; A2A and MCP built in), Agent Studio (low-code → ADK), Model Garden (200+ models, Claude included) · **Run**: Agent Runtime (formerly Agent Engine) with sessions, Memory Bank, Agent Sandbox · **Govern**: Agent Identity, Registry, Gateway with Model Armor · **Measure**: Evaluation, Simulation, Observability. Employees use agents in the Gemini Enterprise app; Genkit for AI features inside apps |
+| **Chips** | **TPU7x "Ironwood"**: 4,614 FP8 TFLOPS per chip (2,307 BF16), 192 GiB HBM at 7.38 TB/s; 9,216 chips a pod ≈ 42.5 exaFLOPS FP8; JAX and PyTorch, not TensorFlow. TPU 8t (training) and 8i (serving) announced Apr 2026 ([Ch 16 §7.4](#content/16_deep_learning)) |
 
-Platform: **Gemini Enterprise Agent Platform** (ADK, Agent Studio, Agent Runtime + Memory Bank — see the Ch 19 recap above).
-
-**TPU7x "Ironwood"** (GA): 4,614 FP8 TFLOPS per chip (~10× v5p); 192 GiB HBM (6× Trillium) at 7.38 TB/s; pods of 9,216 chips → 42.5 exaFLOPS FP8. TPU 8t (training) and 8i (serving) were announced in April 2026 ([Ch 16 §7.4](#content/16_deep_learning)). Anthropic announced (Oct 2025) access to up to one million TPUs and well over a gigawatt of capacity coming online in 2026.
+IT-help on Google: Hydrogen for most turns (USD 25.50 a day), Carbon for hard ones, an ADK agent on Agent Runtime, Agent Identity + Gateway so it resets only the caller's own password, Model Armor, Agent Evaluation on the golden set. "Vertex AI" alone is now out of date (the CLI target is still `agent_engine`). Google papers to know: Transformer, BERT, T5, Switch Transformer, Chain-of-Thought, Chinchilla, the Gemini reports.
 
 ---
 
 ### 2026 Benchmark Landscape
 
-*Home: [Ch 20 §20.13](#content/20_2026_landscape)* — saturated, contaminated or broken; status as of Nov 2026:
+*Home: [Ch 20 §6.3](#content/20_2026_landscape); how to read a score in [Ch 17c §6.4](#content/17c_llm_systems)* — status as of Dec 2026:
 
 | Benchmark | Status |
 |-----------|--------|
-| MMLU, HumanEval, GSM8K | **Saturated** (above 90% for years) — citing them is a yellow flag |
-| GPQA Diamond | **Saturated** — 96.4% (Gemini 4 Argon) |
-| FrontierMath T1–3 · ARC-AGI-2 | Nearly saturated — 95.1% (Claude Fable 5.2, Epoch AI, 9 Nov 2026) · 95.0% (GPT-6 Astra); FrontierMath Tier 4 is topped out too (100%) |
-| **SWE-bench Verified** | **Retired** by OpenAI (Feb 2026): flawed tests, contamination |
-| **SWE-bench Pro** | **Contested** — OpenAI found ~30% broken tasks and retracted its recommendation (8 Jul 2026); treat scores as rough |
-| OSWorld-Verified | Nearly saturated — 86.1%, above the ~72% human baseline (mostly self-reported) |
-| **Terminal-Bench 4.1** | Current since 9 Nov 2026 (4.0's 66 tasks, hardened verifiers) — 65.8% Claude Opus 5.5 + Claude Code (±11 points; 64.8% on 4.0, 28 Oct) |
-| **OSWorld 2.0** | Current — best agent completed 20.6% of long workflows |
-| **Humanity's Last Exam** | Current — 54.8% GPT-6 Astra on the Scale AI / CAIS leaderboard |
-| **ARC-AGI-3** | Current — the score depends on the harness |
-| **Arena (text)** | Current — measures preference, not correctness; Gemini 4 Carbon 1526, Gemini 4 Argon 1522 — a statistical tie (9 Nov 2026) |
+| MMLU, HumanEval, GSM8K | **Saturated** for years — citing them is a yellow flag |
+| GPQA Diamond · ARC-AGI-2 | **Saturated** — 96.8% shared by GPT-6.2 Astra and the fast Gemini 4 Hydrogen · 95.8% Astra |
+| FrontierMath T1–3 | Nearly saturated — 95% Claude Fable 5.2 (Epoch corrected 42% of problems in Jun 2026) |
+| **SWE-bench Verified** · **Pro** | **Retired** by OpenAI (Feb 2026) · **contested** (~30% broken; recommendation retracted 8 Jul 2026) |
+| OSWorld-Verified | Saturated — 90.2% top verified vs ~72% for humans |
+| **Terminal-Bench 4.1** | Current — 71.2% Copilot Fusion (a router); best single models 65.8%; ±3-point intervals |
+| **OSWorld 2.0** | Current — best official run completes 44.3%; vendors quote partial credit |
+| **Humanity's Last Exam** | Current, nearing its noise ceiling — successor HLE-Diamond (22 Sep 2026) |
+| **ARC-AGI-3** | Current — 81.2% Fable 5.2 (Standard harness); the harness alone moves GPT-6.2 Astra from 70.3% to 100% |
+| **Arena (text)** | Current — preference, not correctness; Gemini 4 Carbon 1527, 7 points ahead of Argon (22 Nov 2026) |
+| **Artificial Analysis Index v5.0.2** | Current composite of nine evals — 65 Fable 5.2, 62 GPT-6.2 Astra |
 
-**How to read any score**: which version and split · which harness and effort · who ran it · how many tasks (95% interval ≈ ±1.96·√(p(1−p)/n)) · is it still clean · when.
+**How to read any score**: version and split · harness and effort · who ran it · how many tasks (95% interval ≈ ±1.96·√(p(1−p)/n)) · still clean? · when. When a fast mid tier ties the flagship, the test has stopped separating models.
 
 ---
 
 ### Common Interview Pitfalls
 
-*Home: [Ch 20 §20.16](#content/20_2026_landscape)*
+*Home: [Ch 20 §9.2](#content/20_2026_landscape)*
 
-1. Defaulting to high reasoning effort for everything — 10–50× the cost on simple tasks, with no quality gain.
-2. Citing saturated or retired benchmarks (MMLU, HumanEval, GPQA Diamond, SWE-bench Verified) — cite a current one with version, harness, source and date.
-3. Memorising exact leaderboard numbers (they drift monthly) — memorise the shape instead.
-4. Treating long context as a substitute for retrieval — lost-in-the-middle is real.
-5. Quoting the old EU AI Act dates — "high-risk from August 2026" is now wrong (Dec 2027 / Aug 2028).
-6. Computer-use for high-QPS production — slow and fragile; APIs always win where they exist.
-7. Skipping classical ML — boosted trees on tabular data at a tiny fraction of the cost.
-8. Ignoring open weights at scale — DeepSeek, Qwen, gpt-oss or Mistral are only months behind.
-9. Confusing video generation (Veo, Gemini Omni Flash) with video understanding (Gemini 4 Argon).
-10. Building on one product with no fallback — Sora, Project Mariner and Veo's Gemini API preview were all shut down.
+1. High reasoning effort for everything — thinking bills as output, no gain on easy tasks.
+2. Citing MMLU, HumanEval, GPQA or SWE-bench Verified as quality signals.
+3. Memorising leaderboard digits — gaps at the top sit inside the error bars.
+4. Comparing scores across harnesses or versions (ARC-AGI-3: 70.3% vs 100% on the harness alone).
+5. "Prices fall 13× a year, so our bill will shrink" — tokens per task grow faster.
+6. Long context instead of retrieval — costly per question, stale, no citations.
+7. Pre-Omnibus EU dates — high-risk is Dec 2027 / Aug 2028, not Aug 2026.
+8. Google's 2018 AI Principles as current — revised Feb 2025.
+9. Computer use where an API exists.
+10. Skipping classical ML on tabular data and ranking.
+11. Ignoring open weights at scale — price both, check the licence.
+12. Confusing video generation (Veo, Omni) with video understanding (Gemini 4).
+13. One vendor, no fallback — Sora's API, Project Mariner and Veo 3.1's API preview all shut in 2026.
+14. Saying only "Vertex AI" — it ships as Gemini Enterprise Agent Platform.
 
 > ✅ **Must-remember**
 >
-> - No single model wins everything — three tiers per lab, ~1M context, an effort dial everywhere; pick by task fit, price and your own eval.
-> - **Test-time compute** is a dial: thinking tokens bill as output, so turn it up only where a wrong answer is expensive.
-> - **Coding agents = model × harness × effort.** SWE-bench Verified was retired (Feb 2026) and SWE-bench Pro is contested — quote any score with version, harness and date.
-> - **EU AI Act**: GPAI duties since 2 Aug 2025, general application 2 Aug 2026, high-risk moved to 2 Dec 2027 / 2 Aug 2028; fines up to €35M or 7% of turnover.
-> - **Google's stack**: Gemini 4 + Gemini Enterprise Agent Platform + TPU7x Ironwood (42.5 exaFLOPS pod).
+> - **The frontier is plural and tiered**: three labs × top / mid / small at near-identical prices per tier, ~1M context, an effort dial everywhere; GPT-6.2 Astra, Claude Fable 5.2 and Gemini 4 Carbon lead different tests — pick the tier, then the model on your own eval.
+> - **Reasoning is a dial, not a product**: thinking tokens bill as output; levels differ by vendor; a cheaper model at higher effort often wins on cost per solved task.
+> - **Open weights trail by ~4 months**: memory follows total parameters, compute follows active ones; check the licence per model.
+> - **Agents = model × harness × effort**: SWE-bench Verified retired, Pro contested, Terminal-Bench 4.1 current (a router on top); computer use beats people on short tasks (90.2%) and completes 44% of long workflows.
+> - **Generation products churn** (Sora's API shut in 2026); on-device runs 2–4B-class models on the NPU, local-first with a cloud tail.
+> - **Capability gets ~13× cheaper a year, but bills still rise** — one agent redesign can spend a year of decline; ~1M windows don't replace retrieval, and thresholds (272K) reprice requests.
+> - **EU AI Act**: bans since Feb 2025 (more since 2 Dec 2026), GPAI duties since 2 Aug 2025, transparency since 2 Aug 2026, high-risk moved to 2 Dec 2027 / 2 Aug 2028; fines up to EUR 35M or 7% of worldwide turnover.
+> - **Google's stack**: Gemini 4 (Carbon / Neon / Hydrogen) + Gemini Enterprise Agent Platform (ADK, Agent Runtime, Agent Identity and Gateway) + TPU7x Ironwood (42.5 exaFLOPS pod).
 
 ---
 
@@ -1699,12 +1602,12 @@ Platform: **Gemini Enterprise Agent Platform** (ADK, Agent Studio, Agent Runtime
 | Chapter | Single most important fact/formula |
 |---------|-----------------------------------|
 | **Ch 16 — Deep Learning** | $\text{Attention}(Q,K,V) = \text{softmax}(QK^T/\sqrt{d_k})V$; **AdamW** = correct optimizer for Transformers (uncorrected early Adam steps are too large); **ResNet skip** solved deep training; init keeps variance constant (He $2/\text{fan}_{in}$, Xavier $2/(\text{fan}_{in}+\text{fan}_{out})$); **RMSNorm + RoPE + SwiGLU** in modern LLMs; mixed-precision AdamW = 16 B/param, accumulation / checkpointing (+33% compute) / EMA; depthwise-separable conv ≈ $1/C_\text{out}+1/K^2$; FGSM = $x+\varepsilon\,\text{sign}(\nabla_xL)$; **flow matching** (SD3, FLUX) = straighter paths; **MoE**: compute ≈ active params, memory = all params. |
-| **Ch 17 — LLMs** | **Chinchilla rule**: training tokens ≈ 20× params (but served-a-lot models over-train); **KV cache** grows *linearly* with context, **FlashAttention** is exact with $O(N)$ extra memory and unchanged FLOPs; data pipeline = filter → MinHash dedup → decontaminate → mix → anneal; DPO replaces 3-stage RLHF with one direct preference loss, GRPO/RLVR power reasoning models; ICL changes behaviour not weights, "emergence" is partly the $p^k$ metric; CoT is evidence, not proof (hint admitted ≈ 25–39%); INT4 shrinks 70B to ≈ 35 GB (one 48–80 GB GPU, not 24 GB) with ~1–3% quality loss. |
-| **Ch 17b — Using LLMs** | System prompts are guidance, **not a security boundary**; reasoning models need no "think step by step" — give goal, context and success criteria, then raise the effort setting. Prompt for behaviour you can describe, **RAG** for knowledge that changes, **fine-tune** for behaviour you can only demonstrate. LoRA trains r·(d + k) numbers per matrix (0.78% at d = k = 4,096, r = 16) and merges back with no extra latency; QLoRA = 4-bit NF4 base. Chunk 256–512 tokens with 50–100 overlap; structured output beats "please reply in JSON". |
-| **Ch 17c — LLM Systems** | **Prefill** is compute-bound (sets TTFT), **decode** is bandwidth-bound (sets TPOT): one stream ≈ per-GPU bandwidth ÷ weight bytes per GPU (70B FP16 on 2×H100 ≈ 48 tok/s). KV bytes = 2 × layers × KV-heads × head-dim × tokens × bytes (320 KiB/token → 40 GiB at 128K for Llama-3-70B). Continuous batching + PagedAttention are the big throughput wins; weight-only quantization helps decode, FP8 helps both; speculative decoding is lossless (α = 0.8, k = 4 → 3.36 tokens per pass). Sell **goodput**, not throughput; judge both orders; self-hosting beats frontier API prices only above ~2B tokens/month. |
+| **Ch 17 — How LLMs Work** | **Chinchilla rule**: training tokens ≈ 20× params (but served-a-lot models over-train); **KV cache** grows *linearly* with context, **FlashAttention** is exact with $O(N)$ extra memory and unchanged FLOPs; data pipeline = filter → MinHash dedup → decontaminate → mix → anneal; DPO replaces 3-stage RLHF with one direct preference loss, GRPO/RLVR power reasoning models; ICL changes behaviour not weights, "emergence" is partly the $p^k$ metric; CoT is evidence, not proof (hint admitted ≈ 25–39%); MoE: compute follows active parameters, memory follows the total. |
+| **Ch 17b — Building with LLMs** | Cost = in × p_in + out × p_out, output ≈ 5× input, thinking bills as output: IT-help is USD 34 a day on a mid tier, 20.50 with caching, 10.20 with a cascade. System prompts are guidance, **not a security boundary**; reasoning models get an effort setting, not "think step by step"; the output cap covers thinking + answer; schemas guarantee shape, not truth. **RAG** for knowledge (300–500-token chunks, 10–20% overlap, hybrid + rerank, permissions inside the search), **fine-tune** for behaviour (LoRA r·(d + k), 0.78% at r = 16). Evals are a stack (assertions → golden set → judge → A/B); injection is contained, not filtered (OWASP 2026 LLM01). |
+| **Ch 17c — LLM Systems** | **Prefill** is compute-bound (sets TTFT), **decode** is bandwidth-bound (sets TPOT): one stream ≈ per-GPU bandwidth ÷ weight bytes per GPU (70B FP16 on 2×H100 ≈ 48 tok/s). KV bytes = 2 × layers × KV-heads × head-dim × tokens × bytes (320 KiB/token → 40 GiB at 128K for Llama-3-70B). Continuous batching + PagedAttention are the big throughput wins; weight-only quantization helps decode, FP8 helps both; speculative decoding is lossless (α = 0.8, k = 4 → 3.36 tokens per pass). Sell **goodput**, not throughput; vLLM by default (TGI archived); budget reasoning models' thinking; self-hosting beats frontier API prices only above ~2B tokens/month. |
 | **Ch 18 / 18b — AI Agents** | An agent = LLM + tools + loop + state; reliability compounds (0.95¹⁰ ≈ 60%). **MCP** = N+M (not N×M) integrations via Tools/Resources/Prompts, stateless since spec 2026-07-28. **A2A** = agent-to-agent delegation. Critical security rule: the LLM never executes tools directly — your code does. In production, injection is contained, not filtered (least privilege, approval gates, egress allowlist), and you report **pass^k** (0.9⁸ ≈ 43%), not just pass@1. |
-| **Ch 19 — Frameworks** | **vLLM** (PagedAttention + continuous batching; ~2–4× throughput in the vLLM paper) is the default inference server; **TGI** is archived (Mar 2026). Hybrid search (fused with RRF) beats pure vector; reranking is often the #1 RAG quality lever; prompt caching and routing are the top cost levers (caching pays above a ~22% hit rate). LangGraph for production agents; LlamaIndex for data-heavy RAG; AutoGen → Microsoft Agent Framework; Vertex AI → Gemini Enterprise Agent Platform. |
-| **Ch 20 — 2026 Landscape** | No single model wins everything: three tiers per lab, ~1M context, open weights ~4 months behind → model choice is price/latency/ecosystem and your own eval. **Test-time compute** is a dial billed as output tokens — turn it up for hard tasks only. **EU AI Act**: GPAI duties since 2 Aug 2025, general application 2 Aug 2026, high-risk moved to Dec 2027 / Aug 2028. **SWE-bench Verified** retired (Feb 2026), **Pro** contested (Jul 2026) — quote any score with version, harness and date. |
+| **Ch 19 / 19b — Frameworks, SDKs & Lab** | Five kinds — SDK, framework, runtime, harness, managed platform — add one only when evals demand it. LangChain `create_agent` + middleware, LangGraph for durable graphs and `interrupt()`, Deep Agents for open-ended work; vendor SDKs follow your cloud (OpenAI Agents SDK, Claude Agent SDK = a harness, ADK, Microsoft Agent Framework). OpenAI's Agent Builder and hosted Evals shut 30 Nov 2026; AutoGen archived 20 Nov 2026. One CI eval tool + one tracing platform. The lab builds IT-help step by step — wrapper → RAG → loop → MCP → LangGraph → evals → guards — and a PR-review agent where code decides. |
+| **Ch 20 — 2026 Landscape** | No single model wins everything (3 Dec 2026: GPT-6.2 Astra, Claude Fable 5.2, Gemini 4 Carbon): three tiers per lab at near-identical prices, top = 80× small, ~1M context, open weights ~4 months behind → pick the tier, then the model on your own eval. **Test-time compute** is a dial billed as output tokens — turn it up for hard tasks only. **EU AI Act**: GPAI duties since 2 Aug 2025, general application 2 Aug 2026, high-risk moved to Dec 2027 / Aug 2028. **SWE-bench Verified** retired (Feb 2026), **Pro** contested (Jul 2026), Terminal-Bench 4.1 current — quote any score with version, harness and date. |
 
 ---
 
@@ -1714,23 +1617,23 @@ The problems candidates report implementing from scratch (20–40 min, NumPy or 
 
 | # | Implement | Where it's explained | Difficulty |
 |---|---|---|---|
-| 1 | **Byte-Pair Encoding** — train merges, then encode | [Ch 17 §2.2](#content/17_llm) (BPE in code) | Easy |
+| 1 | **Byte-Pair Encoding** — train merges, then encode | [Ch 17 §2.2](#content/17_llm) (BPE) | Easy |
 | 2 | **Sinusoidal positional encoding** | [Ch 16 §3.4](#content/16_deep_learning) | Easy |
 | 3 | **RoPE** — rotate Q and K by position | [Ch 16 §3.4](#content/16_deep_learning) | Easy |
 | 4 | **RMSNorm** | [Ch 16 §1.5](#content/16_deep_learning) | Easy |
-| 5 | **Numerically stable softmax** — subtract the max | [Ch 17 §1.4](#content/17_llm) | Easy |
-| 6 | **Scaled dot-product attention** — the most-asked of all | [Ch 17 §2.4](#content/17_llm) (Query, Key, Value) | Medium |
-| 7 | **Multi-head attention** — split, attend, concat, project | [Ch 17 §2.4](#content/17_llm) | Medium |
-| 8 | **Grouped-query attention** — share K/V across groups | [Ch 17 §2.4](#content/17_llm) | Medium |
+| 5 | **Numerically stable softmax** — subtract the max | [Ch 17 §4.1](#content/17_llm) | Easy |
+| 6 | **Scaled dot-product attention** — the most-asked of all | [Ch 17 §3.2](#content/17_llm) (Query, Key, Value) | Medium |
+| 7 | **Multi-head attention** — split, attend, concat, project | [Ch 17 §3.3](#content/17_llm) | Medium |
+| 8 | **Grouped-query attention** — share K/V across groups | [Ch 17 §7.2](#content/17_llm) | Medium |
 | 9 | **KV cache** — append and reuse across decode steps | [Ch 17c §1.2](#content/17c_llm_systems) | Medium |
-| 10 | **Sampling** — temperature, top-k, top-p | [Ch 17 §2.6](#content/17_llm) (Sampling from Logits in NumPy) | Medium |
-| 11 | **Sliding-window attention** | [Ch 17 §2.4](#content/17_llm) | Medium |
-| 12 | **LoRA layer** — low-rank adapter on a frozen weight | [Ch 17b §9.4](#content/17b_llm_applications) | Medium |
-| 13 | **KL divergence loss** | [Ch 17 §1.4](#content/17_llm) | Easy |
-| 14 | **DPO loss** | [Ch 17 §3.5](#content/17_llm) (Runnable DPO loss) | Hard |
-| 15 | **Mixture-of-Experts layer** — routing + top-k gating | [Ch 17 §4.8](#content/17_llm) (a MoE layer in NumPy) | Hard |
+| 10 | **Sampling** — temperature, top-k, top-p | [Ch 17 §4.4](#content/17_llm) (Choosing the next token) | Medium |
+| 11 | **Sliding-window attention** | [Ch 17 §7.3](#content/17_llm) | Medium |
+| 12 | **LoRA layer** — low-rank adapter on a frozen weight | [Ch 17b §9.2](#content/17b_llm_applications) | Medium |
+| 13 | **KL divergence loss** | [Ch 17 §9.1](#content/17_llm) | Easy |
+| 14 | **DPO loss** | [Ch 17 §9.3](#content/17_llm) (DPO loss) | Hard |
+| 15 | **Mixture-of-Experts layer** — routing + top-k gating | [Ch 17 §7.6](#content/17_llm) (Mixture of Experts) | Hard |
 | 16 | **Speculative decoding** — draft, verify, accept prefix | [Ch 17c §2.5](#content/17c_llm_systems) | Hard |
 | 17 | **Continuous batching** — the scheduler loop | [Ch 17c §2.1](#content/17c_llm_systems) | Hard |
-| 18 | **GRPO** — group-relative advantage, no critic | [Ch 17 §3.5b](#content/17_llm) (Runnable GRPO) | Expert |
+| 18 | **GRPO** — group-relative advantage, no critic | [Ch 17 §9.4](#content/17_llm) (GRPO) | Expert |
 
 **Rungs 1–10 are the realistic bar** for product and applied roles; **14–18 are research/infra-lab territory**. Weekend plan: rungs **6, 7, 9, 10** (attention, multi-head, KV cache, sampling) cover most reported LLM coding rounds. Write each once from scratch, then once from memory a week later, and say your tensor shapes out loud. Also L3 in Ch 16: backprop by hand ([§1.1](#content/16_deep_learning)), the Adam update in six lines ([§1.2](#content/16_deep_learning)), IoU + NMS ([§2.2](#content/16_deep_learning)).
