@@ -902,6 +902,37 @@ function dsaSyncLineScroll() {
   if (editor && gutter) gutter.scrollTop = editor.scrollTop;
 }
 
+function dsaRevealCaret(editor) {
+  if (document.activeElement !== editor || !editor.clientHeight) return;
+
+  const caret = editor.selectionDirection === 'backward' ? editor.selectionStart : editor.selectionEnd;
+  const line = editor.value.slice(0, caret).split('\n').length - 1;
+  const gutter = document.getElementById('dsaLineNums');
+  const row = gutter.children[line]?.getBoundingClientRect();
+  if (!row) return;
+  const top = row.top - gutter.getBoundingClientRect().top + gutter.scrollTop;
+  const height = row.height;
+  const margin = 4;
+  const scrollDelta = (row, start, end) => {
+    if (row < start + margin) return row - start - margin;
+    if (row + height > end - margin) return row + height - end + margin;
+    return 0;
+  };
+
+  const delta = scrollDelta(top, editor.scrollTop, editor.scrollTop + editor.clientHeight);
+  if (delta) editor.scrollTop += delta;
+  dsaSyncLineScroll();
+
+  // The textarea itself can also be partly outside the viewport in a stacked layout.
+  const frame = editor.closest('.dsa-fullscreen')
+    ? editor.closest('.dsa-split')
+    : document.getElementById('contentWrapper');
+  const frameTop = frame.getBoundingClientRect().top + frame.clientTop;
+  const rowTop = editor.getBoundingClientRect().top + top - editor.scrollTop;
+  const frameDelta = scrollDelta(rowTop, frameTop, frameTop + frame.clientHeight);
+  if (frameDelta) frame.scrollTo({ top: frame.scrollTop + frameDelta, behavior: 'instant' });
+}
+
 async function showDSAProblem(id) {
   // Custom (user-authored) problems carry their own starterCode so we only need
   // the shared lookup for built-in problems. The metadata index must load before
@@ -1089,6 +1120,17 @@ async function showDSAProblem(id) {
   // ── Set up editor behaviors ──
   const editor = document.getElementById('dsaCodeEditor');
   editor.addEventListener('scroll', dsaSyncLineScroll);
+  let pendingCaretReveal = false;
+  function scheduleCaretReveal() {
+    if (pendingCaretReveal) return;
+    pendingCaretReveal = true;
+    requestAnimationFrame(() => {
+      pendingCaretReveal = false;
+      dsaRevealCaret(editor);
+    });
+  }
+  editor.addEventListener('focus', scheduleCaretReveal);
+  editor.addEventListener('selectionchange', scheduleCaretReveal);
   // Insert text into the editor in a way that preserves native Undo/Redo.
   // document.execCommand('insertText', ...) is the only reliable way to add
   // a script-driven edit to the browser's undo stack. Deprecated but still
@@ -1112,6 +1154,7 @@ async function showDSAProblem(id) {
   const CLOSERS = new Set([')', ']', '}']);
 
   editor.addEventListener('keydown', function(e) {
+    scheduleCaretReveal();
     if (e.key === 'Tab') {
       e.preventDefault();
       insertWithUndo('    ');
@@ -1309,12 +1352,12 @@ async function showDSAProblem(id) {
       }
       dsaAutoSave(id);
       dsaUpdateLineNumbers();
-      dsaSyncLineScroll();
     }
   });
   editor.addEventListener('input', function() {
     dsaAutoSave(id);
     dsaUpdateLineNumbers();
+    scheduleCaretReveal();
   });
 
   // ── Scratch-pad auto-save (replaces the older Notes field) ──
