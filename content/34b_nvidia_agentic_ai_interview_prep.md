@@ -9464,7 +9464,7 @@ Expect one or two design rounds in the onsite: one in depth and one in breadth (
 | Agents are input-heavy | ~40 input tokens per output token; most of it is a repeated prefix |
 | Little's law | Runs in flight = arrival rate × run duration |
 | Usable GPU compute | Plan on 40% of peak (MFU): H100 FP8 1,979 TFLOP/s → ~792 usable |
-| GPU price | ~USD 4 per H100-hour on demand in late Nov 2026 ([Ch 17c §7.2](#content/17c_llm_systems)) |
+| GPU price | ~USD 4 per H100-hour on demand in late Nov 2026 ([Ch 17c §5.3](#content/17c_llm_systems)) |
 
 **Worked example: an agent platform for 10,000 engineers.** Assumptions first:
 
@@ -10610,7 +10610,7 @@ Usage  { ts, team, agent, run_id, session_id, alias, pool, uncached_in, cached_i
 - **Continuous batching:** new requests join the running batch at every decode step instead of waiting for the batch to finish → much higher throughput at the same latency ([Ch 17c §2.1](#content/17c_llm_systems)).
 - **Prefix caching:** agent prompts share long prefixes (system prompt, tool schemas, repo summary, earlier turns). Keep them byte-identical and append-only so the cache hits.
 - **KV-aware routing (Dynamo):** the router scores each eligible worker by prefill work still to do after subtracting its cached-prefix overlap, plus the decode load already on it, and picks the lowest cost. Pure session stickiness overloads hot workers; pure load balancing throws the cache away.
-- **Disaggregation:** separate prefill and decode pools so long prompts don't stall token streaming; scale each pool on its own metric ([Ch 17c §2.6](#content/17c_llm_systems)).
+- **Disaggregation:** separate prefill and decode pools so long prompts don't stall token streaming; scale each pool on its own metric ([Ch 17c §6.3](#content/17c_llm_systems)).
 
 **Deep dive 3: routing, fallbacks and streaming**
 
@@ -10895,7 +10895,7 @@ Sources: [Mission Control 3.0 blog](https://developer.nvidia.com/blog/accelerate
 
 *Follow one token left to right: the router scores every expert, only the top 2 run, and their outputs are mixed by the router's weights (the picture uses 2 of 8; Nemotron 3 Nano uses 6 of 128).*
 
-Deep dive: [Ch 17 §7.6](#content/17_llm) · [Ch 29 §24.6 expert parallelism](#content/29_gpus_tpus_infrastructure) · [Ch 17c §3.1](#content/17c_llm_systems).
+Deep dive: [Ch 17 §6.5](#content/17_llm) · [Ch 29 §24.6 expert parallelism](#content/29_gpus_tpus_infrastructure) · [Ch 17c §6.1](#content/17c_llm_systems).
 
 </details>
 
@@ -10907,7 +10907,7 @@ Deep dive: [Ch 17 §7.6](#content/17_llm) · [Ch 29 §24.6 expert parallelism](#
 - **Sampling:** temperature divides the logits (below 1 sharper, above 1 flatter); top-k keeps the k best; **top-p** keeps the smallest set whose probability sums to p.
 - **For agents:** tool calls and JSON → temperature 0 or low plus constrained decoding; brainstorming and plans → ~0.7; evals → k trials, because outputs vary.
 
-Deep dive: [C7 beam search](#coding-a) · [Ch 17 §4.4](#content/17_llm).
+Deep dive: [C7 beam search](#coding-a) · [Ch 17 §4.2](#content/17_llm).
 
 </details>
 
@@ -10924,7 +10924,7 @@ Deep dive: [C7 beam search](#coding-a) · [Ch 17 §4.4](#content/17_llm).
 
 *Left: each row is a query that may look only at itself and earlier tokens (grey cells are masked); right: each decode step appends one K and one V to the cache and attends the new query over everything cached.*
 
-Deep dive: [Ch 17c §1.1–1.2](#content/17c_llm_systems) · [Ch 17 §4.3](#content/17_llm) · [C8 causal mask and KV-cache decode](#coding-a).
+Deep dive: [Ch 17c §1.1–1.2](#content/17c_llm_systems) · [Ch 17 §4.4](#content/17_llm) · [C8 causal mask and KV-cache decode](#coding-a).
 
 </details>
 
@@ -10937,7 +10937,7 @@ Deep dive: [Ch 17c §1.1–1.2](#content/17c_llm_systems) · [Ch 17 §4.3](#cont
 - **Serving:** merge ΔW into W (zero extra latency) or keep adapters separate and serve many per base model with multi-LoRA batching; NIM can load LoRA adapters.
 - **When:** a behaviour, format or tool-use pattern on a narrow task, or a small model replacing a big one (the flywheel, N6). Not for teaching facts: that's RAG.
 
-Deep dive: [Ch 17b §9.2](#content/17b_llm_applications) · [Ch 17c §4.3 multi-LoRA serving](#content/17c_llm_systems) · [Ch 34 · A18](#content/34_mongodb_ea_interview_prep) · [F8](#factory-dw).
+Deep dive: [Ch 17b §10.2](#content/17b_llm_applications) · [Ch 17c §7.2 multi-LoRA serving](#content/17c_llm_systems) · [Ch 34 · A18](#content/34_mongodb_ea_interview_prep) · [F8](#factory-dw).
 
 </details>
 
@@ -10951,7 +10951,7 @@ Deep dive: [Ch 17b §9.2](#content/17b_llm_applications) · [Ch 17c §4.3 multi-
 - **Ring all-reduce:** reduce-scatter, then all-gather. Each GPU sends 2(N − 1)/N × the data, almost independent of N, so it is bandwidth-optimal. NCCL picks rings or trees by topology.
 - **Typical 3D layout:** TP = 8 inside a node, PP across nodes, DP over the rest.
 
-Deep dive: [Ch 29 §24.6 and §24.6a](#content/29_gpus_tpus_infrastructure) · [Ch 17c §3.1](#content/17c_llm_systems) · [Ch 17 §8.3](#content/17_llm).
+Deep dive: [Ch 29 §24.6 and §24.6a](#content/29_gpus_tpus_infrastructure) · [Ch 17c §6.1](#content/17c_llm_systems) · [Ch 17 §7.2](#content/17_llm).
 
 </details>
 
@@ -10981,7 +10981,7 @@ Deep dive: [Ch 17c §4.1–4.2](#content/17c_llm_systems) · [Ch 29 §24.9](#con
 
 *Read top to bottom: the small draft proposes 4 tokens, the big model checks all 4 in one pass, keeps the agreed prefix and adds its own token where the draft went wrong, so one big pass yields 4 tokens here.*
 
-Deep dive: [Ch 17c §2.5](#content/17c_llm_systems) · [Ch 29 speculative decoding](#content/29_gpus_tpus_infrastructure).
+Deep dive: [Ch 17c §3.3](#content/17c_llm_systems) · [Ch 29 speculative decoding](#content/29_gpus_tpus_infrastructure).
 
 </details>
 
@@ -10994,7 +10994,7 @@ Deep dive: [Ch 17c §2.5](#content/17c_llm_systems) · [Ch 29 speculative decodi
 - **Context engineering:** compact old turns at a threshold (keep decisions, open to-dos, file paths); trim tool results to what matters (the error window, not the log); give sub-agents fresh contexts and take back summaries; keep notes in files (AI-Q's deep agent uses a to-do list and a file system).
 - **Trade-off:** compaction rewrites the prefix and breaks the cache, so compact rarely and at clear boundaries.
 
-Deep dive: [Ch 17c §2.4](#content/17c_llm_systems) · [Ch 34 · A12](#content/34_mongodb_ea_interview_prep) · [AP2](#factory-aa) · [L6 multi-agent hand-off](#lld).
+Deep dive: [Ch 17c §3.1](#content/17c_llm_systems) · [Ch 34 · A12](#content/34_mongodb_ea_interview_prep) · [AP2](#factory-aa) · [L6 multi-agent hand-off](#lld).
 
 </details>
 
@@ -11007,7 +11007,7 @@ Deep dive: [Ch 17c §2.4](#content/17c_llm_systems) · [Ch 34 · A12](#content/3
 - **Controls:** a thinking-token budget, routing by difficulty, and other forms of test-time compute: best-of-n with a verifier. For code, the verifier is the test suite.
 - **Serving:** long outputs grow the KV cache during decode, so inter-token latency and memory matter more than time to first token.
 
-Deep dive: [Ch 17 §5.6 and §10.1](#content/17_llm) · [Ch 17c §5.2](#content/17c_llm_systems).
+Deep dive: [Ch 17 §5.6](#content/17_llm) · [Ch 17c §7.1](#content/17c_llm_systems).
 
 </details>
 

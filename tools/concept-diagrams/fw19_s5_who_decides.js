@@ -5,7 +5,7 @@
 module.exports = {
   name: 'fw19_s5_who_decides',
   title: 'Who decides the next step? Four kinds of multi-agent framework',
-  desc: 'Four cards on a spectrum, left to right. 1. Your code decides: a graph you draw, shown as step 1, step 2 and a check that loops back to step 2; examples LangGraph, CrewAI Flows, and Microsoft Agent Framework and Google ADK 2 workflows. 2. A fixed role pipeline: Researcher, then Writer, then Reviewer, in an order you set; example a CrewAI sequential crew. 3. A manager model decides: a manager LLM delegates to VPN, Laptop and Access agents; examples a CrewAI hierarchical crew, a supervisor agent and SDK handoffs. 4. The agents decide: four agents in a group chat, each one able to talk to every other; examples AG2, the community fork of AutoGen, and the AutoGen GroupChat, now archived. An arrow underneath runs from predictable, testable and cheaper on the left to more autonomy, more LLM calls and harder debugging on the right. Note: start with one agent; move right only when evals show the simpler design fails.',
+  desc: "Four cards on a spectrum of who decides the next step: your code, as a graph you draw (LangGraph, CrewAI Flows); a fixed pipeline of roles (a CrewAI sequential crew); a manager model that delegates (a hierarchical crew, a supervisor, SDK handoffs); or the agents in a group chat (AG2; AutoGen, archived). An arrow runs from predictable and cheap to autonomous and hard to debug. Note: start with one agent.",
   width: 840,
   height: 580,
   draw(k) {

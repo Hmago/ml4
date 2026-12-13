@@ -10,7 +10,7 @@ const day = v => (v * N).toFixed(2);              // 34.00, 10.20
 module.exports = {
   name: 'llm17b_s1_cascade',
   title: 'A cheap-first cascade: try the small tier, escalate what fails the check',
-  desc: 'Flow for the IT-help assistant: 2,000 questions a day all go first to a small-tier model at one tenth of the mid-tier price, USD 0.0017 a call. A check asks whether the answer cites a retrieved help article and whether the model is confident. Yes for 80%: 1,600 answers a day go straight to the user. No for 20%: 400 questions a day are escalated to the mid-tier model at USD 0.017 a call, which answers them. Escalated questions pay for both tiers and wait for both. Cost per day: always using the mid tier costs USD 34.00 (USD 1,020 a month); the cascade costs USD 10.20 (USD 306 a month), 70% less. Blended cost per question = 0.0017 + 0.20 × 0.017 = USD 0.0051. The cascade only costs more than always using the mid tier if over 90% of questions escalate.',
+  desc: "A cheap-first cascade for IT-help's 2,000 questions a day. Every question goes first to a small-tier model at a tenth of the mid-tier price. A check asks: does the answer cite an article, and is the model confident? 80% pass and go to the user; 20% go on to the mid tier, paying for and waiting for both models. The cost per day falls from USD 34 to USD 10.20, 70% less.",
   width: 840,
   height: 616,
   draw(k) {

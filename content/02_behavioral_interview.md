@@ -1521,7 +1521,7 @@ Every answer below has the same six parts, so you can compare them and copy the 
 
 - "What would you have done if the pilot had failed?"
 - "Who was hardest to convince, and why?"
-- "How did you build and maintain the golden set?" — see [Ch 17b §10.2](#content/17b_llm_applications).
+- "How did you build and maintain the golden set?" — see [Ch 17b §8.2](#content/17b_llm_applications).
 - "Did you ever need to escalate?"
 
 **Trap:** an "influence" story in which you were actually the decision-maker ("I was the lead, so I decided"). That shows authority, not influence.
@@ -1556,7 +1556,7 @@ Every answer below has the same six parts, so you can compare them and copy the 
 - "Why those three options — what did you rule out?"
 - "How did you make sure the agents' ratings were consistent?"
 - "What would you have done if none of the three had worked?"
-- "How did you check the summaries for hallucinations?" — see [Ch 17b §5.2](#content/17b_llm_applications) and [Ch 17b §10](#content/17b_llm_applications).
+- "How did you check the summaries for hallucinations?" — see [Ch 17b §4.4](#content/17b_llm_applications) and [Ch 17b §8](#content/17b_llm_applications).
 
 **Trap:** ambiguity that someone else resolved for you ("my manager told us what to build"). Show *your* method for turning something fuzzy into something testable.
 
@@ -1658,7 +1658,7 @@ Every answer below has the same six parts, so you can compare them and copy the 
 - "What if the launch owner had said no?" (escalate through the proper review channel and document the risk)
 - "How did you decide which groups to check?"
 - "How did you make sure the extra speech data was collected responsibly?"
-- "Where is the line between a quality issue and an ethical one?" — see [Ch 17b §11](#content/17b_llm_applications).
+- "Where is the line between a quality issue and an ethical one?" — see [Ch 17b §9](#content/17b_llm_applications).
 
 **Trap:** an "ethics" story with no cost and no disagreement, or one where you are the hero and everyone else is a villain. Real ethics stories involve a trade-off and a respectful disagreement.
 
@@ -1757,7 +1757,7 @@ Every answer below has the same six parts, so you can compare them and copy the 
 
 **Follow-ups to expect:**
 
-- "Explain that paper's idea in two minutes." — see Matryoshka embeddings in [Ch 17b §6.1](#content/17b_llm_applications).
+- "Explain that paper's idea in two minutes." — see Matryoshka embeddings in [Ch 17b §5.1](#content/17b_llm_applications).
 - "Which recent paper or model do you think is overhyped, and why?"
 - "What changed in the last six months that matters to this team?"
 - "How would you bring a new idea to a team that is busy shipping?"
@@ -1818,7 +1818,7 @@ The first five are classics. The last three are AI-era practice scenarios writte
 | 7 | A teammate pastes confidential code or user data into a public AI chatbot to debug faster. | Integrity, privacy, kindness | Act now: stop further sharing and follow the company's reporting policy → talk privately, without shaming → fix the cause: point to approved internal tools, propose a short team guideline. |
 | 8 | After you announce a big model win, you discover that test examples leaked into the training data. | Honesty, intellectual humility | Correct the record quickly, before anyone builds on the number → re-measure on a clean held-out set → add a de-duplication / contamination check to the pipeline so it can't recur. |
 
-For the ML depth behind 6 and 8, see guardrails in [Ch 17b §11.3](#content/17b_llm_applications) and contamination in [Ch 17c §6.1](#content/17c_llm_systems).
+For the ML depth behind 6 and 8, see guardrails in [Ch 17b §9.3](#content/17b_llm_applications) and contamination in [Ch 17b §11.1](#content/17b_llm_applications).
 
 </details>
 

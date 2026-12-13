@@ -1,4 +1,4 @@
-// §7.3 — a production RAG pipeline for the IT-help assistant, with the six failure points marked.
+// Ch 17b §6.3 (was §7.3) — a production RAG pipeline for the IT-help assistant, with the six failure points marked.
 // Indexing: 1,200 articles (≈900 tokens each) → parse + chunk (≈2,400 chunks at 512/100) → embed + index.
 // Query: question → rewrite → hybrid retrieve (keywords + vectors, RRF, top 20) → rerank, keep 3
 //        → answer with citations → faithfulness check → reply (or "not in the articles" → human).
@@ -6,7 +6,7 @@
 module.exports = {
   name: 'llm17b_s7_rag_failures',
   title: 'A production RAG pipeline, and where it breaks',
-  desc: 'The IT-help assistant\'s RAG pipeline with six failure points marked in red. Indexing runs once and again on every article change: 1,200 help-desk articles of about 900 tokens each are parsed and chunked into about 2,400 chunks carrying title, date and access metadata, then embedded and indexed as vectors plus keywords. Every question then flows through query rewriting (for example adding the filter Windows), hybrid retrieval (keyword and vector search fused with reciprocal rank fusion, top 20, filtered by access), a reranker that keeps the best 3, an answer that cites sources 1 to 3, and a faithfulness check before the reply, which may instead say the articles do not cover it and hand off to a human. Failure 1, split fact, enters at chunking: fix with structure-aware chunks and overlap. Failure 2, stale index, enters at indexing: re-index on every change and date each chunk. Failure 3, retrieval miss, enters at retrieval: fix with hybrid search and query rewriting. Failure 4, permission leak, also at retrieval: filter by access inside the search. Failure 5, lost in the middle, at ranking: rerank and keep the best 3, best first. Failure 6, ignored context, at the answer: grounding rules and a faithfulness check.',
+  desc: "The IT-help RAG pipeline: index the articles; then, per question, rewrite the query, run hybrid retrieval for the top 20, rerank to the best 3, answer and cite, check faithfulness, and reply or hand off. Six failures and fixes: split fact, chunk on structure with overlap; stale index, re-index on change; retrieval miss, hybrid search; permission leak, filter inside the search; lost in the middle, rerank; ignored context, grounding rules and a faithfulness check.",
   width: 860,
   height: 736,
   draw(k) {
@@ -34,7 +34,7 @@ module.exports = {
     const an = b(3, R3, 'green', 'Answer + cite', 'only from\nsources [1]–[3]');
     const fc = b(2, R3, 'green', 'Faithfulness check', 'is every claim\nbacked by a source?');
     const rp = b(1, R3, 'green', 'Reply', 'or “not in the articles”\n→ hand off to a human');
-    k.note(X[0], R3, W, H, 'Log every step for\nevals and tracing\n(§10.4).', { tone: 'gray', size: 15 });
+    k.note(X[0], R3, W, H, 'Log every step for\nevals and tracing\n(§8.4).', { tone: 'gray', size: 15 });
 
     const AC = '#4b5563';
     k.arrow(art.right + 3, R1 + H / 2, chk.x - 3, R1 + H / 2, { color: AC });
@@ -63,7 +63,7 @@ module.exports = {
     const LY = R3 + H + 44;
     k.text(32, LY, 'Failure → fix', { size: 17, weight: 750 });
     const items = [
-      ['Split fact', 'chunk on structure; add overlap (§7.2)'],
+      ['Split fact', 'chunk on structure; add overlap (§6.2)'],
       ['Stale index', 're-index on every change; date each chunk'],
       ['Retrieval miss', 'hybrid search; rewrite the query'],
       ['Permission leak', 'filter by access inside the search'],

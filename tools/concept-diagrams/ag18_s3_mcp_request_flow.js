@@ -6,7 +6,7 @@
 module.exports = {
   name: 'ag18_s3_mcp_request_flow',
   title: 'One MCP tool call: function calling on the left, MCP on the right',
-  desc: 'A sequence diagram with three lifelines: the model, the IT-help app (the host, with an MCP client inside) and the ticket-system MCP server. Step 1, host to server over MCP: tools/list, carrying the protocol version and client capabilities. Step 2, server to host: the tool definitions, which the host may cache for 5 minutes. Step 3, host to model: the tools, converted to the model\'s function-calling format. Step 4, model to host: tool call c1, check_ticket_status with ticket INC-48213. Step 5, the host checks the call: does it match the schema, does this user own the ticket, does a write need approval. Step 6, host to server over MCP: tools/call with id 7, the same tool and arguments, plus the protocol version. Step 7, server to host: the result for id 7 with isError false and the text "In progress, Network team". Step 8, host to model: the result for call c1; the model answers "INC-48213 is in progress with the Network team." Legend: orange arrows are function calling between model and host; blue arrows are MCP JSON-RPC 2.0 messages between host and server. Note: the model never speaks MCP, the host translates; since 2026-07-28 MCP is stateless, so every request carries its own protocol version and any server replica can answer.',
+  desc: "A sequence diagram across the model, the IT-help host and the ticket-system MCP server. The host lists the server’s tools over MCP and gives them to the model as functions. The model calls check_ticket_status as c1. The host checks the schema, that the user owns the ticket, and whether a write needs approval. It sends tools/call with id 7; the server returns “In progress, Network team” with isError false. The host returns the result under c1, and the model answers. Note: the model never speaks MCP, and any server replica can answer.",
   width: 860,
   height: 860,
   draw(k) {
@@ -16,9 +16,9 @@ module.exports = {
     const M = 140, H = 430, S = 720;
     const FC = k.TONES.orange.stroke, MCP = k.TONES.blue.stroke;
 
-    k.box(M - 115, 92, 230, 58, { tone: 'orange', label: 'Model', sub: 'picks tools, writes the answer', size: 17, subSize: 14 });
-    k.box(H - 125, 92, 250, 58, { tone: 'gray', label: 'IT-help app (host)', sub: 'MCP client inside', size: 17, subSize: 14 });
-    k.box(S - 125, 92, 250, 58, { tone: 'blue', label: 'Ticket-system server', sub: 'MCP server', size: 17, subSize: 14 });
+    k.box(M - 115, 92, 230, 58, { tone: 'orange', label: 'Model', sub: 'picks tools, writes the answer', size: 17, subSize: 15 });
+    k.box(H - 125, 92, 250, 58, { tone: 'gray', label: 'IT-help app (host)', sub: 'MCP client inside', size: 17, subSize: 15 });
+    k.box(S - 125, 92, 250, 58, { tone: 'blue', label: 'Ticket-system server', sub: 'MCP server', size: 17, subSize: 15 });
 
     const LIFE_END = 712;
     [M, H, S].forEach(x => k.line(x, 152, x, LIFE_END, { color: '#d1d5db', width: 1.5, dashed: true }));
@@ -27,7 +27,7 @@ module.exports = {
     const msg = (x1, x2, y, l1, l2, color, mono2 = false) => {
       const cx = (x1 + x2) / 2;
       k.text(cx, y - 36, l1, { size: 15, weight: 700, anchor: 'middle', color: k.INK });
-      if (l2) k.text(cx, y - 17, l2, { size: 14, anchor: 'middle', color: k.MUTED, mono: mono2 });
+      if (l2) k.text(cx, y - 17, l2, { size: 15, anchor: 'middle', color: k.MUTED, mono: mono2 });
       const dir = x2 > x1 ? 1 : -1;
       k.arrow(x1 + dir * 3, y, x2 - dir * 3, y, { color, width: 2.4 });
     };
@@ -37,7 +37,7 @@ module.exports = {
     msg(H, M, 342, '③ the model’s tools list', 'function-calling format', FC);
     msg(M, H, 406, '④ tool call c1', 'check_ticket_status(INC-48213)', FC, true);
 
-    k.box(H - 150, 420, 300, 54, { tone: 'yellow', label: '⑤ host checks the call', sub: 'schema · user owns ticket · approve writes', size: 15, subSize: 14 });
+    k.box(H - 185, 420, 370, 54, { tone: 'yellow', label: '⑤ host checks the call', sub: 'schema · user owns ticket · approve writes', size: 15, subSize: 15 });
 
     msg(H, S, 538, '⑥ tools/call, id 7', 'same tool + arguments + version', MCP);
     msg(S, H, 602, '⑦ result, id 7, isError: false', '“In progress · Network team”', MCP);
@@ -52,6 +52,6 @@ module.exports = {
 
     k.note(30, 796, 800, 52,
       'The model never speaks MCP: the host translates both ways. Since 2026-07-28 MCP is stateless,\nso every request carries its own protocol version and any server replica can answer it.',
-      { tone: 'yellow', size: 14 });
+      { tone: 'yellow', size: 15 });
   },
 };

@@ -221,7 +221,7 @@ The tests used raw models, not agents with scanners and review in the loop — w
 1. Run static analysis and dependency scanning in CI on every AI-written change.
 2. Ask for the safe version explicitly (parameterised queries, input validation) — and for a test that tries the attack.
 3. Review auth, crypto, deserialisation, file paths and shell commands line by line.
-4. Remember that agents add a new attack surface: **prompt injection**, where text hidden in a web page, issue or file that the agent reads tells it what to do (OWASP Top 10 for LLM Applications 2025, LLM01). Give agents the least privilege they need — see [Ch 17b §11.1](#content/17b_llm_applications) and [Ch 18b §4](#content/18b_agents_in_production).
+4. Remember that agents add a new attack surface: **prompt injection**, where text hidden in a web page, issue or file that the agent reads tells it what to do (OWASP Top 10 for LLM Applications 2025, LLM01). Give agents the least privilege they need — see [Ch 17b §9.1](#content/17b_llm_applications) and [Ch 18b §4](#content/18b_agents_in_production).
 
 </details>
 
@@ -328,11 +328,11 @@ Claude Opus 4.6    50%: 11.98 h   80%: 1.16 h   ratio 10.3x
 | # | Skill | Why it is rising now | Practise it | Go deeper |
 |---|-------|----------------------|-------------|-----------|
 | 1 | **System design and architecture** | Code is cheap; deciding *what* to build and which trade-offs to accept is not — and it needs context no model has | Write a one-page design before you start an agent session | [Ch 23](#content/23_system_design_fundamentals_deep_dive), [Ch 26](#content/26_ml_system_design) |
-| 2 | **Writing specs and context** ("context engineering") | An agent is only as good as the goal, constraints, examples and files you give it | Turn each task into: goal, constraints, files to touch, acceptance tests | [Ch 18 §9](#content/18_ai_agents) |
-| 3 | **Verification — tests, evals and code review** | More AI code means more to check; the median pull request grew from 44 to 72 lines in a year (DX) | Write the test first; review every AI diff as if a new hire wrote it | [Ch 17c §6](#content/17c_llm_systems), [Ch 18b §2](#content/18b_agents_in_production) |
-| 4 | **Agent orchestration** | More than 40% of GitHub pull requests now start with an agent (Octoverse 2026) | Split work into small, independent tasks, each with a clear "done" check | [Ch 18 §5–6](#content/18_ai_agents) |
+| 2 | **Writing specs and context** ("context engineering") | An agent is only as good as the goal, constraints, examples and files you give it | Turn each task into: goal, constraints, files to touch, acceptance tests | [Ch 18 §5](#content/18_ai_agents) |
+| 3 | **Verification — tests, evals and code review** | More AI code means more to check; the median pull request grew from 44 to 72 lines in a year (DX) | Write the test first; review every AI diff as if a new hire wrote it | [Ch 17b §11](#content/17b_llm_applications), [Ch 18b §2](#content/18b_agents_in_production) |
+| 4 | **Agent orchestration** | More than 40% of GitHub pull requests now start with an agent (Octoverse 2026) | Split work into small, independent tasks, each with a clear "done" check | [Ch 18 §4–7](#content/18_ai_agents) |
 | 5 | **AI product integration** | Companies need engineers who can ship LLM features (RAG, tool calling, evals, cost); Google asks for it in most roles above entry level | Build one small LLM feature end-to-end, with an evaluation set | [Ch 17b](#content/17b_llm_applications) |
-| 6 | **Security, including prompt injection** | AI code fails about 44% of security tasks (Veracode 2026); agents that read outside content can be hijacked (OWASP LLM01) | Run a scanner in CI; give agents least privilege | [Ch 17b §11.1](#content/17b_llm_applications), [Ch 18b §4](#content/18b_agents_in_production) |
+| 6 | **Security, including prompt injection** | AI code fails about 44% of security tasks (Veracode 2026); agents that read outside content can be hijacked (OWASP LLM01) | Run a scanner in CI; give agents least privilege | [Ch 17b §9.1](#content/17b_llm_applications), [Ch 18b §4](#content/18b_agents_in_production) |
 | 7 | **Debugging and incident response** | When generated code fails in production, someone must understand the *system*, not just the diff | Read logs and traces yourself first, then compare with the AI's diagnosis | [Ch 25](#content/25_system_design_operations_case_studies) |
 | 8 | **Domain expertise** | The rules of health care, finance or infrastructure are rarely written where a model can read them | Learn one domain's constraints, data and regulations deeply | — |
 | 9 | **Technical communication** | When implementation is fast, explaining trade-offs to people (and agents) becomes the bottleneck | Write short design docs and decision records | [Ch 2](#content/02_behavioral_interview) |
@@ -552,7 +552,7 @@ small thing at a time, let the tests decide, and read every line before you merg
 
 | Step | Do this | Why |
 |---|---|---|
-| 1. Spec | State the goal, the limits ("don't change the public API") and what "done" means — ideally a failing test. Keep a short `AGENTS.md` (or `CLAUDE.md`) with build and test commands and rules the code doesn't show | The agent cannot read decisions that live in meetings or in someone's head ([Ch 18 §9](#content/18_ai_agents)) |
+| 1. Spec | State the goal, the limits ("don't change the public API") and what "done" means — ideally a failing test. Keep a short `AGENTS.md` (or `CLAUDE.md`) with build and test commands and rules the code doesn't show | The agent cannot read decisions that live in meetings or in someone's head ([Ch 18 §5](#content/18_ai_agents)) |
 | 2. Plan | For anything bigger than one file, ask for a plan first; fix the plan, not the code | A wrong plan is cheap to fix; wrong code is not |
 | 3. Small diff | One step per commit; check after each | Small diffs can be reviewed properly; huge ones get skimmed |
 | 4. Check | Tests, type checker, linter and CI run by the tool — not just promised by the agent | Turns "done" into something a machine verifies |
@@ -830,9 +830,9 @@ measuring quality.
 |---|---|---|---|
 | **AI engineer** (LLM / applied AI engineer) | Build products on top of models: RAG, agents, tool calling, evals | Software engineering, LLM APIs, retrieval, evaluation | [Ch 17b](#content/17b_llm_applications), [Ch 18](#content/18_ai_agents), [Ch 19](#content/19_ai_frameworks) |
 | **Forward-deployed engineer** | Work inside a customer's systems to get AI into production | Full-stack and integration work, clear communication | [Ch 18b](#content/18b_agents_in_production), [Ch 23](#content/23_system_design_fundamentals_deep_dive) |
-| **Evaluation / agent engineer** | Build test sets, LLM judges, agent harnesses and monitoring | Statistics, test design, tracing | [Ch 17b §10](#content/17b_llm_applications), [Ch 18b §2](#content/18b_agents_in_production) |
+| **Evaluation / agent engineer** | Build test sets, LLM judges, agent harnesses and monitoring | Statistics, test design, tracing | [Ch 17b §8](#content/17b_llm_applications), [Ch 18b §2](#content/18b_agents_in_production) |
 | **ML platform / inference engineer** | Serve models fast and cheaply on GPUs/TPUs; run the MLOps pipeline | Distributed systems, model serving, cost | [Ch 17c](#content/17c_llm_systems), [Ch 29](#content/29_gpus_tpus_infrastructure) |
-| **AI security engineer** | Defend against prompt injection, data leaks and unsafe agent actions; red-team | Application security, LLM threat models, sandboxing | [Ch 17b §11.1](#content/17b_llm_applications), [Ch 18b §4](#content/18b_agents_in_production) |
+| **AI security engineer** | Defend against prompt injection, data leaks and unsafe agent actions; red-team | Application security, LLM threat models, sandboxing | [Ch 17b §9.1](#content/17b_llm_applications), [Ch 18b §4](#content/18b_agents_in_production) |
 
 ## What the Job Data Says (each number labelled)
 
@@ -1135,7 +1135,7 @@ CI width: 35 points -> with 4x the tasks, about 18 points
 - [ ] Deepen system design: *Designing Data-Intensive Applications* (2nd edition, 2026) plus [Ch 23](#content/23_system_design_fundamentals_deep_dive)–[25](#content/25_system_design_operations_case_studies).
 - [ ] Pick one domain — healthcare, finance, infrastructure, developer tools… — and go deep.
 - [ ] Learn how AI works. You don't need to become an ML engineer, but you must be AI-literate ([Ch 17](#content/17_llm), [Ch 17b](#content/17b_llm_applications)).
-- [ ] Build something that combines software engineering and AI — a RAG app, an agent, or an AI feature in an existing product — **with an evaluation set** ([Ch 17c §6](#content/17c_llm_systems)).
+- [ ] Build something that combines software engineering and AI — a RAG app, an agent, or an AI feature in an existing product — **with an evaluation set** ([Ch 17b §11](#content/17b_llm_applications)).
 - [ ] Practise AI-assisted system design, not just AI-assisted coding.
 
 </details>
@@ -1179,16 +1179,16 @@ A Google spokesperson told Business Insider (October 2026) that AI fluency is no
 | 1 — Must | AI tool fluency: specs, agents, review | Google requires AI fluency for all software-engineering roles ([Ch 2 §1.4](#content/02_behavioral_interview)); 68% of developers expected employers to require AI-tool proficiency soon (JetBrains, 2025) | §5, §11, [Ch 20 §4.1](#content/20_2026_landscape) |
 | 2 — Must | System design and architecture | Code is cheap; deciding what to build is not | [Ch 23](#content/23_system_design_fundamentals_deep_dive)–[25](#content/25_system_design_operations_case_studies), [Ch 26](#content/26_ml_system_design) |
 | 3 — Must | CS fundamentals: DSA, OS, networking | You cannot debug what you do not understand | [Ch 31](#content/31_dsa_foundations), [Ch 23](#content/23_system_design_fundamentals_deep_dive) |
-| 4 — High | Verification, testing and security, incl. prompt injection | About 44% of AI code-generation tasks fail security tests (Veracode 2026); AI adoption goes with less stable delivery (DORA 2025) | [Ch 17b §11.1](#content/17b_llm_applications), [Ch 18b](#content/18b_agents_in_production) |
+| 4 — High | Verification, testing and security, incl. prompt injection | About 44% of AI code-generation tasks fail security tests (Veracode 2026); AI adoption goes with less stable delivery (DORA 2025) | [Ch 17b §9.1](#content/17b_llm_applications), [Ch 18b](#content/18b_agents_in_production) |
 | 5 — High | How AI works: transformers, embeddings, RAG, fine-tuning | Know a tool's limits before you trust it | [Ch 17](#content/17_llm), [Ch 17b](#content/17b_llm_applications) |
-| 6 — High | Building AI features: RAG, agents, MCP, tool calling, evals | Google also asks for AI product integration in most roles above entry level ([Ch 2 §1.4](#content/02_behavioral_interview)) | [Ch 18](#content/18_ai_agents), [Ch 19](#content/19_ai_frameworks), [Ch 17c §6](#content/17c_llm_systems) |
+| 6 — High | Building AI features: RAG, agents, MCP, tool calling, evals | Google also asks for AI product integration in most roles above entry level ([Ch 2 §1.4](#content/02_behavioral_interview)) | [Ch 18](#content/18_ai_agents), [Ch 19](#content/19_ai_frameworks), [Ch 17b §11](#content/17b_llm_applications) |
 | 7 — Medium | Domain expertise (pick one and go deep) | AI is general; your context is not | — |
 | 8 — Medium | Technical communication and leadership | AI-exposed entry-level roles are 7× more likely to ask for judgement and leadership (PwC 2026) | [Ch 2](#content/02_behavioral_interview) |
 
 <details>
 <summary><strong>Read as text</strong> — a sample study week</summary>
 
-**A sample week (five sessions of about an hour):** two system-design sessions ([Ch 23](#content/23_system_design_fundamentals_deep_dive)–[26](#content/26_ml_system_design)), two DSA sessions with AI switched off ([Ch 31](#content/31_dsa_foundations)), and one build session — for example a small RAG feature with about 20 evaluation questions ([Ch 17c §6](#content/17c_llm_systems)). When you use AI to learn, ask for hints, not answers ([Ch 5 §5.11](#content/05_brain_training)).
+**A sample week (five sessions of about an hour):** two system-design sessions ([Ch 23](#content/23_system_design_fundamentals_deep_dive)–[26](#content/26_ml_system_design)), two DSA sessions with AI switched off ([Ch 31](#content/31_dsa_foundations)), and one build session — for example a small RAG feature with about 20 evaluation questions ([Ch 17b §11](#content/17b_llm_applications)). When you use AI to learn, ask for hints, not answers ([Ch 5 §5.11](#content/05_brain_training)).
 
 </details>
 
@@ -1236,15 +1236,15 @@ A Google spokesperson told Business Insider (October 2026) that AI fluency is no
 *The stack around the model, and the roles that share one job title.*
 
 - **Data: three stores, three jobs.** Documents live in the warehouse (Snowflake, BigQuery), embeddings in the vector store (often Postgres with pgvector), and traces and eval scores in an analytics store such as ClickHouse. Change events (Kafka) trigger re-indexing, so retrieval stays fresh ([Ch 24](#content/24_system_design_data_distributed)).
-- **Infrastructure:** Docker is the unit of deployment, Kubernetes schedules GPU workloads, Terraform keeps GPU quota, private endpoints and IAM reproducible, and CI/CD runs the golden-set evals that block a bad prompt ([Ch 22](#content/22_engineering_tools), [Ch 17b §10.2](#content/17b_llm_applications)).
-- **Compliance:** **SOC 2** is the audit most enterprise buyers require. The questions actually asked: where prompt data goes, who can read traces, how long they are kept, whether the provider may train on your data, and whether you can delete a customer's data on request ([Ch 17b §11.4](#content/17b_llm_applications)).
+- **Infrastructure:** Docker is the unit of deployment, Kubernetes schedules GPU workloads, Terraform keeps GPU quota, private endpoints and IAM reproducible, and CI/CD runs the golden-set evals that block a bad prompt ([Ch 22](#content/22_engineering_tools), [Ch 17b §8.2](#content/17b_llm_applications)).
+- **Compliance:** **SOC 2** is the audit most enterprise buyers require. The questions actually asked: where prompt data goes, who can read traces, how long they are kept, whether the provider may train on your data, and whether you can delete a customer's data on request ([Ch 17b §9.4](#content/17b_llm_applications)).
 - **Why it matters:** job ads for AI engineers ask for far more than an LLM framework.
 - **Rule of thumb:** a provider's SOC 2 covers its model endpoint, not your app, your logs or your traces.
 
 | If the job ad says… | It is probably | Day to day | Study |
 |---|---|---|---|
 | "evals", "RAG", full-stack | AI product engineer | ships user-facing LLM features end to end | [Ch 17b](#content/17b_llm_applications), [Ch 19](#content/19_ai_frameworks) |
-| "platform", "gateway", "internal tools" | AI platform engineer | builds the shared gateway, eval harness, tracing and model routing | [Ch 19 §7](#content/19_ai_frameworks) |
+| "platform", "gateway", "internal tools" | AI platform engineer | builds the shared gateway, eval harness, tracing and model routing | [Ch 19 §5](#content/19_ai_frameworks) |
 | "distributed training", "FSDP", "CUDA" | ML or research engineer | training, fine-tuning, post-training | [Ch 17](#content/17_llm) |
 | "customer-facing" plus "travel" | Forward-deployed engineer | builds the integration and evals on a customer's data | [Ch 18b](#content/18b_agents_in_production) |
 | "serving", "throughput", "cost per token" | Inference or performance engineer | serving speed and cost | [Ch 17c](#content/17c_llm_systems), [Ch 29](#content/29_gpus_tpus_infrastructure) |

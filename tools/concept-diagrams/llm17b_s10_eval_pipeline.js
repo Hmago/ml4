@@ -1,10 +1,10 @@
-// §10.2 The eval pipeline for the IT-help assistant: a change runs code checks,
+// Ch 17b §8.2 (was §10.2) The eval pipeline for the IT-help assistant: a change runs code checks,
 // then the golden set (150 cases × 3 runs, ≈ USD 9 a run), then a CI gate; after
 // deploy, live answers are monitored and every failure becomes a new golden case.
 module.exports = {
   name: 'llm17b_s10_eval_pipeline',
   title: 'The eval pipeline: every change is tested, every failure becomes a test',
-  desc: 'Two rows. Top row, before deploy, on every change: a change to the prompt, model, retrieval or a tool goes to code checks (cites an article? no password shown? valid JSON?), then to the golden set (150 cases run 3 times each, with code checks plus an LLM judge, about 9 US dollars a run), then to a CI gate (every must-pass case passes and no slice drops; otherwise the merge is blocked). If the gate passes, the change moves down to the bottom row, after deploy, all the time: deploy as a 5% canary first, with an A/B test for big changes; then monitor live answers (an LLM judge scores 25% of answers; thumbs, tickets and hand-offs; cost, P95 latency and drift); then a failure is found, for example the assistant told an employee to turn off the firewall. A long arrow takes that failure back up into the golden set as a new case, so the same bug cannot ship twice.',
+  desc: "Before deploy, on every change to the prompt, model, retrieval or a tool: code checks, then the golden set of 150 cases run 3 times each, about USD 9 a run, then a CI gate that blocks the merge if a must-pass case fails or a slice drops. After deploy: a 5% canary, live monitoring, and every failure found, such as advice to turn off the firewall, becomes a new golden case.",
   width: 840,
   height: 540,
   draw(k) {
@@ -25,7 +25,7 @@ module.exports = {
     k.arrow(b.right + 2, mid1, c.x - 2, mid1);
     k.arrow(c.right + 2, mid1, d.x - 2, mid1);
 
-    const e = k.box(628, Y2, 176, H, { tone: 'green', label: 'Deploy', sub: 'canary 5% first\nA/B test for big\nchanges (§10.5)', subSize: SUB });
+    const e = k.box(628, Y2, 176, H, { tone: 'green', label: 'Deploy', sub: 'canary 5% first\nA/B test for big\nchanges (§8.5)', subSize: SUB });
     const f = k.box(330, Y2, 270, H, { tone: 'teal', label: 'Monitor live answers', sub: 'judge scores 25% of answers\nthumbs, tickets, hand-offs\ncost, P95 latency, drift', subSize: SUB });
     const g = k.box(36, Y2, 266, H, { tone: 'red', label: 'A failure is found', sub: '“told an employee to\nturn off the firewall”', subSize: SUB });
 

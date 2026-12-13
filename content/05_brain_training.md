@@ -1943,7 +1943,7 @@ NOTES:
 notes = Path("ch05_notes.md").read_text(encoding="utf-8")
 client = anthropic.Anthropic()                     # reads ANTHROPIC_API_KEY
 resp = client.messages.create(
-    model="claude-sonnet-5-5",                     # verified model ID, Nov 2026 (Ch 17 §6.2)
+    model="claude-sonnet-5-5",                     # verified model ID, Nov 2026 (Ch 20)
     max_tokens=4000,                               # thinking + answer share this cap
     messages=[{"role": "user", "content": PROMPT.format(notes=notes)}],
 )

@@ -1,103 +1,108 @@
-// §3.1 — tensor, pipeline and expert parallelism and replicas, for serving Llama 3.3 70B (80 layers)
+// §6.1 — tensor, pipeline and expert parallelism and replicas, for serving Llama 3.3 70B (80 layers)
 // or an MoE model. What each GPU holds, what crosses the link on every decode step, what it buys and costs.
-// Link speeds per GPU, one way (vendor pages, checked 3 Dec 2026): NVLink 4 = 900 GB/s two-way → 450 each way;
-// NVLink 5 = 1.8 TB/s two-way → 900 each way; InfiniBand NDR 400 Gb/s = 50 GB/s.
+// Link speeds per GPU, one way: NVLink 4 = 900 GB/s two-way → 450 each way; NVLink 5 = 1.8 TB/s two-way
+// → 900 each way; InfiniBand NDR 400 Gb/s = 50 GB/s.
 module.exports = {
   name: 'llm17c_s3_parallelism',
   title: 'Four ways to spread one model over GPUs',
-  desc: 'Four panels. Tensor parallel (TP = 2), inside one NVLink domain: GPU 0 and GPU 1 each hold half of every layer, from layer 1 to layer 80, and all-reduce their partial results twice per layer; it buys faster tokens because bandwidth adds up, and costs 160 synchronised rounds per token, so it needs NVLink. Pipeline parallel (PP = 2), across servers: GPU 0 in server 1 holds layers 1 to 40 and GPU 1 in server 2 holds layers 41 to 80, handing over activations once per step; it fits models bigger than one server, but one request is no faster and many must be in flight. Expert parallel (EP = 4): a router sends each token to the GPUs that hold its chosen experts, E1 to E8 spread two per GPU, and back, an all-to-all in every MoE layer; each GPU reads few expert weights per step, but a hot expert makes its GPU the straggler. Replicas: a load balancer spreads requests over two full copies of the model that never talk to each other; throughput grows with the copies, latency does not change, and every copy holds all the weights. Bottom: link speed per GPU, one way: NVLink 4 (H100, H200) 450 GB/s, NVLink 5 (B200, GB200) 900 GB/s, InfiniBand NDR 50 GB/s. Rule: split to fit, replicate to scale.',
+  desc: 'Four panels. Tensor parallel: two GPUs each hold half of every layer and all-reduce twice per layer, so tokens come faster but the GPUs must sit in one server. Pipeline parallel: GPU 0 holds layers 1–40 and GPU 1 layers 41–80, in different servers, passing activations once per step; it fits bigger models, but no request gets faster. Expert parallel: a router sends each token to the GPUs holding its experts, an all-to-all in every MoE layer. Replicas: full copies behind a load balancer add throughput, not speed. Links, one way: NVLink 450 or 900 GB/s, InfiniBand 50 GB/s.',
   width: 860,
-  height: 700,
+  height: 716,
   draw(k) {
     const T = k.TONES;
-    k.title('Four ways to spread one model over GPUs', 'What each GPU holds, what crosses the link on every decode step, and what it buys', { size: 22 });
+    k.title('Four ways to spread one model over GPUs', 'What each GPU holds, what crosses the link on every decode step, and what it buys', { size: 22, subSize: 15 });
 
-    const PW = 402, PH = 238;
+    const PW = 402, PH = 244;
     const panel = (x, y, title, where, buys, costs) => {
       k.rect(x, y, PW, PH, { fill: '#ffffff', stroke: '#9ca3af', sw: 1.5, r: 14 });
       k.text(x + 16, y + 22, title, { size: 17, weight: 750 });
-      k.text(x + PW - 16, y + 22, where, { size: 14, weight: 600, anchor: 'end', color: k.MUTED });
-      k.text(x + 16, y + PH - 46, '✓ ' + buys, { size: 14.5, weight: 600, color: T.green.text });
-      k.text(x + 16, y + PH - 22, '✗ ' + costs, { size: 14.5, weight: 600, color: T.red.text });
+      k.text(x + PW - 16, y + 22, where, { size: 15, weight: 600, anchor: 'end', color: k.MUTED });
+      k.text(x + 16, y + PH - 48, '✓ ' + buys, { size: 15, weight: 650, color: T.green.text });
+      k.text(x + 16, y + PH - 22, '✗ ' + costs, { size: 15, weight: 650, color: T.red.text });
     };
     const gpu = (x, y, w, h, label) => {
       k.rect(x, y, w, h, { fill: T.gray.fill, stroke: T.gray.stroke, sw: 1.5, r: 10 });
-      k.text(x + w / 2, y + 16, label, { size: 14, weight: 700, anchor: 'middle', color: k.INK });
+      k.text(x + w / 2, y + 16, label, { size: 15, weight: 700, anchor: 'middle', color: k.INK });
     };
-    const layer = (x, y, w, label) => k.box(x, y, w, 24, { tone: 'orange', label, size: 13.5, r: 6, weight: 600 });
+    const layer = (x, y, w, label) => k.box(x, y, w, 26, { tone: 'orange', label, size: 15, r: 6, weight: 600 });
 
-    // ── Tensor parallel ───────────────────────────────────────────────
+    // ── Tensor parallel ──
     {
       const x = 20, y = 92;
-      panel(x, y, 'Tensor parallel (TP = 2)', 'inside NVLink', 'faster tokens: bandwidth adds up', '2 all-reduces per layer: 160 rounds a token');
-      const gy = y + 40;
-      [[x + 16, 'GPU 0'], [x + PW - 146, 'GPU 1']].forEach(([gx, name]) => {
-        gpu(gx, gy, 130, 138, name);
-        layer(gx + 10, gy + 28, 110, '½ of layer 1');
-        layer(gx + 10, gy + 58, 110, '½ of layer 2');
-        k.text(gx + 65, gy + 92, '…', { size: 16, anchor: 'middle', weight: 700, color: k.MUTED });
-        layer(gx + 10, gy + 104, 110, '½ of layer 80');
+      panel(x, y, 'Tensor parallel (TP = 2)', 'inside a server', 'faster tokens: bandwidth adds up', '2 all-reduces per layer, every token');
+      const gy = y + 40, GW = 136;
+      [[x + 14, 'GPU 0'], [x + PW - 14 - GW, 'GPU 1']].forEach(([gx, name]) => {
+        gpu(gx, gy, GW, 142, name);
+        layer(gx + 8, gy + 30, GW - 16, '½ of layer 1');
+        layer(gx + 8, gy + 62, GW - 16, '½ of layer 2');
+        k.text(gx + GW / 2, gy + 96, '…', { size: 16, anchor: 'middle', weight: 700, color: k.MUTED });
+        layer(gx + 8, gy + 108, GW - 16, '½ of layer 80');
       });
-      k.arrow(x + 150, gy + 54, x + 252, gy + 54, { color: T.orange.stroke, label: 'all-reduce', labelSize: 13.5 });
-      k.arrow(x + 252, gy + 84, x + 150, gy + 84, { color: T.orange.stroke });
-      k.text(x + PW / 2, gy + 112, '×2 per layer', { size: 13.5, anchor: 'middle', weight: 600, color: T.orange.text });
+      const ax0 = x + 14 + GW + 6, ax1 = x + PW - 14 - GW - 6;
+      k.text((ax0 + ax1) / 2, gy + 36, 'all-reduce', { size: 15, anchor: 'middle', weight: 650, color: T.orange.text });
+      k.arrow(ax0, gy + 58, ax1, gy + 58, { color: T.orange.stroke });
+      k.arrow(ax1, gy + 84, ax0, gy + 84, { color: T.orange.stroke });
+      k.text((ax0 + ax1) / 2, gy + 108, '×2 per', { size: 15, anchor: 'middle', weight: 650, color: T.orange.text });
+      k.text((ax0 + ax1) / 2, gy + 126, 'layer', { size: 15, anchor: 'middle', weight: 650, color: T.orange.text });
     }
 
-    // ── Pipeline parallel ─────────────────────────────────────────────
+    // ── Pipeline parallel ──
     {
       const x = 438, y = 92;
-      panel(x, y, 'Pipeline parallel (PP = 2)', 'across servers', 'fits models bigger than one server', 'one request is no faster; needs many in flight');
-      const gy = y + 48;
-      k.group(x + 12, gy, 140, 120, { label: 'server 1', tone: 'gray', labelSize: 12 });
-      k.group(x + PW - 152, gy, 140, 120, { label: 'server 2', tone: 'gray', labelSize: 12 });
-      gpu(x + 24, gy + 18, 116, 88, 'GPU 0');
-      layer(x + 32, gy + 50, 100, 'layers 1–40');
-      gpu(x + PW - 140, gy + 18, 116, 88, 'GPU 1');
-      layer(x + PW - 132, gy + 50, 100, 'layers 41–80');
-      k.arrow(x + 156, gy + 62, x + PW - 156, gy + 62, { color: T.blue.stroke });
-      k.text(x + PW / 2, gy + 42, 'activations', { size: 13.5, anchor: 'middle', weight: 600, color: T.blue.text });
-      k.text(x + PW / 2, gy + 84, '1× per step', { size: 13.5, anchor: 'middle', weight: 600, color: T.blue.text });
+      panel(x, y, 'Pipeline parallel (PP = 2)', 'across servers', 'fits models bigger than one server', 'one request is no faster');
+      const gy = y + 52;
+      k.group(x + 12, gy, 132, 124, { label: 'server 1', tone: 'gray', labelSize: 15 });
+      k.group(x + PW - 144, gy, 132, 124, { label: 'server 2', tone: 'gray', labelSize: 15 });
+      gpu(x + 22, gy + 20, 112, 90, 'GPU 0');
+      layer(x + 28, gy + 54, 100, 'layers 1–40');
+      gpu(x + PW - 134, gy + 20, 112, 90, 'GPU 1');
+      layer(x + PW - 128, gy + 54, 100, 'layers 41–80');
+      k.arrow(x + 148, gy + 66, x + PW - 148, gy + 66, { color: T.blue.stroke });
+      k.text(x + PW / 2, gy + 44, 'activations', { size: 15, anchor: 'middle', weight: 650, color: T.blue.text });
+      k.text(x + PW / 2, gy + 90, 'once per step', { size: 15, anchor: 'middle', weight: 650, color: T.blue.text });
     }
 
-    // ── Expert parallel ───────────────────────────────────────────────
+    // ── Expert parallel ──
     {
-      const x = 20, y = 344;
-      panel(x, y, 'Expert parallel (EP = 4)', 'NVLink or across', 'each GPU reads few experts per step', 'all-to-all per MoE layer; hot expert = straggler');
-      k.chip(x + PW / 2, y + 40, 'router: this token → E3, E7', { tone: 'blue', size: 14, anchor: 'middle', h: 30 });
-      const gw = 84, gap = 10, gx0 = x + (PW - (4 * gw + 3 * gap)) / 2, gy = y + 104;
+      const x = 20, y = 352;
+      panel(x, y, 'Expert parallel (EP = 4)', 'MoE models', 'each GPU reads few experts', 'all-to-all traffic; a hot expert slows all');
+      k.chip(x + PW / 2, y + 40, 'router: this token → E3, E7', { tone: 'blue', size: 15, anchor: 'middle', h: 32 });
+      const gw = 86, gap = 10, gx0 = x + (PW - (4 * gw + 3 * gap)) / 2, gy = y + 108;
       for (let i = 0; i < 4; i++) {
         const gx = gx0 + i * (gw + gap);
-        gpu(gx, gy, gw, 64, 'GPU ' + i);
-        const hot = (e) => e === 3 || e === 7;
+        gpu(gx, gy, gw, 70, 'GPU ' + i);
         [2 * i + 1, 2 * i + 2].forEach((e, j) => {
-          k.box(gx + 6 + j * 37, gy + 30, 34, 26, { tone: hot(e) ? 'violet' : 'orange', label: 'E' + e, size: 13, r: 6, weight: 650 });
+          const hot = e === 3 || e === 7;
+          k.box(gx + 6 + j * 38, gy + 32, 35, 30, { tone: hot ? 'violet' : 'orange', label: 'E' + e, size: 15, r: 6, weight: 650 });
         });
       }
-      const rx = x + PW / 2, ry = y + 70;
-      k.arrow(rx - 20, ry, gx0 + 1 * (gw + gap) + gw / 2, gy - 2, { color: T.violet.stroke });
-      k.arrow(rx + 20, ry, gx0 + 3 * (gw + gap) + gw / 2, gy - 2, { color: T.violet.stroke });
-      k.text(gx0 + 2, y + 84, 'all-to-all', { size: 13.5, weight: 600, color: T.violet.text });
+      const ry = y + 74;
+      k.arrow(x + PW / 2 - 24, ry, gx0 + 1 * (gw + gap) + gw / 2, gy - 2, { color: T.violet.stroke });
+      k.arrow(x + PW / 2 + 24, ry, gx0 + 3 * (gw + gap) + gw / 2, gy - 2, { color: T.violet.stroke });
+      k.text(gx0 + 2, y + 88, 'all-to-all', { size: 15, weight: 650, color: T.violet.text });
     }
 
-    // ── Replicas ──────────────────────────────────────────────────────
+    // ── Replicas ──
     {
-      const x = 438, y = 344;
-      panel(x, y, 'Replicas (data parallel)', 'anywhere', 'throughput × number of copies', 'no latency gain; each copy holds all weights');
-      k.chip(x + PW / 2, y + 40, 'load balancer', { tone: 'blue', size: 14, anchor: 'middle', h: 30 });
-      const cw = 150, cy = y + 96;
+      const x = 438, y = 352;
+      panel(x, y, 'Replicas (data parallel)', 'anywhere', 'throughput × number of copies', 'no latency gain');
+      k.chip(x + PW / 2, y + 40, 'load balancer', { tone: 'blue', size: 15, anchor: 'middle', h: 32 });
+      const cw = 164, cy = y + 96;
       [[x + 20, 'copy 1', 'GPUs 0–1'], [x + PW - 20 - cw, 'copy 2', 'GPUs 2–3']].forEach(([cx, name, gpus]) => {
-        k.box(cx, cy, cw, 58, { tone: 'orange', label: name + ': full model', sub: gpus, size: 14.5, subSize: 13.5 });
-        k.arrow(x + PW / 2, y + 72, cx + cw / 2, cy - 2, { color: T.blue.stroke });
+        k.box(cx, cy, cw, 60, { tone: 'orange', label: name + ': full model', sub: gpus, size: 15, subSize: 15 });
+        k.arrow(x + PW / 2, y + 74, cx + cw / 2, cy - 2, { color: T.blue.stroke });
       });
-      k.text(x + PW / 2, cy + 74, 'no traffic between copies', { size: 13.5, anchor: 'middle', weight: 600, color: k.MUTED });
+      k.text(x + PW / 2, cy + 74, 'no traffic between copies', { size: 15, anchor: 'middle', weight: 600, color: k.MUTED });
     }
 
-    // ── Link speeds ───────────────────────────────────────────────────
-    const by = 598;
-    k.text(20, by + 14, 'Link per GPU, one way:', { size: 14.5, weight: 700 });
-    k.chip(186, by, 'NVLink 4 (H100, H200): 450 GB/s', { tone: 'teal', size: 14, h: 28 });
-    k.chip(436, by, 'NVLink 5 (B200, GB200): 900 GB/s', { tone: 'teal', size: 14, h: 28 });
-    k.chip(700, by, 'InfiniBand: 50 GB/s', { tone: 'gray', size: 14, h: 28, w: 136 });
-    k.box(20, by + 44, 820, 40, { tone: 'yellow', label: 'Split to fit, replicate to scale: TP inside the fast-link domain, PP or EP across servers only if it still does not fit.', size: 14.5, weight: 650 });
+    // ── Link speeds ──
+    const by = 614;
+    k.text(20, by + 15, 'One way:', { size: 15, weight: 700 });
+    let cx = 96;
+    [['NVLink 4 (H100, H200): 450 GB/s', 'teal'], ['NVLink 5 (B200): 900 GB/s', 'teal'], ['InfiniBand: 50 GB/s', 'gray']].forEach(([s, t]) => {
+      const g = k.chip(cx, by, s, { tone: t, size: 15, h: 30 });
+      cx = g.right + 12;
+    });
+    k.note(20, by + 44, 820, 44, 'Split to fit, replicate to scale: TP inside one server, PP or EP across servers, then replicas for traffic.', { tone: 'yellow', size: 15 });
   },
 };

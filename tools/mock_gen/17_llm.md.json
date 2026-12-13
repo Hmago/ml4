@@ -8,7 +8,7 @@
       "P(sat|The, cat) divided by the joint probability P(The) × P(cat)"
     ],
     "answer": 0,
-    "explanation": "The chain rule gives P(w1,w2,w3) = P(w1)·P(w2|w1)·P(w3|w1,w2): each token's probability is conditioned on everything before it. Assuming independence or adding the probabilities are both wrong; in practice the product is computed as a sum of log-probabilities. (§1.6)"
+    "explanation": "The chain rule gives P(w1,w2,w3) = P(w1)·P(w2|w1)·P(w3|w1,w2): each token's probability is conditioned on everything before it. Assuming independence or adding the probabilities are both wrong; in practice the product is computed as a sum of log-probabilities. (§4.1)"
   },
   {
     "q": "KL divergence D_KL(P||Q) has which of the following properties?",
@@ -19,7 +19,7 @@
       "It equals the squared Euclidean distance between the two probability vectors in feature space"
     ],
     "answer": 1,
-    "explanation": "KL divergence equals 0 exactly when P = Q and is always non-negative. It is NOT symmetric — D_KL(P||Q) ≠ D_KL(Q||P) in general — and it is not a Euclidean distance metric. (§9.1)"
+    "explanation": "KL divergence equals 0 exactly when P = Q and is always non-negative. It is NOT symmetric — D_KL(P||Q) ≠ D_KL(Q||P) in general — and it is not a Euclidean distance metric. (§8.1)"
   },
   {
     "q": "Which tokenization algorithm iteratively merges the most frequent adjacent pair of symbols to build a subword vocabulary from individual characters?",
@@ -30,7 +30,7 @@
       "Unigram Language Model (used by T5), which prunes the vocabulary by dropping low-probability tokens"
     ],
     "answer": 2,
-    "explanation": "BPE starts from single characters or bytes and greedily merges the most frequent adjacent pair; the GPT family, Llama 3, Qwen and DeepSeek use it. WordPiece picks the pair with the highest count(ab) ÷ (count(a) × count(b)), and Unigram starts large and prunes. (§2.2)"
+    "explanation": "BPE starts from single characters or bytes and greedily merges the most frequent adjacent pair; the GPT family, Llama 3, Qwen and DeepSeek use it. WordPiece picks the pair with the highest count(ab) ÷ (count(a) × count(b)), and Unigram starts large and prunes. (§2.3)"
   },
   {
     "q": "In the scaled dot-product attention formula, the dot products are divided by sqrt(d_k). What is the primary purpose of this scaling factor?",
@@ -52,7 +52,7 @@
       "DPO directly fine-tunes the LLM from preference pairs without training a separate reward model at all"
     ],
     "answer": 3,
-    "explanation": "DPO eliminates the separate reward model and RL (PPO) stage. It uses a single fine-tuning step with a loss that directly increases preferred-response probability and decreases rejected-response probability. RLHF requires three separate training stages. (§5.5, §9.3)"
+    "explanation": "DPO eliminates the separate reward model and RL (PPO) stage. It uses a single fine-tuning step with a loss that directly increases preferred-response probability and decreases rejected-response probability. RLHF requires three separate training stages. (§5.5, §8.1)"
   },
   {
     "q": "According to the Chinchilla scaling laws (Hoffmann et al., 2022), what is the approximately optimal number of training tokens per model parameter?",
@@ -63,7 +63,7 @@
       "Approximately 5 tokens per parameter, balancing training speed with final model quality at any scale"
     ],
     "answer": 0,
-    "explanation": "Chinchilla's fit over 400 models says grow parameters and tokens together, about 20 tokens per parameter: Chinchilla (70B, 1.4T tokens) beat the 280B Gopher (300B tokens) on similar compute. GPT-3 (175B, 300B tokens ≈ 1.7 per parameter) was under-trained. (§8.2)"
+    "explanation": "Chinchilla's fit over 400 models says grow parameters and tokens together, about 20 tokens per parameter: Chinchilla (70B, 1.4T tokens) beat the 280B Gopher (300B tokens) on similar compute. GPT-3 (175B, 300B tokens ≈ 1.7 per parameter) was under-trained. (§5.3)"
   },
   {
     "q": "Llama, Mistral, Qwen and DeepSeek use Rotary Position Embedding (RoPE) rather than the original sinusoidal encoding. What does RoPE do?",
@@ -74,7 +74,7 @@
       "It lets a model read far past its training length with no rescaling and no extra training"
     ],
     "answer": 1,
-    "explanation": "RoPE turns each query and key by an angle that grows with position, so their score depends only on the gap between them; values are never rotated. RoPE alone does not reach past the trained length — that needs rescaled angles (interpolation, NTK-aware, YaRN) and a short fine-tune. (§3.4, §7.5)"
+    "explanation": "RoPE turns each query and key by an angle that grows with position, so their score depends only on the gap between them; values are never rotated. RoPE alone does not reach past the trained length — that needs rescaled angles (interpolation, NTK-aware, YaRN) and a short fine-tune. (§3.4, §6.4)"
   },
   {
     "q": "In Mixtral 8x7B, which statement correctly describes how tokens are routed to experts during inference?",
@@ -85,7 +85,7 @@
       "The router assigns each layer of the Transformer to a single expert based on the overall prompt topic category"
     ],
     "answer": 1,
-    "explanation": "Mixtral routes each token to its top-2 of 8 experts, blending them with softmax gates. Only the FFNs are copied, so it stores 46.7B parameters (not 56B) and runs about 12.9B per token: 2 experts plus the shared attention and embeddings. (§7.6)"
+    "explanation": "Mixtral routes each token to its top-2 of 8 experts, blending them with softmax gates. Only the FFNs are copied, so it stores 46.7B parameters (not 56B) and runs about 12.9B per token: 2 experts plus the shared attention and embeddings. (§6.5)"
   },
   {
     "q": "BERT uses bidirectional attention while GPT uses causal (masked) attention. What can BERT do that a decoder-only GPT fundamentally cannot?",
@@ -96,7 +96,7 @@
       "Use tokens from future positions to inform the contextual representation of earlier tokens"
     ],
     "answer": 3,
-    "explanation": "Bidirectional attention lets each token attend to all positions including future ones (j > i), yielding richer representations for understanding. GPT's causal mask blocks future tokens — token i can only see tokens 0 through i. Both models can do classification, but they differ in how representations incorporate context. (§6.1)"
+    "explanation": "Bidirectional attention lets each token attend to all positions including future ones (j > i), yielding richer representations for understanding. GPT's causal mask blocks future tokens — token i can only see tokens 0 through i. Both models can do classification, but they differ in how representations incorporate context. (§3.8)"
   },
   {
     "q": "For machine translation (source language → target language), which Transformer architecture is most naturally suited?",
@@ -107,7 +107,7 @@
       "MoE decoder-only, since routing different experts to source and target domain tokens improves cross-lingual alignment and lets each expert specialise in one language direction"
     ],
     "answer": 1,
-    "explanation": "Encoder-decoder models like T5 and BART use a bidirectional encoder to fully understand the source, then a decoder that attends to the encoder (cross-attention) to generate the target. While decoder-only models can translate, encoder-decoder is architecturally optimal for seq-to-seq tasks. (§6.1)"
+    "explanation": "Encoder-decoder models like T5 and BART use a bidirectional encoder to fully understand the source, then a decoder that attends to the encoder (cross-attention) to generate the target. While decoder-only models can translate, encoder-decoder is architecturally optimal for seq-to-seq tasks. (§3.8)"
   },
   {
     "q": "Supervised Fine-Tuning (SFT) is necessary after pre-training even with hundreds of billions of tokens. What specific behavior does SFT instill?",
@@ -129,7 +129,7 @@
       "It prevents reward hacking by stopping the policy from drifting so far from the reference that it finds adversarial exploits"
     ],
     "answer": 3,
-    "explanation": "Without the KL penalty, the policy can find responses that score high on the reward model but are incoherent outside its training distribution — 'reward hacking.' The KL term constrains the policy to stay near the reference model's behavior, preventing catastrophic divergence while allowing alignment improvements. (§9.1, §9.2)"
+    "explanation": "Without the KL penalty, the policy can find responses that score high on the reward model but are incoherent outside its training distribution — 'reward hacking.' The KL term constrains the policy to stay near the reference model's behavior, preventing catastrophic divergence while allowing alignment improvements. (§8.1)"
   },
   {
     "q": "The 'Attention Is All You Need' paper (Vaswani et al., 2017) represented a paradigm shift. What was its central architectural innovation?",
@@ -140,7 +140,7 @@
       "Introducing learnable positional embeddings as a complete replacement for all prior position representations"
     ],
     "answer": 1,
-    "explanation": "RNNs/LSTMs processed tokens sequentially, preventing parallelization and causing vanishing gradients. Transformers replace recurrence entirely with self-attention, processing all positions in parallel. The paper introduced an encoder-decoder architecture; the decoder-only simplification came later with GPT. (§1.4, §11.1)"
+    "explanation": "RNNs/LSTMs processed tokens sequentially, preventing parallelization and causing vanishing gradients. Transformers replace recurrence entirely with self-attention, processing all positions in parallel. The paper introduced an encoder-decoder architecture; the decoder-only simplification came later with GPT. (§3.7, §9)"
   },
   {
     "q": "In a decoder-only Transformer's causal attention mask, which pattern is applied to the pre-softmax attention score matrix?",
@@ -173,7 +173,7 @@
       "The GPU memory cost of per-head Key/Value tensors in the KV cache during autoregressive token generation"
     ],
     "answer": 3,
-    "explanation": "Standard MHA caches separate K and V for every head. GQA lets groups of query heads share one K/V head — Llama 3 8B's 32 query heads share 8, a 4× smaller cache. FlashAttention cuts attention's memory traffic but does not shrink the KV cache. (§7.2)"
+    "explanation": "Standard MHA caches separate K and V for every head. GQA lets groups of query heads share one K/V head — Llama 3 8B's 32 query heads share 8, a 4× smaller cache. FlashAttention cuts attention's memory traffic but does not shrink the KV cache. (§6.2)"
   },
   {
     "q": "GPT stands for Generative Pre-trained Transformer, and the GPT family uses which architectural variant of the Transformer?",
@@ -184,7 +184,7 @@
       "Decoder-only (causal), processing tokens left-to-right with each position attending only to prior positions"
     ],
     "answer": 3,
-    "explanation": "GPT, Llama, Qwen and Gemini are decoder-only with causal attention; OpenAI and Anthropic don't publish architectures, but their models behave as decoder-only generators. BERT is encoder-only; T5 and BART are encoder-decoders. Decoder-only won because one objective and one stack scale simply and prompting comes free. (§6.1)"
+    "explanation": "GPT, Llama, Qwen and Gemini are decoder-only with causal attention; OpenAI and Anthropic don't publish architectures, but their models behave as decoder-only generators. BERT is encoder-only; T5 and BART are encoder-decoders. Decoder-only won because one objective and one stack scale simply and prompting comes free. (§3.8)"
   },
   {
     "q": "Many 'emergent abilities' seem to switch on abruptly as models grow. What did Schaeffer et al. (2023) argue explains many of these jumps?",
@@ -195,7 +195,7 @@
       "All-or-nothing metrics such as exact match, which turn smooth per-token gains into sudden jumps"
     ],
     "answer": 3,
-    "explanation": "If each token is right with probability p, a k-token answer is fully right with probability p^k: for 20 tokens, p = 0.90 gives 12% and p = 0.99 gives 82%. So forecast skills with smooth measures such as the log-probability of the right answer, though some jumps are real. (§5.8)"
+    "explanation": "If each token is right with probability p, a k-token answer is fully right with probability p^k: for 20 tokens, p = 0.90 gives 12% and p = 0.99 gives 82%. So forecast skills with smooth measures such as the log-probability of the right answer, though some jumps are real. (§5.7)"
   },
   {
     "q": "Beam search is preferred for machine translation but rarely for open-ended creative writing. What property explains this trade-off?",
@@ -206,7 +206,7 @@
       "Beam search uses random sampling between beams at each step, introducing the randomness that creative writing requires"
     ],
     "answer": 0,
-    "explanation": "Beam search maintains B candidates and selects the globally highest-probability complete sequence. This finds better-structured outputs (ideal for translation) but gravitates toward common, safe, generic text — the highest-probability sequences are the most expected ones, not the most creative. (§4.4)"
+    "explanation": "Beam search maintains B candidates and selects the globally highest-probability complete sequence. This finds better-structured outputs (ideal for translation) but gravitates toward common, safe, generic text — the highest-probability sequences are the most expected ones, not the most creative. (§4.2)"
   },
   {
     "q": "A Transformer uses 32 attention heads rather than one large head with the same total dimension. What is the primary benefit of this multi-head design?",
@@ -228,7 +228,7 @@
       "CAI has the AI critique and revise its own outputs against written principles, reducing human exposure to harmful content"
     ],
     "answer": 3,
-    "explanation": "CAI trains the model to evaluate its outputs against a 'constitution' of written principles, generating its own feedback on harmful content. This reduces the need for human raters to directly evaluate dangerous outputs. A separate AI feedback step replaces much of the human labeling in the RLHF pipeline. (§9.5, §10.2)"
+    "explanation": "CAI trains the model to evaluate its outputs against a 'constitution' of written principles, generating its own feedback on harmful content. This reduces the need for human raters to directly evaluate dangerous outputs. A separate AI feedback step replaces much of the human labeling in the RLHF pipeline. (§8.2; Ch 20)"
   },
   {
     "q": "Knowledge distillation allows a small student model to learn more than from hard labels alone. What extra information from the teacher provides richer signal?",
@@ -239,7 +239,7 @@
       "The teacher's attention patterns, which are directly transplanted into corresponding student attention heads at each layer"
     ],
     "answer": 0,
-    "explanation": "Soft labels carry relations: a teacher's '90% cat, 9% lynx' tells the student cats resemble lynxes, which a hard 'cat' label hides. DistilBERT used this to be 40% smaller and 60% faster than BERT with about 97% of its performance. (§10.2)"
+    "explanation": "Soft labels carry relations: a teacher's '90% cat, 9% lynx' tells the student cats resemble lynxes, which a hard 'cat' label hides. DistilBERT used this to be 40% smaller and 60% faster than BERT with about 97% of its performance. (Ch 20)"
   },
   {
     "q": "The InstructGPT paper (Ouyang et al., 2022) reported a counterintuitive finding about model size versus alignment. What was it?",
@@ -250,7 +250,7 @@
       "Human raters preferred InstructGPT (1.3B, RLHF-aligned) over GPT-3 (175B, unaligned) for instruction-following helpfulness"
     ],
     "answer": 3,
-    "explanation": "InstructGPT's key finding was that a 1.3B RLHF-aligned model was preferred by human evaluators over the raw 175B GPT-3 for instruction-following. Alignment can outweigh raw scale — a well-aligned smaller model can beat a larger unaligned one in real-world usefulness. (§1.2, §9.2)"
+    "explanation": "InstructGPT's key finding was that a 1.3B RLHF-aligned model was preferred by human evaluators over the raw 175B GPT-3 for instruction-following. Alignment can outweigh raw scale — a well-aligned smaller model can beat a larger unaligned one in real-world usefulness. (§5.4, §8.1)"
   },
   {
     "q": "After 'The weather in a desert is typically', the LLM's output distribution is nearly flat over weather words. Compared to 'The capital of France is', what does this imply about the entropy of the two distributions?",
@@ -261,7 +261,7 @@
       "The desert weather prompt produces lower entropy because it activates more specific climatological training patterns from arid-region text"
     ],
     "answer": 0,
-    "explanation": "Entropy H = −Σ P(x) log P(x) is largest for a flat distribution and smallest for a peaked one. The weather prompt spreads probability over many words; 'The capital of France is' puts about 0.92 on ' Paris', so its entropy is low. Entropy reflects the distribution's shape, not the vocabulary size. (§1.1, §9.1)"
+    "explanation": "Entropy H = −Σ P(x) log P(x) is largest for a flat distribution and smallest for a peaked one. The weather prompt spreads probability over many words; 'The capital of France is' puts about 0.92 on ' Paris', so its entropy is low. Entropy reflects the distribution's shape, not the vocabulary size. (§1.1, §8.1)"
   },
   {
     "q": "SentencePiece, used by Llama 1 and 2, T5 and Gemma, has which characteristic that distinguishes it from GPT-style BPE tokenizers?",
@@ -283,7 +283,7 @@
       "Roughly 40% of the block, with attention and its norms holding the remaining 60%"
     ],
     "answer": 2,
-    "explanation": "Attention's W_Q, W_K, W_V and W_O give 4d² and the FFN's two d × 4d matrices give 8d² — two thirds of each block, not of the whole model, since embeddings come on top. In Llama 3 8B, with GQA and a wider SwiGLU, the FFN is about 81% of each block. (§3.6, §7.1)"
+    "explanation": "Attention's W_Q, W_K, W_V and W_O give 4d² and the FFN's two d × 4d matrices give 8d² — two thirds of each block, not of the whole model, since embeddings come on top. In Llama 3 8B, with GQA and a wider SwiGLU, the FFN is about 81% of each block. (§3.6, §6.1)"
   },
   {
     "q": "WordPiece (used by BERT) selects which token pair to merge based on a different criterion than BPE. Which criterion does WordPiece use?",
@@ -294,7 +294,7 @@
       "The merge that maximally increases the log-likelihood of the training corpus under the updated vocabulary"
     ],
     "answer": 3,
-    "explanation": "WordPiece merges the pair with the highest count(ab) ÷ (count(a) × count(b)) — pairs that almost always appear together — which is the merge that most raises the corpus likelihood. BPE simply uses the raw pair count. (§2.2)"
+    "explanation": "WordPiece merges the pair with the highest count(ab) ÷ (count(a) × count(b)) — pairs that almost always appear together — which is the merge that most raises the corpus likelihood. BPE simply uses the raw pair count. (§2.3)"
   },
   {
     "q": "Reasoning models (o-series, Claude extended thinking, Gemini Deep Think) differ from standard LLMs in which fundamental way during inference?",
@@ -305,7 +305,7 @@
       "Reasoning models run multiple self-distillation rounds at inference time, each pass refining and compressing the previous round output quality"
     ],
     "answer": 0,
-    "explanation": "A reasoning model is the same decoder-only Transformer, trained with RL on checkable answers to think before it answers. Thinking tokens are billed as output and add latency, but buy accuracy on hard maths and code — DeepSeek-R1-Zero's AIME 2024 pass@1 rose from 15.6% to 77.9% during RL. (§5.6, §10.1)"
+    "explanation": "A reasoning model is the same decoder-only Transformer, trained with RL on checkable answers to think before it answers. Thinking tokens are billed as output and add latency, but buy accuracy on hard maths and code — DeepSeek-R1-Zero's AIME 2024 pass@1 rose from 15.6% to 77.9% during RL. (§5.6)"
   },
   {
     "q": "The original LLaMA-13B model outperformed GPT-3 (175B parameters) on most benchmarks despite being 13× smaller. What was the primary explanation?",
@@ -316,7 +316,7 @@
       "LLaMA-13B saw about 1T tokens (≈77 per parameter), while GPT-3 saw only 300B (≈1.7 per parameter)"
     ],
     "answer": 3,
-    "explanation": "GPT-3 was badly under-trained at about 1.7 tokens per parameter. LLaMA-13B trained well past even the Chinchilla ratio of ~20, at about 77 tokens per parameter, showing a smaller model trained longer can beat a much larger under-trained one. (§8.2, §11.1)"
+    "explanation": "GPT-3 was badly under-trained at about 1.7 tokens per parameter. LLaMA-13B trained well past even the Chinchilla ratio of ~20, at about 77 tokens per parameter, showing a smaller model trained longer can beat a much larger under-trained one. (§5.3, §9)"
   },
   {
     "q": "BERT introduced a novel pre-training objective not used by GPT. Which objective does BERT use that GPT does not?",
@@ -327,7 +327,7 @@
       "Autoencoding reconstruction, where the full input is compressed into a bottleneck vector and then decoded back to the original"
     ],
     "answer": 1,
-    "explanation": "BERT uses Masked Language Modeling — randomly masking ~15% of tokens and training the model to predict them using context from both directions. This bidirectional objective is why BERT can produce richer representations for understanding tasks. GPT uses unidirectional next-token prediction. (§6.1)"
+    "explanation": "BERT uses Masked Language Modeling — randomly masking ~15% of tokens and training the model to predict them using context from both directions. This bidirectional objective is why BERT can produce richer representations for understanding tasks. GPT uses unidirectional next-token prediction. (§3.8)"
   },
   {
     "q": "DeepSeek-V2 introduced Multi-head Latent Attention (MLA). Compared with GQA, what does it do differently?",
@@ -338,7 +338,7 @@
       "It stores the key/value cache in FP8 rather than FP16 precision"
     ],
     "answer": 1,
-    "explanation": "GQA shrinks the cache by giving up K/V heads. MLA caches a 512-number latent plus a 64-number shared RoPE key — 576 numbers per token per layer, 57× less than MHA in DeepSeek-V3's shape — and folds the up-projections into the query and output matrices, so every head keeps its own keys and values. (§7.2)"
+    "explanation": "GQA shrinks the cache by giving up K/V heads. MLA caches a 512-number latent plus a 64-number shared RoPE key — 576 numbers per token per layer, 57× less than MHA in DeepSeek-V3's shape — and folds the up-projections into the query and output matrices, so every head keeps its own keys and values. (§6.2)"
   },
   {
     "q": "A model uses sliding-window attention with W = 4096 across 32 layers. What is its approximate effective receptive field?",
@@ -349,7 +349,7 @@
       "Unbounded, because residual connections carry all prior tokens"
     ],
     "answer": 1,
-    "explanation": "Each layer carries information W − 1 positions further, so L layers reach L(W − 1) + 1 = 32 × 4,095 + 1 = 131,041 tokens in theory. Each hop blurs facts, so real recall is much shorter — which is why recent models add a few full-attention layers. (§7.3)"
+    "explanation": "Each layer carries information W − 1 positions further, so L layers reach L(W − 1) + 1 = 32 × 4,095 + 1 = 131,041 tokens in theory. Each hop blurs facts, so real recall is much shorter — which is why recent models add a few full-attention layers. (§6.4)"
   },
   {
     "q": "Which change is NOT part of the standard modern Transformer block relative to the 2017 original?",
@@ -360,7 +360,7 @@
       "Replacing softmax attention with a linear-kernel approximation"
     ],
     "answer": 3,
-    "explanation": "Pre-norm, RMSNorm, SwiGLU and RoPE are the four standard upgrades. Linear-attention approximations exist but did not become standard: production models still use exact softmax attention, made tractable by Flash Attention and by bounding the span with sliding windows. (§7.1)"
+    "explanation": "Pre-norm, RMSNorm, SwiGLU and RoPE are the four standard upgrades. Linear-attention approximations exist but did not become standard: production models still use exact softmax attention, made tractable by Flash Attention and by bounding the span with sliding windows. (§6.1)"
   },
   {
     "q": "Why does GRPO fit in less memory than PPO for the same policy model?",
@@ -371,7 +371,7 @@
       "It shares weights between the policy and the reference model"
     ],
     "answer": 1,
-    "explanation": "PPO needs a value network to produce an advantage baseline. GRPO samples several responses to the same prompt and uses their mean score instead, so the advantage is how much a response beat its siblings. Removing an entire trainable network is roughly half the memory, which is what makes long chain-of-thought RL practical. (§9.4)"
+    "explanation": "PPO needs a value network to produce an advantage baseline. GRPO samples several responses to the same prompt and uses their mean score instead, so the advantage is how much a response beat its siblings. Removing an entire trainable network is roughly half the memory, which is what makes long chain-of-thought RL practical. (§5.6)"
   },
   {
     "q": "Your preference data was labelled by raters who consistently favoured longer answers. After DPO the model is verbose and users rate it lower. The cleanest description of what happened is:",
@@ -382,7 +382,7 @@
       "Training-serving skew between the tuning and inference prompts"
     ],
     "answer": 1,
-    "explanation": "Length correlated with rater preference, so length was effectively baked into the objective. Fixes include length-normalising the loss or data, keeping the KL penalty against the reference, evaluating with length control, and remembering that an LLM judge shares the same verbosity bias so it will not catch the problem. (§9.5)"
+    "explanation": "Length correlated with rater preference, so length was effectively baked into the objective. Fixes include length-normalising the loss or data, keeping the KL penalty against the reference, evaluating with length control, and remembering that an LLM judge shares the same verbosity bias so it will not catch the problem. (§8.2)"
   },
   {
     "q": "An outcome reward model rewards a maths solution that reaches the correct answer through invalid reasoning. Which approach addresses this directly?",
@@ -393,7 +393,7 @@
       "Switch from DPO back to PPO with a larger critic"
     ],
     "answer": 1,
-    "explanation": "Outcome supervision cannot distinguish sound reasoning from a lucky answer, so it reinforces both. A process reward model assigns credit per step, reinforcing valid derivations. PRMs also make test-time search practical, since partial reasoning paths can be scored and pruned. (§9.5)"
+    "explanation": "Outcome supervision cannot distinguish sound reasoning from a lucky answer, so it reinforces both. A process reward model assigns credit per step, reinforcing valid derivations. PRMs also make test-time search practical, since partial reasoning paths can be scored and pruned. (§8.2)"
   },
   {
     "q": "In pre-training data curation, what does MinHash-based deduplication accomplish?",
@@ -404,7 +404,7 @@
       "It rebalances the mixture weights between code, prose and multilingual text"
     ],
     "answer": 1,
-    "explanation": "Documents are shingled and hashed so near-duplicates produce matching signatures, making duplicate detection tractable at web scale. It matters because duplicated text gets memorised rather than learned, wastes compute, and inflates evaluation scores through inadvertent test-set repetition. (§8.1)"
+    "explanation": "Documents are shingled and hashed so near-duplicates produce matching signatures, making duplicate detection tractable at web scale. It matters because duplicated text gets memorised rather than learned, wastes compute, and inflates evaluation scores through inadvertent test-set repetition. (§7.1)"
   },
   {
     "q": "Why is decontamination during data curation the only real defence against benchmark leakage?",
@@ -415,7 +415,7 @@
       "Benchmark text uses a different token distribution that biases the tokenizer"
     ],
     "answer": 1,
-    "explanation": "If test items were in the training corpus the model may be recalling rather than reasoning, and memorised answers can't be removed from the weights afterwards. So curation drops text sharing n-grams with benchmarks (GPT-3 used 13-grams), and teams keep private held-out evaluations. (§8.1)"
+    "explanation": "If test items were in the training corpus the model may be recalling rather than reasoning, and memorised answers can't be removed from the weights afterwards. So curation drops text sharing n-grams with benchmarks (GPT-3 used 13-grams), and teams keep private held-out evaluations. (§7.1)"
   },
   {
     "q": "Research on chain-of-thought faithfulness suggests which conclusion?",
@@ -426,7 +426,7 @@
       "Traces are reliably faithful for mathematics but systematically unfaithful for coding tasks"
     ],
     "answer": 1,
-    "explanation": "When a planted hint flips the answer, the chain of thought often never mentions it: Claude 3.7 Sonnet admitted the hint about 25% of the time and DeepSeek-R1 39%. CoT still improves accuracy and is a useful monitoring channel, but treat it as evidence, not proof. (§9.6)"
+    "explanation": "When a planted hint flips the answer, the chain of thought often never mentions it: Claude 3.7 Sonnet admitted the hint about 25% of the time and DeepSeek-R1 39%. CoT still improves accuracy and is a useful monitoring channel, but treat it as evidence, not proof. (§8.2)"
   },
   {
     "q": "A process reward model gives a denser training signal than an outcome reward model. What second capability does it unlock?",
@@ -437,7 +437,7 @@
       "Compressing long chains of thought into a shorter equivalent form"
     ],
     "answer": 1,
-    "explanation": "Because a PRM scores steps rather than only final answers, incomplete reasoning paths can be evaluated and compared. That enables beam or tree search over reasoning — expand promising branches, prune the rest — which is a core mechanism behind test-time compute scaling in reasoning models. (§9.5, §10.1)"
+    "explanation": "Because a PRM scores steps rather than only final answers, incomplete reasoning paths can be evaluated and compared. That enables beam or tree search over reasoning — expand promising branches, prune the rest — which is a core mechanism behind test-time compute scaling in reasoning models. (§8.2, §5.6)"
   },
   {
     "q": "Each step of a 20-step task is right 95% of the time, independently. Roughly how often does the whole task succeed?",
@@ -459,7 +459,7 @@
       "About 280 GB, since each parameter takes four bytes"
     ],
     "answer": 2,
-    "explanation": "At 2 bytes per parameter, weights in GB ≈ 2 × the size in billions: 70 × 2 = 140 GB. One big GPU holds 80 GB, so it needs at least two — before any working memory for generation. (§1.5)"
+    "explanation": "At 2 bytes per parameter, weights in GB ≈ 2 × the size in billions: 70 × 2 = 140 GB. One big GPU holds 80 GB, so it needs at least two — before any working memory for generation. (§1.2)"
   },
   {
     "q": "What does setting the sampling temperature below 1 do to the next-token probabilities?",
@@ -481,7 +481,7 @@
       "About 128 MiB, because each token costs only one KiB of cache"
     ],
     "answer": 2,
-    "explanation": "Per token: 2 × 32 × 8 × 128 × 2 bytes = 128 KiB; × 131,072 tokens = 16 GiB. Counting query heads instead of KV heads is a 4× error. At long context the cache, not the weights, runs the GPU out of memory. (§4.3)"
+    "explanation": "Per token: 2 × 32 × 8 × 128 × 2 bytes = 128 KiB; × 131,072 tokens = 16 GiB. Counting query heads instead of KV heads is a 4× error. At long context the cache, not the weights, runs the GPU out of memory. (§4.4)"
   },
   {
     "q": "A support chatbot 'forgets' the user's name after about 40 turns. What is the most likely cause?",
@@ -503,7 +503,7 @@
       "Top-k set to 1, which forces greedy decoding on every reasoning model"
     ],
     "answer": 2,
-    "explanation": "As of Nov 2026, GPT-6 accepts temperature and top-p only at reasoning effort 'none', Claude 5.5 removed them and Gemini 4 ignores them. Steer with the effort setting, an output cap and a schema instead. (§4.4)"
+    "explanation": "As of Nov 2026, GPT-6 accepts temperature and top-p only at reasoning effort 'none', Claude 5.5 removed them and Gemini 4 ignores them. Steer with the effort setting, an output cap and a schema instead. (§4.2)"
   },
   {
     "q": "In supervised fine-tuning on chat examples, which tokens does the loss score?",
@@ -525,7 +525,7 @@
       "Tokenizer drift; retrain the tokenizer on legal text so code splits correctly"
     ],
     "answer": 2,
-    "explanation": "Training hard on a narrow task degrades what the model used to do. Defences are a low learning rate, few passes, some general data mixed in, and LoRA, which learns less but forgets less; test a general benchmark before and after. (§5.7)"
+    "explanation": "Training hard on a narrow task degrades what the model used to do. Defences are a low learning rate, few passes, some general data mixed in, and LoRA, which learns less but forgets less; test a general benchmark before and after. (§5.8)"
   },
   {
     "q": "According to OpenAI's 2025 analysis of why language models hallucinate, how does grading contribute?",
@@ -536,7 +536,7 @@
       "Automatic graders check only formatting, so content errors are never seen"
     ],
     "answer": 0,
-    "explanation": "If abstaining always scores 0 and a guess sometimes scores 1, training on such scores rewards guessing. Allowing 'I don't know', grounding with citations and using tools for facts all reduce the rate. (§5.9)"
+    "explanation": "If abstaining always scores 0 and a guess sometimes scores 1, training on such scores rewards guessing. Allowing 'I don't know', grounding with citations and using tools for facts all reduce the rate. (§1.3)"
   },
   {
     "q": "A support bot must answer from 10,000 help articles that change every week. After prompting, which rung of the customisation ladder fits?",
@@ -547,7 +547,7 @@
       "Many-shot prompting with every article pasted into each call"
     ],
     "answer": 2,
-    "explanation": "RAG and tools change what the model knows or can do; fine-tuning changes how it behaves and goes stale for facts that change. Climb the ladder only when evals show the cheaper rung isn't enough. (§5.10)"
+    "explanation": "RAG and tools change what the model knows or can do; fine-tuning changes how it behaves and goes stale for facts that change. Climb the ladder only when evals show the cheaper rung isn't enough. (§5.8)"
   },
   {
     "q": "DeepSeek-V4-Flash is an MoE model with 284B total and 13B active parameters. What does that mean for serving it?",
@@ -558,7 +558,7 @@
       "It needs memory for 13B parameters plus a small router, as experts are shared"
     ],
     "answer": 0,
-    "explanation": "MoE saves compute, not memory: per token only the active experts run, but every expert must be loaded — about 284 GB at 8-bit, at least four 80 GB GPUs before the KV cache. (§6.2, §7.6)"
+    "explanation": "MoE saves compute, not memory: per token only the active experts run, but every expert must be loaded — about 284 GB at 8-bit, at least four 80 GB GPUs before the KV cache. (§6.5; Ch 20)"
   },
   {
     "q": "A colleague says FlashAttention 'made attention linear'. What is the accurate statement?",
@@ -569,7 +569,7 @@
       "It skips tokens with low attention weights, so only the top scores are computed"
     ],
     "answer": 2,
-    "explanation": "FlashAttention computes attention tile by tile in on-chip SRAM with an online softmax, so the n × n table never reaches HBM. The result is exact; it cuts memory traffic — the real bottleneck — but not the quadratic arithmetic, and it doesn't shrink the KV cache. (§7.4)"
+    "explanation": "FlashAttention computes attention tile by tile in on-chip SRAM with an online softmax, so the n × n table never reaches HBM. The result is exact; it cuts memory traffic — the real bottleneck — but not the quadratic arithmetic, and it doesn't shrink the KV cache. (§6.3)"
   },
   {
     "q": "A model trained on 8K-token sequences must handle 32K-token inputs. Which approach works?",
@@ -580,7 +580,7 @@
       "Add attention heads so each head covers a shorter part of the longer input"
     ],
     "answer": 0,
-    "explanation": "Positions past the training length give RoPE angles the model never saw, so quality collapses. Rescaling squeezes long inputs into the known range, and a short fine-tune on long text recovers quality; labs also train in progressively longer stages. (§7.5)"
+    "explanation": "Positions past the training length give RoPE angles the model never saw, so quality collapses. Rescaling squeezes long inputs into the known range, and a short fine-tune on long text recovers quality; labs also train in progressively longer stages. (§6.4)"
   },
   {
     "q": "LLaVA-1.5 cuts a 336 × 336 image into 14 × 14-pixel patches, one token each. How many visual tokens is that, and with a 2 × 2 patch merge?",
@@ -591,7 +591,7 @@
       "1,024 tokens, or 256 with the 2 × 2 merge"
     ],
     "answer": 2,
-    "explanation": "336 ÷ 14 = 24 patches per side, so 24 × 24 = 576 tokens; merging 2 × 2 gives 144. Visual tokens cost attention and KV cache exactly like text, so merging patches and sampling fewer video frames are the first cost levers. (§7.7)"
+    "explanation": "336 ÷ 14 = 24 patches per side, so 24 × 24 = 576 tokens; merging 2 × 2 gives 144. Visual tokens cost attention and KV cache exactly like text, so merging patches and sampling fewer video frames are the first cost levers. (§6.6)"
   },
   {
     "q": "Mixed-precision AdamW training needs about 16 bytes per parameter of model state. With ZeRO-3/FSDP across 8 GPUs, how much does a 7B model need per GPU?",
@@ -602,7 +602,7 @@
       "About 14 GB, since 16 bytes × 7B is 112 GB split eight ways"
     ],
     "answer": 3,
-    "explanation": "16 bytes = 2 (BF16 weights) + 2 (gradients) + 4 (FP32 master) + 4 + 4 (Adam m and v). ZeRO-3 shards all of it, so 112 GB ÷ 8 = 14 GB per GPU, before activations; sharding makes the model fit, not faster. (§8.3)"
+    "explanation": "16 bytes = 2 (BF16 weights) + 2 (gradients) + 4 (FP32 master) + 4 + 4 (Adam m and v). ZeRO-3 shards all of it, so 112 GB ÷ 8 = 14 GB per GPU, before activations; sharding makes the model fit, not faster. (§7.2)"
   },
   {
     "q": "GPT-6 Astra scored 54.8% on ARC-AGI-3 with ARC Prize's standard harness and 99.9% with the provider's adapter, both at 'high' effort. What is the lesson?",
@@ -613,7 +613,7 @@
       "Effort levels differ between harnesses, so the two runs were not really the same"
     ],
     "answer": 2,
-    "explanation": "Same model, same effort, a 45-point swing: the provider adapter kept the hidden reasoning state between calls, while the standard harness let the model carry only its own notes. A score without model, harness and date can't be compared. (§10.2)"
+    "explanation": "Same model, same effort, a 45-point swing: the provider adapter kept the hidden reasoning state between calls, while the standard harness let the model carry only its own notes. A score without model, harness and date can't be compared. (Ch 20)"
   },
   {
     "q": "A developer wants decoding that samples from only a few tokens when the model is confident and from more when it is unsure. Which strategy does this?",
@@ -624,6 +624,6 @@
       "Greedy decoding with a falling temperature, which sharpens the distribution over time"
     ],
     "answer": 0,
-    "explanation": "Top-p adapts: when one token dominates, few tokens reach p; when the model is unsure, many do — which is why it is the common chat default (p ≈ 0.9). Top-k keeps a fixed count whatever the shape. Change temperature or top-p, not both. (§4.4)"
+    "explanation": "Top-p adapts: when one token dominates, few tokens reach p; when the model is unsure, many do — which is why it is the common chat default (p ≈ 0.9). Top-k keeps a fixed count whatever the shape. Change temperature or top-p, not both. (§4.2)"
   }
 ]

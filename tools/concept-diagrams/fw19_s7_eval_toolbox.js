@@ -5,7 +5,7 @@
 module.exports = {
   name: 'fw19_s7_eval_toolbox',
   title: 'The eval and tracing toolbox: one CI test tool plus one platform',
-  desc: 'Two bands. Top band, in CI, one test tool gates every change: Ragas (RAG metrics such as faithfulness and context recall), DeepEval (pytest-style LLM tests) or promptfoo (YAML test cases plus red-teaming); pick one, and it feeds a CI gate where a failure blocks the merge. Bottom band, in production, one platform stores traces, runs judges on live samples and keeps datasets. A yellow question box asks: can prompts and traces leave your network? If no, self-host for free: Langfuse (MIT), Arize Phoenix (Elastic License 2.0) or MLflow 3 (Apache-2.0). If yes, hosted SaaS is fine too: LangSmith or Braintrust, whose self-hosted or hybrid options come only on enterprise plans. A red arrow from the platform back up to the test tools says failing traces become test cases. A footer says the app sends OpenTelemetry GenAI spans so you can switch platforms without re-instrumenting, and that OpenAI\'s hosted Evals shut down on 30 November 2026, with OpenAI pointing users to promptfoo.',
+  desc: "Top, in CI: one test tool — Ragas, DeepEval or promptfoo — feeds a gate that blocks a merge when a must-pass case fails. Bottom, in production: one platform, chosen by whether traces may leave your network. If not, self-host Langfuse, Arize Phoenix or MLflow 3; if so, LangSmith or Braintrust also work. Failing traces become test cases. Footer: send OpenTelemetry spans.",
   width: 840,
   height: 600,
   draw(k) {

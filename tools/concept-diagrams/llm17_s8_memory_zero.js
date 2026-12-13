@@ -1,61 +1,45 @@
-// §8.3 Where the 16 bytes per parameter of mixed-precision AdamW go, and what
-// each ZeRO stage shards. ZeRO numbers: the ZeRO paper's 7.5B model on 64 GPUs:
-// 16 B → 120 GB · (4 + 12/64) B → 31.4 GB · (2 + 14/64) B → 16.6 GB · 16/64 B → 1.9 GB.
+// Q38 — where the ~16 bytes per parameter of mixed-precision Adam training go, what that
+// means for a 7B model (112 GB), and ZeRO-3 / FSDP splitting it across 8 GPUs (14 GB each).
 module.exports = {
   name: 'llm17_s8_memory_zero',
-  title: 'Training memory: 16 bytes per parameter, and what ZeRO shards',
-  desc: 'Left: one stacked bar of the 16 bytes that mixed-precision AdamW training keeps per parameter: 2 bytes of BF16 weights, 2 bytes of BF16 gradients, 4 bytes of FP32 master weights, 4 bytes of Adam m and 4 bytes of Adam v; the last 12 bytes are optimiser state. A 7B model therefore needs 112 GB and a 70B model 1,120 GB, before activations. Right: memory per GPU for a 7.5B model on 64 GPUs. Plain data parallel (DDP), nothing sharded, 16 bytes: 120 GB, more than one 80 GB GPU. ZeRO-1 shards the optimiser state, 4 + 12/N bytes: 31.4 GB. ZeRO-2 also shards the gradients, 2 + 14/N bytes: 16.6 GB. ZeRO-3, the same idea as FSDP, also shards the weights, 16/N bytes: 1.9 GB.',
+  title: 'Training memory: about 16 bytes per parameter',
+  desc: 'One row of 16 boxes, one per byte of training memory per parameter with mixed precision and the Adam optimiser: 2 bytes of 16-bit weights, 2 bytes of gradients, 4 bytes for a 32-bit copy of the weights, and 4 bytes each for Adam\'s two running averages. The last 12 bytes, three quarters, are optimiser state. A 7B-parameter model needs 7 billion × 16 bytes = 112 GB, which overflows one 80 GB GPU by 32 GB. Split with ZeRO-3 or FSDP across 8 GPUs, each holds 14 GB. Activations come on top.',
   width: 840,
-  height: 480,
+  height: 470,
   draw(k) {
-    k.title('Training memory: 16 bytes per parameter, and what ZeRO shards',
-      'Mixed-precision AdamW, model states only. Activations come on top.', { size: 22 });
-
-    // Left: stacked 16-byte bar.
-    const BX = 40, BW = 80, TOP = 112, PX = 18;
-    const segs = [
-      { b: 2, label: '2 · weights (BF16)', tone: 'blue' },
-      { b: 2, label: '2 · gradients (BF16)', tone: 'orange' },
-      { b: 4, label: '4 · master weights (FP32)', tone: 'violet' },
-      { b: 4, label: '4 · Adam m (FP32)', tone: 'teal' },
-      { b: 4, label: '4 · Adam v (FP32)', tone: 'teal' },
+    k.title('Training memory: about 16 bytes per parameter', 'Mixed precision with Adam. Each box = 1 byte per parameter. Activations come on top.', { size: 22 });
+    const groups = [
+      { n: 2, tone: 'blue', label: 'weights · 2' },
+      { n: 2, tone: 'violet', label: 'grads · 2' },
+      { n: 4, tone: 'orange', label: '32-bit copy · 4' },
+      { n: 4, tone: 'teal', label: 'Adam average 1 · 4' },
+      { n: 4, tone: 'green', label: 'Adam average 2 · 4' },
     ];
-    let y = TOP;
-    segs.forEach(s => {
-      const h = s.b * PX;
-      k.rect(BX, y, BW, h - 2, { fill: k.TONES[s.tone].fill, stroke: k.TONES[s.tone].stroke, sw: 2, r: 4 });
-      k.text(BX + BW + 12, y + h / 2 - 1, s.label, { size: 16, weight: 600, color: k.TONES[s.tone].text });
-      y += h;
+    const X0 = 40, CW = 44, CG = 4, Y = 128;
+    let i = 0;
+    groups.forEach(g => {
+      const t = k.TONES[g.tone], x1 = X0 + i * (CW + CG);
+      for (let j = 0; j < g.n; j++, i++) k.rect(X0 + i * (CW + CG), Y, CW, 46, { fill: t.fill, stroke: t.stroke, sw: 2, r: 6 });
+      const x2 = X0 + i * (CW + CG) - CG;
+      k.brace(x1, x2, Y + 54, null, { color: t.stroke });
+      k.text((x1 + x2) / 2, Y + 86, g.label, { size: 15, weight: 650, anchor: 'middle', color: t.text });
     });
-    // Bracket for the optimiser state (last 12 bytes).
-    const oy1 = TOP + 4 * PX, oy2 = TOP + 16 * PX - 2, bxr = 348;
-    k.line(bxr, oy1, bxr, oy2, { color: k.MUTED, width: 1.8 });
-    k.line(bxr - 8, oy1, bxr, oy1, { color: k.MUTED, width: 1.8 });
-    k.line(bxr - 8, oy2, bxr, oy2, { color: k.MUTED, width: 1.8 });
-    k.text(bxr + 8, (oy1 + oy2) / 2, '12\noptimiser\nstate', { size: 15, weight: 600, color: k.MUTED });
-    k.text(BX, TOP + 16 * PX + 24, '16 bytes per parameter', { size: 17, weight: 750 });
-    k.text(BX, TOP + 16 * PX + 50, '7B → 112 GB · 70B → 1,120 GB', { size: 16, color: k.INK });
+    k.brace(X0 + 4 * (CW + CG), X0 + 16 * (CW + CG) - CG, Y - 8, 'optimiser state: 12 of the 16 bytes', { up: true, size: 15 });
 
-    // Right: ZeRO stages for 7.5B parameters on N = 64 GPUs.
-    k.text(440, 104, 'Per GPU: 7.5B model on N = 64 GPUs', { size: 17, weight: 700 });
-    const rows = [
-      { name: 'DDP', sub: '16 B, nothing sharded', gb: 120, show: '120 GB', tone: 'red' },
-      { name: 'ZeRO-1', sub: '4 + 12/N B', gb: 31.4, show: '31.4 GB', tone: 'blue' },
-      { name: 'ZeRO-2', sub: '2 + 14/N B', gb: 16.6, show: '16.6 GB', tone: 'blue' },
-      { name: 'ZeRO-3 / FSDP', sub: '16/N B', gb: 1.9, show: '1.9 GB', tone: 'green' },
-    ];
-    const LX = 586, SW = 170, RY = 152, RH = 58, BH = 28;
-    rows.forEach((r, i) => {
-      const yy = RY + i * RH;
-      k.text(LX - 12, yy + 6, r.name, { size: 16, weight: 700, anchor: 'end' });
-      k.text(LX - 12, yy + 26, r.sub, { size: 15, anchor: 'end', color: k.MUTED });
-      const w = Math.max(3, (r.gb / 120) * SW);
-      k.rect(LX, yy + 2, w, BH, { fill: k.TONES[r.tone].stroke, opacity: 0.85, r: 4 });
-      k.text(LX + w + 8, yy + 16, r.show, { size: 16, weight: 700, color: k.TONES[r.tone].text });
-    });
-    const x80 = LX + (80 / 120) * SW;
-    k.line(x80, RY - 6, x80, RY + BH + 10, { color: k.TONES.red.stroke, width: 2.2, dashed: true });
-    k.text(x80, RY - 16, 'one 80 GB GPU', { size: 15, weight: 600, anchor: 'middle', color: k.TONES.red.text });
-    k.note(440, 392, 376, 64, 'ZeRO-3 splits all 16 bytes over N GPUs.\nOur 7B on 8 GPUs: 112 ÷ 8 = 14 GB each.', { tone: 'yellow', size: 15 });
+    k.text(40, 262, 'A 7B model: 7 billion × 16 bytes = 112 GB', { size: 17, weight: 750 });
+    const PX = 5.25;  // px per GB
+    k.rect(40, 282, 80 * PX, 40, { fill: k.TONES.teal.fill, stroke: k.TONES.teal.stroke, sw: 2, r: 6 });
+    k.text(40 + 40 * PX, 302, 'one 80 GB GPU', { size: 15, weight: 650, anchor: 'middle', color: k.TONES.teal.text });
+    k.rect(40 + 80 * PX, 282, 32 * PX, 40, { fill: k.TONES.red.fill, stroke: k.TONES.red.stroke, sw: 2, r: 6 });
+    k.text(40 + 96 * PX, 302, '32 GB too much', { size: 15, weight: 700, anchor: 'middle', color: k.TONES.red.text });
+
+    k.text(40, 362, 'ZeRO-3 / FSDP: split it across 8 GPUs → 14 GB each', { size: 17, weight: 750 });
+    for (let g = 0; g < 8; g++) {
+      const x = 40 + g * 96;
+      k.rect(x, 382, 86, 40, { fill: '#ffffff', stroke: k.TONES.teal.stroke, sw: 2, r: 6 });
+      k.rect(x + 2, 384, (14 / 80) * 82, 36, { fill: k.TONES.teal.stroke, opacity: 0.8, r: 4 });
+      k.text(x + 54, 402, '14 GB', { size: 15, weight: 650, anchor: 'middle', color: k.TONES.teal.text });
+    }
+    k.text(40, 448, 'Each box is one 80 GB GPU; the shaded part is used.', { size: 15, color: k.MUTED, italic: true });
   },
 };

@@ -5,7 +5,7 @@
 module.exports = {
   name: 'llm17b_s9_finetune_workflow',
   title: 'Fine-tuning workflow: ship only if it beats the base model',
-  desc: 'Four steps left to right. 1, Data: SFT needs prompt plus ideal-answer pairs, DPO needs a better and a worse answer for each prompt; hold out a split. 2, Train: a LoRA adapter on a frozen base model, SFT first and then DPO if you have preference pairs. 3, Evaluate: the tuned model and the base model on the same golden set, plus general skills and safety, including saying "I don\'t know". 4, Ship: merge the adapter into the weights for no extra latency, or serve it separately so many tasks share one base model. A red dashed arrow loops from Evaluate back to Data: regressed? fix the data and retrain. Under Ship: only if it wins with no regressions. Note at the bottom, the IT-help example: 1,500 good past answers, LoRA on a small model, a 150-case golden set; the house format rose from 84% to 98% but saying "I don\'t know" fell from 95% to 80%, so 150 abstain examples are added and the adapter is retrained.',
+  desc: "The fine-tuning workflow in four steps. Data: prompt and ideal-answer pairs, with a held-out split. Train: a LoRA adapter on a frozen base, SFT first, then DPO if you have preference pairs. Evaluate: the same golden set as the base model, plus general skills, safety and \"I don't know\". Ship only if it wins with no regressions. A regression loops back to the data.",
   width: 860,
   height: 440,
   draw(k) {

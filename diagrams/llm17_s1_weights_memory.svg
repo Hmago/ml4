@@ -42,5 +42,5 @@
 <rect x="734" y="338" width="36" height="4" rx="4" fill="#0d9488" stroke="none" stroke-width="1.5" opacity="0.8"/>
 <rect x="262" y="376" width="16" height="16" rx="4" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.5"/>
 <text x="286" y="384" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#6b7280" text-anchor="start" dominant-baseline="central">filled = share of the GPU’s 80 GB used by weights</text>
-<text x="30" y="412" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#6b7280" text-anchor="start" font-style="italic" dominant-baseline="central">On top: working memory for generation (KV cache, §4.3); training needs ≈ 16 bytes per parameter (§8.3).</text>
+<text x="30" y="412" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#6b7280" text-anchor="start" font-style="italic" dominant-baseline="central">On top: working memory for generation (KV cache, §4.4); training needs ≈ 16 bytes per parameter (§7.2).</text>
 </svg>

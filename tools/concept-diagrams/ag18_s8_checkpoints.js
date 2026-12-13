@@ -7,7 +7,7 @@
 module.exports = {
   name: 'ag18_s8_checkpoints',
   title: 'Checkpoints: save after every step, resume by thread id',
-  desc: 'IT-help thread chat-7f3a, request "Reset the password for the lobby kiosk account". Six steps left to right: 1 agent plans, 2 tool checks the ticket, 3 approval calls interrupt() and the run pauses, then a gap marked "waits overnight; server redeployed", 4 resume after IT security approves, 5 tool resets the kiosk password, 6 agent answers. Under each step a checkpoint c1 to c6 is written to one durable checkpointer (Postgres) under thread_id chat-7f3a. Red note: if the process crashes during step 5, invoke(None, config) reloads c4 and retries only step 5, so the reset tool must be safe to repeat. Yellow note: Command(resume="approve") answers interrupt(); the paused node re-runs from its first line, so side effects placed before interrupt() run twice. Bottom: a separate store, long-term and across threads, holds "emp-4411: laptop = MacBook since November 2026" and is read by threads chat-7f3a and chat-91bc.',
+  desc: "IT-help thread chat-7f3a, a reset of the lobby kiosk password, in six steps: plan, check the ticket, pause for approval with interrupt(), then, after an overnight wait and a redeploy, resume on approval, reset and answer. Each step writes a checkpoint, c1 to c6, to Postgres under the thread id. Notes: a crash in step 5 reloads c4 and retries only step 5, so the reset must be safe to repeat; on resume, the paused node re-runs from its first line. Bottom: a separate store keeps facts across threads.",
   width: 840,
   height: 610,
   draw(k) {

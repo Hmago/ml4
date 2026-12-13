@@ -1,11 +1,11 @@
-// Ch 18 §8.2 — agent memory as a 2-axis map: WHAT it holds (the four CoALA kinds:
+// Ch 18 §6.2 — agent memory as a 2-axis map: WHAT it holds (the four CoALA kinds:
 // working, semantic, episodic, procedural) and WHERE it lives (context window,
 // the thread's checkpoint, the long-term store, the system prompt / skills).
 // Replaces the REGENERATE verdict on agent18x_agentmemory_ai.png (image-review-18).
 module.exports = {
   name: 'ag18_s8_memory_map',
   title: 'Agent memory: what it holds, and where it lives',
-  desc: 'A four-row table for the IT-help agent. Row 1, working memory, the task in hand: "Step 3 of 5: client v5.2, gateway OK, error 809 still there"; it lives in the context window and in this thread\'s checkpoint. Row 2, semantic memory, facts: "emp-4411: laptop = MacBook (since November 2026); office: Berlin; likes short answers"; it lives in the long-term store, shared across threads. Row 3, episodic memory, past experiences: "Last month error 809 was fixed by reinstalling the VPN client"; it lives in the long-term store and is found by similarity search. Row 4, procedural memory, how to do things: "Verify identity before any reset; how to fix VPN errors"; it lives in the system prompt and in skills. Footer: the checkpointer holds this thread\'s state (short-term); the store holds facts and episodes across threads (long-term); retrieved memories are hints, not orders.',
+  desc: "Four kinds of memory in the IT-help agent. Working memory, the task in hand, lives in the context window and this thread’s checkpoint. Semantic memory, facts such as emp-4411’s laptop being a MacBook since November 2026, lives in the store, across threads. Episodic memory, past experiences such as last month’s fix for error 809, lives in the store and is found by similarity. Procedural memory, how to do things, lives in the system prompt and skills. Footer: retrieved memories are hints, not orders.",
   width: 840,
   height: 600,
   draw(k) {
@@ -25,7 +25,7 @@ module.exports = {
       { tone: 'blue', kind: 'Episodic', what: 'past experiences', ex: 'Last month, error 809 was fixed\nby reinstalling the VPN client',
         live: [{ t: 'store · by similarity', tone: 'teal' }] },
       { tone: 'gray', kind: 'Procedural', what: 'how to do things', ex: 'Verify identity before any reset;\nhow to fix VPN errors',
-        live: [{ t: 'system prompt', tone: 'yellow' }, { t: 'skill (§8.1)', tone: 'yellow' }] },
+        live: [{ t: 'system prompt', tone: 'yellow' }, { t: 'skill (§6.1)', tone: 'yellow' }] },
     ];
 
     rows.forEach((r, i) => {

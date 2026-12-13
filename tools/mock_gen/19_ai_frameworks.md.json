@@ -151,7 +151,7 @@
       "Swap SFTTrainer for PEFT's QLoraTrainer, which exists only for quantized bases"
     ],
     "answer": 1,
-    "explanation": "With a 4-bit quantization_config and a peft_config, the trainer loads the frozen base model in 4 bits and trains LoRA adapters on top, saving only the adapter. The memory maths is in Ch 17b §9.2."
+    "explanation": "With a 4-bit quantization_config and a peft_config, the trainer loads the frozen base model in 4 bits and trains LoRA adapters on top, saving only the adapter. The memory maths is in Ch 17b §10.2."
   },
   {
     "q": "In LangChain's split between 2-step RAG and agentic RAG, what changes with agentic RAG?",

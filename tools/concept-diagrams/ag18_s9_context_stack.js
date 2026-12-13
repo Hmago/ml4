@@ -6,7 +6,7 @@
 module.exports = {
   name: 'ag18_s9_context_stack',
   title: 'What fills an agent’s context on every step',
-  desc: 'A 128,000-token context window for the IT-help agent, drawn as eight stacked bands, not to scale. From the top: system prompt (2,000 tokens), tool definitions (grown from 4 to 50 tools, at about 200 tokens each, 10,000), retrieved docs such as the VPN error 809 article (6,000), memory such as the laptop model and "prefers short answers", tool results such as a VPN log excerpt, earlier turns, the newest message, and a dashed band reserved for the output (8,000), which holds the next tool call or answer, thinking included. A bracket on the left marks the first four bands as set at the start of the run, so they form a stable prefix the prompt cache can reuse; a second bracket marks tool results, turns and the newest message as growing on every step, by about 1,500 tokens. Brackets on the right group the fixed budgets (18,000) and the history share, memory to newest message, with 102,000 tokens left. Below: room for history = 128,000 − 2,000 − 10,000 − 6,000 − 8,000 = 102,000 tokens; accuracy falls as the window fills (context rot), so compact at about 80% of the history budget, about 81,600 tokens.',
+  desc: "The IT-help agent’s 128,000-token window as stacked bands: system prompt, 2,000 tokens; definitions for 50 tools, 10,000; retrieved docs, 6,000; memory; tool results; earlier turns; the newest message; and 8,000 reserved for output. The first bands are a stable prefix the prompt cache reuses; results and turns grow by about 1,500 tokens a step. Room for history = 128,000 − 2,000 − 10,000 − 6,000 − 8,000 = 102,000. Compact at about 80% of that, about 81,600 tokens.",
   width: 860,
   height: 650,
   draw(k) {

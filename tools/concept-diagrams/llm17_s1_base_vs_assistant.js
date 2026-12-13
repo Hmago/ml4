@@ -17,7 +17,7 @@ module.exports = {
     const asst = k.box(500, 192, 280, 84, { tone: 'violet', label: 'Assistant (chat model)', sub: 'pre-training + SFT\n+ preference tuning', size: 19, subSize: 16 });
     k.arrow(p.cx - 60, p.bottom + 4, base.cx + 20, base.y - 6, { width: 2.4, color: '#6b7280' });
     k.arrow(p.cx + 60, p.bottom + 4, asst.cx - 20, asst.y - 6, { width: 2.4, color: '#6b7280' });
-    k.arrow(base.right + 6, base.cy, asst.x - 6, asst.cy, { width: 2.6, color: '#7c3aed', label: 'more training (§5)', labelSize: 15 });
+    k.arrow(base.right + 6, base.cy, asst.x - 6, asst.cy, { width: 2.6, color: '#7c3aed', label: 'more training', labelSize: 15 });
 
     const bo = k.box(40, 306, 280, 104, { tone: 'yellow', label: 'What is the capital of Germany?\nWhat is the capital of Italy?\n…', size: 16, weight: 500 });
     const ao = k.box(500, 306, 280, 104, { tone: 'green', label: 'The capital of France is Paris.', size: 18 });

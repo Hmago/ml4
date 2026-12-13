@@ -34,16 +34,16 @@ module.exports = {
     k.text((gx + LX) / 2, (A.cy + E.cy) / 2, 'next\nstep', { size: 14, weight: 600, color: '#4b5563', anchor: 'middle' });
 
     // Exits.
-    const XW = 262, XX = 574;
+    const XW = 262, XX = 584;
     const exit = (y, tone, label, sub) => k.box(XX, y, XW, H, { tone, label, sub, subSize: 14, size: 17 });
     const x1 = exit(ys[0], 'red', 'out_of_steps / over_budget', 'stop; hand off with the reason');
     const x2 = exit(ys[1], 'red', 'api_error', 'the client already retried');
     const x3 = exit(ys[2], 'green', 'answered / incomplete', 'text; a cut-off reply is a failure');
     const x4 = exit(ys[3], 'yellow', 'needs_approval', 'ask: hold the call, return held[]');
-    k.arrow(A.right + 2, A.cy, x1.x - 2, x1.cy, { label: 'no', color: k.TONES.red.stroke });
-    k.arrow(B.right + 2, B.cy, x2.x - 2, x2.cy, { label: 'throws', color: k.TONES.red.stroke });
-    k.arrow(C.right + 2, C.cy, x3.x - 2, x3.cy, { label: 'no', color: k.TONES.green.stroke });
-    k.arrow(D.right + 2, D.cy, x4.x - 2, x4.cy, { label: 'ask', color: k.TONES.yellow.stroke });
+    k.arrow(A.right + 2, A.cy, x1.x - 2, x1.cy, { label: 'no', color: k.TONES.red.stroke, labelDy: -14 });
+    k.arrow(B.right + 2, B.cy, x2.x - 2, x2.cy, { label: 'throws', color: k.TONES.red.stroke, labelDy: -14 });
+    k.arrow(C.right + 2, C.cy, x3.x - 2, x3.cy, { label: 'no', color: k.TONES.green.stroke, labelDy: -14 });
+    k.arrow(D.right + 2, D.cy, x4.x - 2, x4.cy, { label: 'ask', color: k.TONES.yellow.stroke, labelDy: -14 });
 
     k.note(XX, ys[4] - 6, XW, H + 30,
       'unknown tool, bad args,\nToolFailed → "ERROR: …"\ndeny → "DENIED: …"\ntool down → tool_unavailable', { tone: 'red', size: 14 });

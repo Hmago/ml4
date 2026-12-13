@@ -52,7 +52,7 @@
       "The copies exceed the model's context window once the harness indexes all 45 of them"
     ],
     "answer": 0,
-    "explanation": "AGENTS.md holds each repo's own rules and commands, so a copied one sends the agent down the wrong build. A repo joins only when its owner fills in an inventory row (owner, build and test commands, AGENTS.md, risk tier, agent_ok switch, devbox image) and its tests run green in a devbox dry run. (§3.4)"
+    "explanation": "AGENTS.md holds each repo's own rules and commands, so a copied one sends the agent down the wrong build. A repo joins only when its owner fills in an inventory row (owner, build and test commands, AGENTS.md, risk tier, agent_ok switch, devbox image) and its tests run green in a devbox dry run. (§4.1)"
   },
   {
     "q": "An agent PR may wait days for its owner's review. How should the run wait?",
@@ -63,7 +63,7 @@
       "Have the model check back once a day and decide whether the PR is still worth keeping open"
     ],
     "answer": 1,
-    "explanation": "One durable workflow per attempt, keyed like ISSUE-4471:attempt-1, runs each station as an activity with a timeout and treats human review as a wait on a signal with a durable timer. The sandbox is throw-away, so nothing idles while people review; a crash resumes the run, and idempotency keys stop a second PR. (§3.4)"
+    "explanation": "One durable workflow per attempt, keyed like ISSUE-4471:attempt-1, runs each station as an activity with a timeout and treats human review as a wait on a signal with a durable timer. The sandbox is throw-away, so nothing idles while people review; a crash resumes the run, and idempotency keys stop a second PR. (§4.1)"
   },
   {
     "q": "For a candidate step, nothing outside the loop (tests, scans or a reviewer) can check the output, and the next action depends on what is found. Who should do it?",
@@ -85,7 +85,7 @@
       "Uber's figure includes reverted PRs, while Stripe and Shopify count only PRs kept 30 days"
     ],
     "answer": 2,
-    "explanation": "Stripe counts human-reviewed PRs written entirely by minions, Shopify counts PRs River co-authored, and Uber counts PRs attributed to local or cloud agents, not all fully agent-written. Merged also isn't kept, and self-reported isn't controlled, so quote each number with its company, date and definition, then say what it doesn't show. (§4.3)"
+    "explanation": "Stripe counts human-reviewed PRs written entirely by minions, Shopify counts PRs River co-authored, and Uber counts PRs attributed to local or cloud agents, not all fully agent-written. Merged also isn't kept, and self-reported isn't controlled, so quote each number with its company, date and definition, then say what it doesn't show. (§4.2)"
   },
   {
     "q": "The factory runs ≈120 attempts over a 10-hour working day, each taking ≈20 minutes. How many sandboxes does it need?",
@@ -140,7 +140,7 @@
       "Count how many PRs the factory opens on a staging copy of every repository"
     ],
     "answer": 2,
-    "explanation": "Run past issues in fresh sandboxes with the real fixes hidden, grade the outcome (hidden tests and holdouts pass) and the process (small diff, no weakened test, within caps), and gate on pass^k against a frozen baseline. Online, track the funnel to kept PRs and review minutes against a matched human baseline. (§4.1)"
+    "explanation": "Run past issues in fresh sandboxes with the real fixes hidden, grade the outcome (hidden tests and holdouts pass) and the process (small diff, no weakened test, within caps), and gate on pass^k against a frozen baseline. Online, track the funnel to kept PRs and review minutes against a matched human baseline. (§5.2)"
   },
   {
     "q": "With caps of 40 calls, 30 minutes or USD 5 per run, 2 CI repair rounds and 3 review rounds, what is the most one attempt can spend on model calls?",
@@ -316,7 +316,7 @@
       "Auto-approval of bulk dependency bumps by the review agent, to clear them fast"
     ],
     "answer": 2,
-    "explanation": "A weighted round-robin takes turns between teams by quota; priority lanes run security fixes before bugs and bugs before migrations; a bulk campaign spreads over days in its own low-priority lane. Back-pressure stops new runs for a team with, say, 10 agent PRs awaiting review, because review, not compute, sets the pace. (§3.4)"
+    "explanation": "A weighted round-robin takes turns between teams by quota; priority lanes run security fixes before bugs and bugs before migrations; a bulk campaign spreads over days in its own low-priority lane. Back-pressure stops new runs for a team with, say, 10 agent PRs awaiting review, because review, not compute, sets the pace. (§4.1)"
   },
   {
     "q": "An agent's PR fails a test intermittently. How do you tell a flaky test from a race that the change introduced?",
@@ -327,6 +327,6 @@
       "Quarantine the test automatically and let the owner sort it out later on"
     ],
     "answer": 0,
-    "explanation": "Re-run the failing job once and run it on the unchanged base commit: a failure that also happens on base, or vanishes, is flaky, so file a flaky-test issue for the owner rather than quarantining it yourself. If the PR fails some of several runs while base passes them all, the change caused it (a race, say), so send it to the fixer. (§4.1)"
+    "explanation": "Re-run the failing job once and run it on the unchanged base commit: a failure that also happens on base, or vanishes, is flaky, so file a flaky-test issue for the owner rather than quarantining it yourself. If the PR fails some of several runs while base passes them all, the change caused it (a race, say), so send it to the fixer. (§5.2)"
   }
 ]

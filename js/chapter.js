@@ -47,7 +47,7 @@ const chapters = [
   { id: '19b', file: 'content/19b_hands_on_lab.md', title: 'Hands-on Lab — Design & Build LLM Apps & Agents', navTitle: 'Hands-on Lab: LLM Apps & Agents', modular: true },
   { id: '19c', file: 'content/19c_microsoft_365_agents.md', title: 'Agents in Microsoft 365 — Copilot, Studio & Workflows', navTitle: 'Microsoft 365 Agents', modular: true },
   { id: '20', file: 'content/20_2026_landscape.md', title: 'The 2026 AI Landscape', modular: true },
-  { id: '↻', file: 'content/20s_deep_learning_llms_recap.md', title: 'Deep Learning & LLMs — Quick Revision', ref: true, recap: true },
+  { id: '↻', file: 'content/20s_deep_learning_llms_recap.md', title: 'LLMs & AI Agents — Quick Revision', ref: true, recap: true },
 
   { section: 'System Design Fundamentals', sectionId: 'system-design' },
   { id: '21', file: 'content/21_design_fundamentals.md', title: 'OO Design & SOLID (Java)' },

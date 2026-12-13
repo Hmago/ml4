@@ -5,7 +5,7 @@
 module.exports = {
   name: 'llm17b_s4_output_cap',
   title: 'The output cap counts thinking and the answer',
-  desc: 'Three bars on one scale from 0 to 1,500 output tokens, for an IT-help answer that needs 300 tokens on a reasoning model. Row 1, cap 1,000 at high effort: 900 hidden thinking tokens leave only 100 for the answer, so the answer is cut off with 200 tokens missing; the stop reason is max tokens, not an error, and 1,000 output tokens are billed. Row 2, cap 1,500 at high effort: 900 thinking plus the full 300-token answer, 300 tokens unused and not billed; 1,200 tokens billed. Row 3, cap 1,000 at low effort: 150 thinking plus the 300-token answer, 550 unused; 450 tokens billed. At USD 10 per million output tokens that is USD 0.010, 0.012 and 0.0045 per call.',
+  desc: "Output tokens for an IT-help answer that needs 300 tokens on a reasoning model. Cap 1,000 at high effort: 900 thinking tokens leave room for 100, so the answer is cut off, and 1,000 tokens are billed. Cap 1,500 at high effort: the answer fits; 1,200 billed. Cap 1,000 at low effort: 150 thinking plus the answer; 450 billed.",
   width: 860,
   height: 540,
   draw(k) {

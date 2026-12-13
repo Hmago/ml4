@@ -5,7 +5,7 @@
 module.exports = {
   name: 'llm17b_s1_api_call',
   title: 'One LLM API call: a request in, an answer and a bill out',
-  desc: 'Anatomy of one API call by the IT-help assistant for the question "VPN error 809 after the update — how do I fix it?". Left, the request the app sends: model (a mid-tier model, pinned version); instructions (the system prompt, 500 tokens); messages (history, help articles and the question, 6,500 tokens); tools (check ticket status, start password reset); max output tokens 1,000 (a hard cap on the reply); effort low (how long a reasoning model thinks). Middle, the model reads all 7,000 input tokens at once (prefill), then writes 300 tokens one at a time (decode). Right, the response: output (the fix steps plus a link to the help article, 300 tokens); usage, which is the bill: input 7,000, cached 0, output 300, reasoning 0; and the stop reason, here "finished"; other stop reasons are hit the cap, tool call and refused. Bottom note: this call costs 7,000 × USD 2 per million + 300 × USD 10 per million = USD 0.017, or USD 34 a day at 2,000 questions; the API is stateless, so the next turn sends the whole history again or points to a conversation the provider stores.',
+  desc: "Anatomy of one IT-help API call. The request holds the model, the instructions (500 tokens), the messages (6,500 tokens), two tools, max output tokens 1,000 and effort low. The model reads all 7,000 tokens at once, then writes 300 one by one. The response holds the output, the usage (input 7,000, cached 0, output 300, reasoning 0) and the stop reason \"finished\". The call costs USD 0.017.",
   width: 860,
   height: 628,
   draw(k) {

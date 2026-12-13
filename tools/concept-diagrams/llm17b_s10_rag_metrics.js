@@ -1,4 +1,4 @@
-// §10.4 The four RAG metrics as links between four texts: question, retrieved
+// Ch 17b §8.4 (was §10.4) The four RAG metrics as links between four texts: question, retrieved
 // chunks, answer and reference answer. IT-help VPN example: chunks ranked
 // relevant, not, relevant → context precision (1 + 2/3) / 2 = 0.83;
 // 3 of 4 reference steps in the chunks → context recall 0.75;
@@ -6,7 +6,7 @@
 module.exports = {
   name: 'llm17b_s10_rag_metrics',
   title: 'Four RAG metrics: which two texts each one compares',
-  desc: 'Four boxes: the question ("VPN error 809 after the update…") at top left, the answer (5 claims, 4 backed by the chunks) at top right, the retrieved chunks (the top 3 after reranking; chunks 1 and 3 are relevant) in the middle, and a dashed reference answer (4 fix steps written by IT staff) at the bottom. Each line between two boxes is a metric. Question to answer, green: answer relevance, does it answer the question? Question to chunks, orange: context precision, are the relevant chunks ranked first? 0.83. Chunks to answer, green: faithfulness, are the claims backed by the chunks? 0.80. Reference to chunks, orange and dashed: context recall, are the reference facts in the chunks? 0.75. A note explains: orange retrieval metrics mean fix search if low (section 7.3); green answer metrics mean fix the prompt or model if low; dashed means a reference answer is needed, so the golden set only, not live traffic.',
+  desc: "Four RAG metrics, each a link between two texts from the IT-help VPN question. Question to answer: answer relevance. Question to retrieved chunks: context precision, 0.83. Chunks to answer: faithfulness, 0.80. Reference answer to chunks: context recall, 0.75, which needs a written reference, so golden set only. Low retrieval scores mean fix search; low answer scores mean fix the prompt or the model.",
   width: 860,
   height: 640,
   draw(k) {
@@ -37,7 +37,7 @@ module.exports = {
     k.box(452, 452, 250, 58, { tone: 'orange', label: 'Context recall', sub: 'reference facts in chunks? 0.75', size: 16, subSize: 15 });
 
     k.note(36, 456, 262, 158,
-      'Orange = retrieval metrics:\nif low, fix search (§7.3).\nGreen = answer metrics:\nif low, fix prompt or model.\nDashed = needs a reference,\nso golden set only.',
+      'Orange = retrieval metrics:\nif low, fix search (§6.3).\nGreen = answer metrics:\nif low, fix prompt or model.\nDashed = needs a reference,\nso golden set only.',
       { tone: 'yellow', size: 15 });
   },
 };

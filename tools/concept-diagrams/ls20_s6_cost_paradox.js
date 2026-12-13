@@ -13,7 +13,7 @@ const f = v => (v >= 10 ? Math.round(v).toLocaleString('en-US') : v.toFixed(2));
 module.exports = {
   name: 'ls20_s6_cost_paradox',
   title: 'Prices fall about 13 times a year, and one agent redesign can spend it all',
-  desc: `The IT-help assistant answers 2,000 questions a day on a mid-tier model at USD 2 per million input tokens and USD 10 per million output tokens. Four bars of cost per day. Chat today: USD ${f(chat)}. The same assistant rebuilt as an agent that makes 8 model calls per question, each with 12,000 input and 300 output tokens: USD ${f(agent)} a day, ${(agent / chat).toFixed(1)} times the chat. Epoch AI measured that a fixed capability gets about 47% cheaper every quarter, which is ${perYear.toFixed(1)} times cheaper a year. One year later the chat costs USD ${f(chat / perYear)} a day, and the agent costs about USD ${f(agent / perYear)} a day: the same as the chat today. The whole year of price decline was spent on the redesign.`,
+  desc: 'The IT-help assistant\'s cost per day on a mid tier at USD 2 in and 10 out. Chat today: USD 34. The same assistant as an agent making 8 calls of 12,000 tokens in and 300 out: USD 432, 12.7 times more. A year later, at 47% cheaper each quarter: chat USD 2.68, agent USD 34.',
   width: 840,
   height: 556,
   draw(k) {
@@ -32,7 +32,7 @@ module.exports = {
       const y = Y0 + i * ROW;
       const w = Math.max(3, (r.v / agent) * BMAX);
       k.text(BX - 14, y + 12, r.label, { size: 17, anchor: 'end', weight: 650 });
-      k.text(BX - 14, y + 34, r.sub, { size: 14, anchor: 'end', color: k.MUTED });
+      k.text(BX - 14, y + 34, r.sub, { size: 15, anchor: 'end', color: k.MUTED });
       k.rect(BX, y + 2, w, 38, { fill: k.TONES[r.tone].stroke, opacity: 0.85, r: 5 });
       k.text(BX + w + 12, y + 21, `USD ${f(r.v)}`, { size: 17, weight: 750, color: k.TONES[r.tone].text });
     });

@@ -6,8 +6,8 @@ A comprehensive, self-contained learning platform for ML, deep learning, LLMs, s
 
 ```
   ┌─────────────────────────────────────────────────────────┐
-  │  54 study chapters · ~576 hrs of curriculum             │
-  │  ~598 hrs including references · 415+ DSA problems     │
+  │  54 study chapters · ~518 hrs of curriculum             │
+  │  ~541 hrs including references · 415+ DSA problems     │
   │  Interactive quizzes · ASCII diagrams · Chart.js visuals │
   │  Dark mode · Focus mode · Offline PWA                   │
   └─────────────────────────────────────────────────────────┘
@@ -65,22 +65,22 @@ A comprehensive, self-contained learning platform for ML, deep learning, LLMs, s
 | 16 | Deep Learning — Complete Reference | ★★★ | [16_deep_learning.md](content/16_deep_learning.md) | ~28.75 hrs (~11.5 hrs fast path) | Advanced |
 | | **Core ML Total** | | | **~95.25 hrs** | |
 
-### Deep Learning & LLMs
+### LLMs & AI Agents
 
 | Ch | Topic | Google | File | Time | Difficulty |
 |----|-------|:------:|------|------|------------|
-| 17 | LLMs — How They Work (Transformer, training, families) | ★★★ | [17_llm.md](content/17_llm.md) | ~15 hrs (~4.5 hrs core path) | Intermediate-Advanced |
-| 17b | LLMs — How You Use Them (calling, prompting, RAG, tools, evals, guardrails) | ★★★ | [17b_llm_applications.md](content/17b_llm_applications.md) | ~14.25 hrs (~7 hrs fast path) | Intermediate |
-| 17c | LLM Systems — Serving, Scaling & Measuring | ★★★ | [17c_llm_systems.md](content/17c_llm_systems.md) | ~10 hrs (~4.75 hrs fast path) | Advanced |
-| 18 | AI Agents & Tool Use (ReAct, MCP, A2A) | ★★★ | [18_ai_agents.md](content/18_ai_agents.md) | ~9.75 hrs (~4 hrs fast path) | Intermediate-Advanced |
-| 18b | Agents in Production (failures, evals, sandboxing) | ★★★ | [18b_agents_in_production.md](content/18b_agents_in_production.md) | ~6.25 hrs (~2.5 hrs fast path) | Advanced |
-| 18c | Agentic Factories (issue → PR production lines: stations, fix loops, risk tiers, test gaming, security, metrics, scale; telling your factory story) | ★★ | [18c_agentic_factories.md](content/18c_agentic_factories.md) | ~6.5 hrs (~2.25 hrs fast path) | Advanced |
-| 19 | AI Frameworks & SDKs (LangChain, LangGraph, vendor agent SDKs) | ★★★ | [19_ai_frameworks.md](content/19_ai_frameworks.md) | ~7.25 hrs (~3.25 hrs fast path) | Intermediate-Advanced |
-| 19b | Hands-on Lab — Design & Build LLM Apps & Agents (TypeScript: design sheet, RAG, tools, harness, MCP, LangGraph, evals, guardrails, cost; PR-review capstone + 4 agent design tutorials + a mini factory) | ★★★ | [19b_hands_on_lab.md](content/19b_hands_on_lab.md) | ~17.25 hrs (~9.25 hrs fast path) + hands-on | Intermediate-Advanced |
-| 19c | Agents in Microsoft 365 (Copilot harness, declarative & custom engine agents, API/MCP actions, Copilot Studio harnesses, agentic workflows, Agent 365, Copilot Credits; 11 whiteboards; design problems incl. a PowerPoint agent and a PR review-and-merge agent) | ★ | [19c_microsoft_365_agents.md](content/19c_microsoft_365_agents.md) | ~5.75 hrs (~5.25 hrs fast path) | Intermediate |
-| 20 | The 2026 AI Landscape (frontier models, regulation) | ★★ | [20_2026_landscape.md](content/20_2026_landscape.md) | ~6.5 hrs (~3 hrs fast path) | Intermediate |
-| ↻ | **Deep Learning & LLMs — Quick Revision** (recap of Ch 16–20; no read status / quiz) | ★★ | [20s_deep_learning_llms_recap.md](content/20s_deep_learning_llms_recap.md) | ~8.75 hrs | All Levels |
-| | **Deep Learning & LLMs Total** | | | **~107.25 hrs** | |
+| 17 | LLMs — How They Work (short topics with a map per section: tokens, attention, generation, training, MoE, scale) | ★★★ | [17_llm.md](content/17_llm.md) | ~4 hrs (~2.5 hrs core path) | Intermediate |
+| 17b | LLMs — How You Use Them (calling, prompting, RAG, tools, evals, guardrails, measuring models) | ★★★ | [17b_llm_applications.md](content/17b_llm_applications.md) | ~4 hrs (~3.25 hrs core path) | Intermediate |
+| 17c | LLM Systems — Serving & Scaling (batching, caching, quantisation, GPUs, cost) | ★★★ | [17c_llm_systems.md](content/17c_llm_systems.md) | ~3.25 hrs (~2.5 hrs core path) | Advanced |
+| 18 | AI Agents & Tool Use (ReAct, MCP, A2A) | ★★★ | [18_ai_agents.md](content/18_ai_agents.md) | ~4 hrs (~3.5 hrs core path) | Intermediate-Advanced |
+| 18b | Agents in Production (failures, evals, sandboxing) | ★★★ | [18b_agents_in_production.md](content/18b_agents_in_production.md) | ~3 hrs (~2.5 hrs core path) | Advanced |
+| 18c | Agentic Factories (issue → PR production lines: stations, fix loops, risk tiers, test gaming, security, metrics, scale; telling your factory story) | ★★ | [18c_agentic_factories.md](content/18c_agentic_factories.md) | ~2.75 hrs (~2.25 hrs core path) | Advanced |
+| 19 | AI Frameworks & SDKs (LangChain, LangGraph, vendor agent SDKs) | ★★★ | [19_ai_frameworks.md](content/19_ai_frameworks.md) | ~3 hrs (~2.5 hrs core path) | Intermediate-Advanced |
+| 19b | Hands-on Lab — Design & Build LLM Apps & Agents (TypeScript: design sheet, RAG, tools, harness, MCP, LangGraph, evals, guardrails, cost; PR-review capstone + 4 agent design tutorials + a mini factory) | ★★★ | [19b_hands_on_lab.md](content/19b_hands_on_lab.md) | ~10.75 hrs (~7.5 hrs core path) + hands-on | Intermediate-Advanced |
+| 19c | Agents in Microsoft 365 (Copilot harness, declarative & custom engine agents, API/MCP actions, Copilot Studio harnesses, agentic workflows, Agent 365, Copilot Credits; 11 whiteboards; design problems incl. a PowerPoint agent and a PR review-and-merge agent) | ★ | [19c_microsoft_365_agents.md](content/19c_microsoft_365_agents.md) | ~3 hrs (~2 hrs core path) | Intermediate |
+| 20 | The 2026 AI Landscape (frontier models, regulation) | ★★ | [20_2026_landscape.md](content/20_2026_landscape.md) | ~3 hrs (~2.75 hrs core path) | Intermediate |
+| ↻ | **LLMs & AI Agents — Quick Revision** (recap of Ch 17–20, incl. 18c & 19c: decision guides, numbers to memorise, top traps, plain-English key words, per-chapter self-test cards, one-page summary; no read status / quiz) | ★★ | [20s_deep_learning_llms_recap.md](content/20s_deep_learning_llms_recap.md) | ~9.25 hrs | All Levels |
+| | **LLMs & AI Agents Total** | | | **~50 hrs** | |
 
 ### System Design
 
@@ -170,7 +170,7 @@ assumptions, not official company interview frequencies or measured production a
 
 | | | | | | |
 |----|-------|:------:|------|------|------------|
-| | **All chapters, including references and recaps** | | | **~598 hrs + practice** | |
+| | **All chapters, including references and recaps** | | | **~541 hrs + practice** | |
 
 This total sums the chapter estimates above, rounded to the nearest quarter hour. The dashboard
 shows the curriculum only: it excludes the roadmap, reference chapters, recaps, the optional
@@ -289,7 +289,7 @@ ication   sion            ing       sionality      Learning Learning
   Ch 16 (Deep Learning Reference)
        │
        ▼
-  Ch 17 (LLMs) ← split in three: 17 / 17b / 17c, ~39 hrs total (~16.5 hrs on the core/fast paths)
+  Ch 17 (LLMs) ← split in three: 17 / 17b / 17c, ~11.25 hrs total (~8.25 hrs on the core paths)
        │
        ▼
   Ch 18 (Agents & Tool Use)  →  Ch 19 (Frameworks)  →  Ch 19b (Hands-on Lab)  →  Ch 20 (2026 Landscape)

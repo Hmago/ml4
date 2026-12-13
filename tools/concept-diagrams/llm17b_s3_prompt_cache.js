@@ -7,7 +7,7 @@
 module.exports = {
   name: 'llm17b_s3_prompt_cache',
   title: 'Prompt caching: reuse the stable start of the prompt',
-  desc: 'Two bars, drawn to scale, for one 7,000-token call of the IT-help assistant. Top, a cache hit with the stable parts first: system prompt with tools and pinned facts (700 tokens), the summary (800) and the earlier turns (3,500) form a 5,000-token stable prefix read from the cache at 10% of the input price; this question\'s help articles (1,500) and the newest turn (500) are 2,000 new tokens at full price. Input cost per call: USD 0.005. Bottom, a cache miss: a timestamp at the very start changes token 1 on every call, so nothing matches and all 7,000 tokens are paid at full price, USD 0.014 per call. Below, input cost per day for 2,000 calls when 3 in 4 calls arrive while the cache is warm: USD 28 without caching, USD 14.50 with caching. Output (USD 6 a day) is never cached, so the total falls from USD 34 to USD 20.50 a day, about USD 1,020 to 615 a month.',
+  desc: "Two bars for one 7,000-token IT-help call. Cache hit: the stable first 5,000 tokens are read from the cache at 10% of the price, and only 2,000 new tokens pay full price. Cache miss: a timestamp at the very start changes token 1, so all 7,000 tokens pay full price. With 3 in 4 calls hitting, daily input falls from USD 28 to USD 14.50.",
   width: 860,
   height: 610,
   draw(k) {

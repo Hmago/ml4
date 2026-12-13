@@ -5,7 +5,7 @@
 module.exports = {
   name: 'ag18_s9_four_moves',
   title: 'Four moves keep an agent’s context lean',
-  desc: 'The IT-help agent at step 40 of a VPN-outage investigation. In the middle, its context window after four moves, as stacked strips: system prompt and retrieved docs (8,000 tokens), 3 to 5 tools loaded on demand (1,500), a summary of steps 1 to 30 (3,000), a NOTES.md file with the plan and decisions (500), steps 31 to 40 kept word for word (15,000), and a log summary (1,500), with free room below. Four boxes point at the strips they change. Select, top left: load only what this step needs; tool search loads 3 to 5 of the 50 tools instead of all 10,000 tokens of definitions. Write, bottom left: keep the plan, findings and decisions in NOTES.md, outside the window, and re-read it every step. Compress, top right: steps 1 to 30 (45,000 tokens) become a 3,000-token summary, and old tool results are cleared. Isolate, bottom right: a sub-agent reads the 20,000-token raw log in its own window and returns a 1,500-token summary. Bottom: input per step falls from 98,000 to 29,500 tokens (−70%), about USD 0.20 to 0.06 a step at an illustrative USD 2 per million input tokens.',
+  desc: "The IT-help agent at step 40 of a VPN-outage investigation, with four moves around its context window. Select: tool search loads 3 to 5 of 50 tools, 1,500 tokens. Write: the plan and decisions live in NOTES.md, 500 tokens. Compress: steps 1 to 30, 45,000 tokens, become a 3,000-token summary. Isolate: a sub-agent reads a 20,000-token log and returns 1,500. Input per step falls from 98,000 to 29,500 tokens, about USD 0.20 to 0.06 a step.",
   width: 860,
   height: 584,
   draw(k) {

@@ -5,7 +5,7 @@
 module.exports = {
   name: 'ag18b_s2_eval_loop',
   title: 'The agent eval loop: every bad trace becomes a new eval task',
-  desc: 'Two rows for the IT-help agent. Top row, offline, on every change: eval tasks (40 tasks, each with a start state and a success check, mined from traces and escalations) go to a harness run (reset the sandbox before every trial, mocked or test tools, 5 trials per task, about 15 US dollars a run), then to graders (code checks the end state, the tool order, at most 6 steps and no forbidden calls; an LLM judge grades only the open-ended parts), then to a CI gate (pass^5, cost and steps compared with a frozen baseline, case by case; otherwise the merge is blocked). If the gate passes, the change moves down to the bottom row, online, all the time: shadow mode then a canary (the agent proposes but nothing executes, then 5% of employees), then the AgentOps dashboard (success, tool errors, steps p95, cost per task, hand-off rate), then a bad trace is found, for example a wrong reset, a 9-step thrash or an escalation. A long arrow takes that bad trace back up into the eval tasks as a new task.',
+  desc: "Offline, on every change: 40 eval tasks go to a harness run (fresh sandbox, mocked tools, 5 trials per task, about USD 15), then to graders (code checks the end state, order, step count and forbidden calls; a judge grades only open-ended parts), then to a CI gate comparing pass^5, cost and steps with a frozen baseline. If it passes, online: shadow mode, a 5% canary and an AgentOps dashboard. Any bad trace becomes a new eval task.",
   width: 860,
   height: 548,
   draw(k) {
@@ -22,9 +22,9 @@ module.exports = {
     const d = k.box(650, Y1, 176, H, { tone: 'yellow', label: 'CI gate', sub: 'pass^5, cost, steps\nvs frozen baseline,\ncase by case', subSize: SUB });
 
     const mid1 = Y1 + H / 2;
-    k.arrow(a.right + 2, mid1, b.x - 2, mid1);
-    k.arrow(b.right + 2, mid1, c.x - 2, mid1);
-    k.arrow(c.right + 2, mid1, d.x - 2, mid1);
+    k.arrow(a.right, mid1, b.x, mid1);
+    k.arrow(b.right, mid1, c.x, mid1);
+    k.arrow(c.right, mid1, d.x, mid1);
 
     const e = k.box(646, Y2, 184, H, { tone: 'green', label: 'Shadow, canary', sub: 'proposes, nothing\nexecutes; then 5%\nof employees', subSize: SUB });
     const f = k.box(356, Y2, 254, H, { tone: 'teal', label: 'AgentOps dashboard', sub: 'success, tool errors,\nsteps p95, cost per task,\nhand-off rate', subSize: SUB });

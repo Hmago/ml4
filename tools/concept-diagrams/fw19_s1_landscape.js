@@ -23,7 +23,7 @@ const ROWS = [
 module.exports = {
   name: 'fw19_s1_landscape',
   title: 'Five kinds of agent tooling',
-  desc: 'Five stacked bands, from the most code you write at the top to the least at the bottom, with examples as of December 2026. 1, raw model SDK: you write the loop, tool dispatch, retries and state yourself; examples openai, anthropic and google-genai. 2, framework: standard parts plus a basic agent loop, and you assemble the agent; open-source examples LangChain, LlamaIndex, Pydantic AI, DSPy and CrewAI; vendor SDKs OpenAI Agents SDK, Google ADK, Microsoft Agent Framework and AWS Strands Agents. 3, runtime: durable runs that save every step, resume, pause for a human and stream; examples LangGraph, Temporal and Inngest. 4, harness: a ready agent with planning, files, sub-agents and context control; examples Deep Agents, the Claude Agent SDK, Claude Code and GitHub Copilot CLI. 5, managed platform: someone else runs it, with scaling, sessions, memory and identity; examples AWS Bedrock AgentCore, Google Agent Runtime, Microsoft Foundry Agent Service, LangSmith Deployment and the OpenAI Agents API, in beta. A left arrow runs from "more control" at the top to "less to build" at the bottom. Footer: the kinds stack — LangChain\'s create_agent runs on LangGraph, Deep Agents is built on LangChain, and AgentCore or Agent Runtime can host an agent built with any framework.',
+  desc: "Five stacked bands, from the most code you write to the least, with examples as of December 2026. Raw model SDK: you write the loop (openai, anthropic, google-genai). Framework: parts you assemble (LangChain, LlamaIndex, Pydantic AI, DSPy, CrewAI and the vendor SDKs). Runtime: durable runs (LangGraph, Temporal, Inngest). Harness: a ready agent (Deep Agents, the Claude Agent SDK, Claude Code, GitHub Copilot CLI). Managed platform: someone else runs it (Bedrock AgentCore, Google Agent Runtime, Foundry Agent Service, LangSmith Deployment, the OpenAI Agents API). Footer: the kinds stack, so pick one per layer.",
   width: 860,
   height: 770,
   draw(k) {
@@ -45,8 +45,8 @@ module.exports = {
         const ly = y + 44 + i * LINE_H;
         let cx = X + 16;
         if (ln.prefix) {
-          k.text(cx, ly + 15, ln.prefix, { size: 14, weight: 650, color: k.MUTED, italic: true });
-          cx += 100;
+          k.text(cx, ly + 15, ln.prefix, { size: 15, weight: 650, color: k.MUTED, italic: true });
+          cx += 106;
         }
         ln.chips.forEach(c => {
           const g = k.chip(cx, ly, c, { tone: 'white', size: 15, h: 30, r: 15, mono: ln.mono, color: t.text, stroke: t.stroke });
@@ -58,9 +58,9 @@ module.exports = {
     const bottom = y - GAP;
 
     // Control axis on the left.
-    k.text(38, top + 10, 'more\ncontrol', { size: 13, weight: 650, anchor: 'middle', color: k.MUTED, baseline: 'top' });
-    k.arrow(38, top + 52, 38, bottom - 46, { color: '#6b7280', width: 2.2 });
-    k.text(38, bottom - 4, 'less to\nbuild', { size: 13, weight: 650, anchor: 'middle', color: k.MUTED, baseline: 'bottom' });
+    k.text(38, top + 10, 'more\ncontrol', { size: 15, weight: 650, anchor: 'middle', color: k.MUTED, baseline: 'top' });
+    k.arrow(38, top + 56, 38, bottom - 50, { color: '#6b7280', width: 2.2 });
+    k.text(38, bottom - 4, 'less to\nbuild', { size: 15, weight: 650, anchor: 'middle', color: k.MUTED, baseline: 'bottom' });
 
     k.note(X, bottom + 22, W, 62,
       'The kinds stack: LangChain’s create_agent runs on LangGraph; Deep Agents is built on LangChain;\nAgentCore and Agent Runtime host an agent built with any framework. Pick one per layer.',

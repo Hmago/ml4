@@ -32,7 +32,7 @@ const ROWS = [
 module.exports = {
   name: 'ls20_s1_lineup',
   title: 'The frontier line-up, December 2026: three labs, three tiers',
-  desc: 'A three-by-three grid of closed frontier models as of 3 December 2026, with list prices in USD per million tokens, input then output. Top tier: OpenAI GPT-6.2 Astra 8 and 40; Anthropic Claude Fable 5.2 8 and 40, and Claude Opus 5.5 4 and 20; Google Gemini 4 Carbon 4 and 20. Mid tier: GPT-6.2 Sol 2 and 10; Claude Sonnet 5.5 2 and 10; Gemini 4 Neon 3 and 15, and Gemini 4 Hydrogen 1.50 and 7.50. Small tier: GPT-6 Luna 0.10 and 0.50; Claude Haiku 5.5 0.10 and 0.50; Gemini 3.5 Flash-Lite 0.30 and 2.50. A note says Gemini 4 Argon is deprecated and routes to Carbon from 15 December 2026. Below, the daily cost of the IT-help assistant, 2,000 questions a day with 7,000 tokens in and 300 out: top tier USD 136, mid tier USD 34, small tier USD 1.70. The top tier costs 80 times the small tier from the same lab; the three labs\' mid tiers are within 2 times of each other.',
+  desc: 'The closed frontier line-up on 3 December 2026, in USD per million tokens in and out. Top: GPT-6.2 Astra and Claude Fable 5.2 at 8 and 40; Claude Opus 5.5 and Gemini 4 Carbon at 4 and 20. Mid: GPT-6.2 Sol and Claude Sonnet 5.5 at 2 and 10; Gemini 4 Neon 3 and 15, Hydrogen 1.50 and 7.50. Small: GPT-6 Luna and Claude Haiku 5.5 at 0.10 and 0.50; Gemini 3.5 Flash-Lite 0.30 and 2.50. The IT-help assistant costs USD 136, 34 or 1.70 a day.',
   width: 840,
   height: 690,
   draw(k) {
@@ -45,7 +45,7 @@ module.exports = {
     const heights = [104, 104, 70];
     ROWS.forEach((row, r) => {
       const h = heights[r];
-      k.box(24, y, 116, h, { tone: row.tone, label: row.tier, sub: row.sub, size: 18, subSize: 14 });
+      k.box(24, y, 116, h, { tone: row.tone, label: row.tier, sub: row.sub, size: 18, subSize: 15 });
       row.cells.forEach((cell, c) => {
         const x = X0 + c * (CW + GAP);
         k.rect(x, y, CW, h, { fill: '#ffffff', stroke: k.TONES[row.tone].stroke, sw: 1.5, r: 10 });
@@ -65,7 +65,7 @@ module.exports = {
     // Daily cost bars
     const BY = y + 66, BX = 250, BMAX = 300;
     k.text(24, BY, 'IT-help assistant: cost per day', { size: 17, weight: 750 });
-    k.text(24, BY + 22, '2,000 questions × (7,000 in + 300 out)', { size: 14, color: k.MUTED });
+    k.text(24, BY + 22, '2,000 questions × (7,000 in + 300 out)', { size: 15, color: k.MUTED });
     const bars = [
       { label: 'Top (Astra, Fable)', v: day(8, 40), tone: 'violet' },
       { label: 'Mid (Sol, Sonnet)', v: day(2, 10), tone: 'blue' },

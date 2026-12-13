@@ -7,7 +7,7 @@
 module.exports = {
   name: 'ag18b_s5_durable_agent',
   title: 'A long-running agent is a durable job',
-  desc: 'Architecture of a long-running agent, using the IT-help nightly ticket sweep. Left, three triggers start a run: a schedule at 02:00, an event such as a ticket being filed, and a command. The durable run checkpoints after every step: step 1 lists tickets and step 2 checks their status, both completed; step 3, sending a reminder, crashes; step 4, closing solved tickets, has not run. Each completed step saves the goal, the step number and every model and tool result to a checkpoint store, a database; steps 1 and 2 are saved. After a crash, steps 1 and 2 are replayed from the store and the run resumes at step 3, not step 1. Below, three guards: before each phase, check the goal is still valid (is ticket INC-48250 still open?); at each use, check the permission is still valid (is the employee still employed?); on each side effect, send an idempotency key built from ticket, action and date (section 5.2). Around the run: budgets and timeouts per step and per task, an approval channel that can wait for days at no cost, expiry, cancel and a kill switch, an audit trail, and a dead-letter queue with an alert for tasks that keep failing.',
+  desc: "The nightly ticket sweep as a durable job. A schedule, an event or a command starts a run that checkpoints after every step. Step 3 crashes; after a restart, steps 1 and 2 are replayed from the checkpoint store and the run resumes at step 3. Three guards: re-check the goal before each phase, re-check permissions at each use, and key each side effect by ticket, action and date. Around the run: budgets, an approval channel, expiry, cancel, a kill switch, an audit trail and a dead-letter queue.",
   width: 860,
   height: 640,
   draw(k) {
@@ -31,7 +31,7 @@ module.exports = {
       { label: 'Step 3 ✗', sub: 'crash mid-send', tone: 'red' },
       { label: 'Step 4', sub: 'close solved', tone: 'gray' },
     ];
-    const SX = 262, SW = 124, SG = 16, SY = 150, SH = 62;
+    const SX = 262, SW = 120, SG = 22, SY = 150, SH = 62;
     steps.forEach((s, i) => {
       const x = SX + i * (SW + SG);
       k.box(x, SY, SW, SH, { tone: s.tone, label: s.label, sub: s.sub, size: 16, subSize: 15, subColor: k.INK });

@@ -5,7 +5,7 @@
 module.exports = {
   name: 'llm17b_s5_intrinsic_extrinsic',
   title: 'Intrinsic vs extrinsic hallucination',
-  desc: 'The IT-help assistant is asked "VPN error 809 after the update — how do I fix it?" and retrieves help-desk article KB-0809, which says: "Error 809: the firewall is blocking the VPN. Reset the network adapter, then restart the laptop." Left panel, intrinsic hallucination: the answer says "Reset the network adapter. No restart is needed — just reconnect the VPN." The second part contradicts the source, which says to restart. Catch it by comparing each claim with the source, a faithfulness check. Right panel, extrinsic hallucination: the answer says "Reset the network adapter, then restart the laptop. If that fails, install VPN client 7.2 from the portal." The last sentence appears in no source; true or not, it cannot be checked. Catch it by requiring a citation for every claim and flagging claims without one.',
+  desc: "The retrieved article KB-0809 says: reset the network adapter, then restart the laptop. Left, an intrinsic hallucination: \"No restart is needed\", which contradicts the source; catch it with a faithfulness check. Right, an extrinsic hallucination: \"install VPN client 7.2 from the portal\", which no source mentions; catch it by requiring a citation for every claim.",
   width: 840,
   height: 528,
   draw(k) {

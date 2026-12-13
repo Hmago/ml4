@@ -58,7 +58,7 @@ const PER_LAYER = PATH.map(p => p.hops.length);
 module.exports = {
   name: 'llm17b_s6_hnsw',
   title: 'HNSW: express layers on top, every vector at the bottom',
-  desc: `An HNSW index drawn as three stacked layers. Layer 2 holds 3 vectors with long links, like express stops; layer 1 holds 8; layer 0 holds all 20 vectors with short links, like every stop on a local line. Every vector in a layer is also in every layer below it, shown by dotted vertical lines. A search starts at the entry point in layer 2 and hops to whichever linked neighbour is closest to the query; when no neighbour is closer, it drops to the same vector one layer down and repeats. Here it makes ${PER_LAYER[0]} hops in layer 2, ${PER_LAYER[1]} in layer 1 and ${PER_LAYER[2]} in layer 0 (${HOPS} in all, plus 2 drops) and ends at the green nearest vector, the same answer as comparing the query with all 20. With N vectors this takes roughly log N hops instead of N comparisons.`,
+  desc: "An HNSW index as three layers: layer 2 holds 3 vectors with long links, layer 1 holds 8, and layer 0 holds all 20 with short links. A search starts at the entry point on the top layer, hops to the neighbour closest to the query, drops a layer when no neighbour is closer, and ends at the nearest vector: 5 hops and 2 drops instead of checking all 20.",
   width: 840,
   height: 640,
   draw(k) {

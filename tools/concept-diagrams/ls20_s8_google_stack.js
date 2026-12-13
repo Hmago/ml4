@@ -10,7 +10,7 @@ const POD_EF = (9216 * 4614 / 1e6).toFixed(1); // 42.5
 module.exports = {
   name: 'ls20_s8_google_stack',
   title: "Google's AI stack in three layers: models, platform and chips (December 2026)",
-  desc: `Three stacked layers. Layer 1, models: Gemini 4 Carbon, Neon and Hydrogen, from deepest reasoning to fastest; Gemini 3.5 Flash-Lite for bulk work; Gemini Nano on Android devices; Gemma 4 open weights; media models Nano Banana for images, Gemini Omni and Veo for video, Gemini 4 Live for voice and Lyria for music. Layer 2, the platform: Gemini Enterprise Agent Platform, the successor to Vertex AI since 22 April 2026, in four blocks. Build: the Agent Development Kit (ADK), low-code Agent Studio, and Model Garden with over 200 models. Run: Agent Runtime with sessions, Memory Bank and Agent Sandbox. Govern: Agent Identity, Agent Registry, and Agent Gateway with Model Armor. Measure: Agent Evaluation, Simulation and Observability. Employees reach the agents through the Gemini Enterprise app. Layer 3, chips: TPU7x Ironwood, with 4,614 FP8 teraFLOPS and 192 GiB of HBM at 7.38 TB/s per chip, and 9,216 chips per pod for about ${POD_EF} exaFLOPS. TPU 8t for training and TPU 8i for serving were announced in April 2026.`,
+  desc: 'Google\'s stack in three layers, December 2026. Models: Gemini 4 Carbon, Neon and Hydrogen, Gemini 3.5 Flash-Lite, Gemini Nano on device, open Gemma 4, and media models. Platform: Gemini Enterprise Agent Platform, Vertex AI\'s successor since 22 April 2026, to build (ADK, Agent Studio, Model Garden), run (Agent Runtime, Memory Bank), govern (Identity, Registry, Gateway with Model Armor) and measure agents. Chips: TPU7x Ironwood.',
   width: 860,
   height: 680,
   draw(k) {
@@ -25,7 +25,7 @@ module.exports = {
       { label: 'Gemini 4 Hydrogen', tone: 'violet' },
       { label: 'Gemini 3.5 Flash-Lite', tone: 'violet' },
     ], { size: 16, h: 36 });
-    k.text(40, L1 + 74, 'deepest reasoning  →  fastest and cheapest', { size: 14, color: k.MUTED });
+    k.text(40, L1 + 74, 'deepest reasoning  →  fastest and cheapest', { size: 15, color: k.MUTED });
     k.tokens(40, L1 + 96, [
       { label: 'Gemini Nano · on device', tone: 'teal' },
     ], { size: 15, h: 32 });

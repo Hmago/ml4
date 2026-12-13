@@ -5,7 +5,7 @@
 module.exports = {
   name: 'llm17b_s8_tool_call',
   title: 'Tool calling: one id ties each result to its call',
-  desc: 'Two lanes, your app on the left and the model on the right, for the IT-help question "Is my ticket INC-48213 fixed yet?". Step 1, app: send the question plus a tool definition: name check_ticket_status, description "Look up a ticket\'s status", one required string parameter ticket_id, strict mode on. Step 2, model call 1: instead of text the model returns a tool call with id call_7, name check_ticket_status and arguments ticket_id INC-48213; the stop reason is "tool call". Step 3, app: your code checks that the arguments match the schema and that this user owns INC-48213, then runs the lookup. Step 4, app: send the result back with the same id call_7 and the output status "In progress", team "Network". Step 5, model call 2: the model answers in text, "INC-48213 is in progress with the Network team." The id lines are highlighted in both the call and the result. Footer: the model only proposes; your code decides whether a call runs, and every call id needs exactly one result or the next request fails. One tool round costs 2 model calls.',
+  desc: "One tool round for \"Is my ticket INC-48213 fixed yet?\". The app sends the question and the check_ticket_status tool. Model call 1 returns a tool call with id call_7 instead of text. The app checks the arguments and that the user owns the ticket, runs the lookup, and returns the result with the same id. Model call 2 answers: \"INC-48213 is in progress with the Network team.\"",
   width: 840,
   height: 660,
   draw(k) {

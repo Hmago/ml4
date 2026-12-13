@@ -29,6 +29,6 @@ module.exports = {
       }
     });
     k.legend(262, 384, [{ tone: 'teal', label: 'filled = share of the GPU’s 80 GB used by weights' }], { size: 15 });
-    k.text(30, 412, 'On top: working memory for generation (KV cache, §4.3); training needs ≈ 16 bytes per parameter (§8.3).', { size: 15, color: k.MUTED, italic: true });
+    k.text(30, 412, 'On top: working memory for generation (KV cache, §4.4); training needs ≈ 16 bytes per parameter (§7.2).', { size: 15, color: k.MUTED, italic: true });
   },
 };

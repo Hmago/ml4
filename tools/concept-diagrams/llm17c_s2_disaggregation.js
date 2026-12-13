@@ -7,7 +7,7 @@
 module.exports = {
   name: 'llm17c_s2_disaggregation',
   title: 'Disaggregated serving: prefill and decode on separate GPU pools',
-  desc: 'Top, a flow: a router sends each request to a prefill pool (compute-bound and bursty, sized to prompt volume), which ships the request\'s KV cache to a decode pool (memory-bound and long-lived, sized to the number of concurrent streams), which streams the answer\'s tokens to the user. For Llama-3-70B at 320 KiB per token, a 10,000-token prompt has a KV cache of about 3.3 GB. Bottom, a bar chart of the time to move those 3.3 GB over four links, compared with a dashed line at the 1.5 seconds it takes to prefill the prompt on two H100 GPUs at half their peak: NVLink inside one node at 450 GB/s each way takes about 7 ms (free); InfiniBand NDR at 50 GB/s about 66 ms (fine, and it can be streamed layer by layer during prefill); 100 Gb Ethernet at 12.5 GB/s about 0.26 s (marginal); 10 Gb Ethernet at 1.25 GB/s about 2.6 s, longer than the prefill itself (ruinous). A note gives the rule: transfer time equals prompt tokens times KV bytes per token divided by link bandwidth, and it must be small next to the prefill time.',
+  desc: 'A router sends each request to a prefill pool, which ships the KV cache to a decode pool that streams the answer. For a 10,000-token prompt on Llama 3 70B the cache is 3.3 GB, and the prefill takes about 1.5 s. Moving it takes about 7 ms over NVLink (free), 66 ms over InfiniBand (fine), 0.26 s over 100 Gb Ethernet (marginal) and 2.6 s over 10 Gb Ethernet, longer than the prefill itself (ruinous).',
   width: 860,
   height: 600,
   draw(k) {
@@ -40,7 +40,7 @@ module.exports = {
     rows.forEach((r, i) => {
       const y = RY + i * RH, t = k.TONES[r.tone];
       k.text(32, y + 12, r.link, { size: 16, weight: 650 });
-      k.text(32, y + 32, r.bw, { size: 14, color: k.MUTED });
+      k.text(32, y + 32, r.bw, { size: 15, color: k.MUTED });
       const w = Math.max(3, r.t * PXS);
       k.rect(BX, y + 6, w, 30, { fill: t.stroke, opacity: 0.85, r: 4 });
       k.text(BX + w + 8, y + 21, r.val, { size: 16, weight: 700, color: t.text });

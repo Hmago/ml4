@@ -4,7 +4,7 @@
 module.exports = {
   name: 'fw19_s6_hf_toolkit',
   title: 'Hugging Face by job: find, try, adapt, serve',
-  desc: 'Four columns joined by arrows, one per job, each with what you use and what to watch out for. 1 Find: the Hub, with 3.29 million models and 1.16 million datasets on 4 December 2026; search by task, size and licence and read the model card; watch out: open weights are not always an open licence. 2 Try: transformers 5; pipeline() runs a model in two lines and AutoModel gives full control; watch out: minor releases come weekly, so pin versions. 3 Adapt: TRL plus PEFT; SFTTrainer with a LoraConfig, or DPO and GRPO trainers; watch out: an adapter only runs on its exact base model. 4 Serve: Inference Providers or Endpoints, or vLLM and SGLang on your own GPUs; an OpenAI-compatible API; watch out: pipeline() is not a server, it has no continuous batching. Footer: LoRA and when to fine-tune are in Ch 17b section 9; serving engines in Ch 17c section 5.1.',
+  desc: "Four columns, one per job. Find: the Hub, with 3.29 million models and 1.16 million datasets; watch the licence. Try: transformers 5 and pipeline(); pin versions. Adapt: TRL with PEFT LoRA adapters; an adapter needs its exact base model. Serve: Inference Providers or Endpoints, or vLLM and SGLang; pipeline() is not a server. Footer: the concepts are in Ch 17b and Ch 17c.",
   width: 840,
   height: 540,
   draw(k) {
@@ -43,7 +43,7 @@ module.exports = {
     });
 
     k.note(24, 470, 792, 48,
-      'Concepts live elsewhere: LoRA and when to fine-tune → Ch 17b §9 · serving engines → Ch 17c §5.1.',
+      'Concepts live elsewhere: LoRA and when to fine-tune → Ch 17b · serving engines → Ch 17c.',
       { tone: 'yellow', size: 16 });
   },
 };

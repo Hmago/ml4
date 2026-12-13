@@ -5,7 +5,7 @@
 module.exports = {
   name: 'llm17b_s2_prompt_loop',
   title: 'Change a prompt like code: test, change, re-run, compare, then ship or roll back',
-  desc: 'A loop of four boxes in a row, then two outcomes. 1, Test: run the golden set on the live prompt v7, baseline 53 of 60 pass. 2, Change: make one edit to get v8, asking which VPN client the user has. 3, Re-run: the same 60 cases on the same model version; v8 also passes 53 of 60. 4, Compare per slice: VPN cases gain 3, password cases lose 3. If any slice drops, roll back: keep v7 live, fix the edit and try again (an arrow returns to Change). If no slice drops, ship: a canary on 5% of traffic, then 100%, while watching live metrics; an arrow labelled next change returns to Test. Bottom left, the golden set: 60 real questions tagged by slice (VPN 12, password 15, other 33), plus every production failure. Footer: log the prompt version, its hash and the model version with every call, so "what changed?" is one query.',
+  desc: "Changing a prompt like code, in four steps. Test the live prompt v7 on 60 golden cases: 53 pass. Make one change to get v8. Re-run the same cases on the same model: 53 pass. Compare per slice: VPN up 3, password down 3. A slice dropped, so roll back and fix the edit. If no slice drops, ship to a 5% canary, then to everyone.",
   width: 850,
   height: 486,
   draw(k) {

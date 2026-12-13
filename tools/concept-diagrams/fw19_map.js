@@ -1,88 +1,71 @@
-// Ch 19 front — chapter map. The IT-help agent's stack, bottom-up from the model API to a managed
-// platform, with tools over MCP, multi-agent and tracing/evals around it; a badge on every box names
-// the Ch 19 section that covers it. Solid = what the IT-help agent uses; dashed = not needed yet.
-// (§1.1's fw19_s1_landscape shows the five kinds with examples; this map shows one real stack.)
-const L = { x: 20, w: 150 };     // left rail: how to choose
-const S = { x: 186, w: 540 };    // the stack
-const R = { x: 762, w: 218 };    // right rail: around the stack
-
+// Ch 19 chapter map (flat kit style, 860 wide): the IT-help agent's stack read bottom-up, from the model
+// API to a managed platform, with the rails around it — how to choose (§1.2, §6), multi-agent (§7), tools
+// over MCP, open models (§8) and tracing/evals (§5). Solid = what the agent uses; dashed = not needed yet.
+// Each tag names the section of this chapter that teaches the box.
 module.exports = {
   name: 'fw19_map',
-  title: 'Chapter 19 map: the IT-help agent’s stack, and the section that covers each layer',
-  desc: 'Chapter 19 map: the IT-help agent\'s stack, read from the bottom up. A badge on each box names the section that covers it; solid boxes are what the agent uses, dashed boxes are not needed yet. Left rail, Choose (§1): start with one raw SDK call and climb a rung only when evals or a hard need demand it. Model API (§1, §6): the openai SDK calling gpt-6.2-sol, or gpt-6-luna in the lab; open-weight models and fine-tuning come from Hugging Face. Framework (§2 to §4): LangChain create_agent with middleware (§2.1), or LlamaIndex, DSPy and Pydantic AI (§3), the OpenAI Agents SDK (§4.1), Google ADK (§4.3), Microsoft Agent Framework (§4.4) and TypeScript frameworks (§4.6). Runtime (§2.2): LangGraph under create_agent with a Postgres checkpointer, so a password reset pauses for hd-ravi and resumes on the same thread. Harness, dashed (§2.3, §4.2): not needed for a narrow task; Deep Agents and the Claude Agent SDK suit long, open-ended work. Managed platform, dashed (§4.3, §4.4, §8.1): not yet, as the agent runs as its own FastAPI service; options include Google Agent Runtime, Foundry Agent Service and Bedrock AgentCore. Right rail: multi-agent, dashed (§5), not needed; tools over MCP (§4.5): search_articles, get_service_status, check_ticket_status and start_password_reset; the decision guide (§8.1): pick by job, check lock-in, run a bake-off. Bottom band, around every layer (§7): LangSmith traces every model and tool call with OpenTelemetry, and the 150-case golden set gates CI with pass^3. Footer: build it in Ch 19b.',
-  width: 1000,
-  height: 764,
+  title: 'Chapter 19 map: the IT-help agent\u2019s stack',
+  desc: "The chapter on one map: the IT-help agent's stack, read bottom-up; solid boxes are in use, dashed ones are not needed yet, and tags name sections. Model API (§1): the openai SDK calling gpt-6.2-sol. Framework (§2.1): create_agent with middleware, or a vendor SDK (§3), or LlamaIndex, DSPy and Pydantic AI (§4). Runtime (§2.2): LangGraph with a Postgres checkpointer. Harness (§2.3, §3.2) and managed platform (§3.5, §6.1): dashed. Left rail: how to choose (§1.2, §6). Right rail: multi-agent (§7, dashed), tools over MCP (§6.2) and open models (§8, dashed). Bottom band: tracing and evals (§5).",
+  width: 860,
+  height: 748,
   draw(k) {
-    k.title('Chapter 19 map: the IT-help agent’s stack',
-      'Read it bottom-up. Solid = what the agent uses; dashed = not needed yet. Each badge names the section.', { size: 22, subSize: 15 });
+    const T = k.TONES;
+    k.title('Chapter 19 map: the IT-help agent\u2019s stack',
+      'Read it bottom-up. Solid = what the agent uses; dashed = not needed yet. Tags = sections.', { size: 22, subSize: 15 });
 
-    const badge = (b, s, tone) => {
-      const size = 13, h = 22, w = k.textWidth(s, size, 700) + 14;
-      k.box(b.x + b.w - w - 10, b.y - h / 2, w, h, { tone, fill: '#ffffff', label: s, size, r: 11, weight: 700 });
+    const tag = (b, s, tone) => {
+      const w = k.textWidth(s, 15, 700) + 16;
+      k.rect(b.x + b.w - w - 10, b.y - 12, w, 24, { fill: T[tone].stroke, r: 12 });
+      k.text(b.x + b.w - 10 - w / 2, b.y, s, { size: 15, weight: 700, anchor: 'middle', color: '#ffffff' });
     };
 
-    // ── the stack, top (least to build) to bottom (most control) ──
-    const band = (y, h, tone, kind, tag, line1, line2, o = {}) => {
-      const t = k.TONES[tone];
-      const b = k.rect(S.x, y, S.w, h, { fill: o.dashed ? '#ffffff' : t.fill, stroke: t.stroke, sw: 2, r: 12, dashed: o.dashed });
-      k.text(S.x + 16, y + 22, kind, { size: 17, weight: 750, color: t.text });
-      k.text(S.x + 16, y + 47, line1, { size: 15, weight: 600, color: k.INK });
-      if (line2) k.text(S.x + 16, y + 68, line2, { size: 14, color: k.MUTED });
-      badge(b, tag, tone);
+    const SX = 172, SW = 440;
+    const band = (y, h, tone, kind, l1, l2, tg, dashed) => {
+      const t = T[tone];
+      const b = k.rect(SX, y, SW, h, { fill: dashed ? '#ffffff' : t.fill, stroke: t.stroke, sw: 2, r: 12, dashed });
+      k.text(SX + 16, y + 22, kind, { size: 17, weight: 750, color: t.text });
+      k.text(SX + 16, y + 46, l1, { size: 15, weight: 600, color: k.INK });
+      if (l2) k.text(SX + 16, y + 67, l2, { size: 15, color: k.MUTED });
+      tag(b, tg, tone);
       return b;
     };
-    const plat = band(100, 80, 'green', 'Managed platform', '§4.3 · §4.4 · §8.1',
-      'IT-help: not yet; it runs as its own FastAPI service',
-      'Options: Google Agent Runtime, Foundry Agent Service, Bedrock AgentCore', { dashed: true });
-    const harn = band(194, 80, 'violet', 'Harness (ready-made)', '§2.3 · §4.2',
-      'IT-help: not needed, because the task is narrow',
-      'For long, open-ended work: Deep Agents, the Claude Agent SDK', { dashed: true });
-    const run = band(288, 80, 'teal', 'Runtime', '§2.2',
-      'IT-help: LangGraph under create_agent, with a Postgres checkpointer',
-      'A password reset pauses for hd-ravi, then resumes on the same thread');
-    const fw = band(382, 136, 'orange', 'Framework', '§2 · §3 · §4',
-      'IT-help: LangChain create_agent with middleware (§2.1)', null);
-    const chipRow = (y, list) => {
-      let x = S.x + 40;
-      list.forEach(s => { const g = k.chip(x, y, s, { tone: 'white', size: 13, h: 26, r: 13, color: k.TONES.orange.text, stroke: k.TONES.orange.stroke }); x += g.w + 8; });
-    };
-    k.text(S.x + 16, fw.y + 75, 'or', { size: 14, color: k.MUTED, italic: true });
-    chipRow(fw.y + 62, ['LlamaIndex · DSPy · Pydantic AI  §3', 'OpenAI Agents SDK  §4.1']);
-    chipRow(fw.y + 96, ['Google ADK  §4.3', 'MS Agent Framework  §4.4', 'TypeScript  §4.6']);
-    const api = band(532, 80, 'blue', 'Model API (raw SDK)', '§1 · §6',
-      'IT-help: the openai SDK calling gpt-6.2-sol (gpt-6-luna in the lab)',
-      'Open-weight models and fine-tuning: Hugging Face');
+    band(104, 76, 'green', 'Managed platform', 'not yet: it runs as its own FastAPI service', null, '§3.5 · §6.1', true);
+    band(196, 76, 'violet', 'Harness (ready-made)', 'not needed: the task is narrow', 'Deep Agents, Claude Agent SDK', '§2.3 · §3.2', true);
+    band(288, 80, 'teal', 'Runtime', 'LangGraph under create_agent', '+ Postgres checkpointer: a reset waits for hd-ravi', '§2.2', false);
+    const fw = band(384, 130, 'orange', 'Framework', 'LangChain create_agent + middleware  (§2.1)', null, '§2 · §3 · §4', false);
+    k.tokens(SX + 16, fw.y + 60, [{ label: 'or a vendor SDK  §3', fill: '#ffffff', stroke: T.orange.stroke }], { size: 15, h: 30 });
+    k.tokens(SX + 16, fw.y + 94, [{ label: 'or LlamaIndex · DSPy · Pydantic AI  §4', fill: '#ffffff', stroke: T.orange.stroke }], { size: 15, h: 30 });
+    const api = band(530, 76, 'blue', 'Model API (raw SDK)', 'the openai SDK calling gpt-6.2-sol', null, '§1', false);
 
-    // ── left rail: how to choose ──
-    const left = k.rect(L.x, 100, L.w, 512, { fill: k.TONES.blue.fill, stroke: k.TONES.blue.stroke, sw: 2, r: 12 });
-    badge(left, '§1', 'blue');
-    k.text(L.x + L.w / 2, 124, 'Choose', { size: 17, weight: 750, anchor: 'middle', color: k.TONES.blue.text });
-    k.text(L.x + L.w / 2, 150, 'Climb a rung only\nwhen evals or a\nhard need demand it', { size: 14, anchor: 'middle', baseline: 'top', color: k.INK });
-    k.arrow(L.x + L.w / 2, 548, L.x + L.w / 2, 222, { color: k.TONES.blue.stroke, width: 4 });
-    k.text(L.x + L.w / 2, 560, 'Start here:\none raw SDK call', { size: 14, weight: 600, anchor: 'middle', baseline: 'top', color: k.TONES.blue.text });
+    // Left rail: choose.
+    const L = k.rect(20, 104, 136, 502, { fill: T.yellow.fill, stroke: T.yellow.stroke, sw: 2, r: 12 });
+    tag(L, '§1.2 · §6', 'yellow');
+    k.text(88, 132, 'Choose', { size: 17, weight: 750, anchor: 'middle', color: T.yellow.text });
+    k.text(88, 154, 'climb a rung\nonly when\nevals demand it', { size: 15, anchor: 'middle', baseline: 'top', color: k.INK });
+    k.arrow(88, 430, 88, 226, { color: T.yellow.stroke, width: 4 });
+    k.text(88, 440, 'start: one\nraw SDK call', { size: 15, weight: 600, anchor: 'middle', baseline: 'top', color: T.yellow.text });
+    k.line(34, 502, 142, 502, { color: T.yellow.stroke, width: 1.5 });
+    k.text(88, 516, 'shortlist,\nlock-in check,\nbake-off', { size: 15, anchor: 'middle', baseline: 'top', color: k.INK });
 
-    // ── right rail: around the stack ──
-    const multi = k.box(R.x, 100, R.w, 174, { tone: 'violet', fill: '#ffffff', dashed: true, label: 'Multi-agent', sub: 'IT-help: not needed;\none agent is enough.\nCrewAI crews and\nsupervisor graphs', size: 17, subSize: 14 });
-    badge(multi, '§5', 'violet');
-    const tools = k.box(R.x, 288, R.w, 230, { tone: 'green', label: 'Tools over MCP', sub: 'search_articles\nget_service_status\ncheck_ticket_status\nstart_password_reset', size: 17, subSize: 14, subMono: true });
-    badge(tools, '§4.5', 'green');
-    k.text(tools.cx, tools.bottom - 22, '← tool calls from the loop', { size: 13, anchor: 'middle', italic: true, color: k.MUTED });
-    const guide = k.box(R.x, 532, R.w, 80, { tone: 'yellow', label: 'Decision guide', sub: 'pick by job · lock-in\ncheck · bake-off', size: 17, subSize: 14 });
-    badge(guide, '§8.1', 'yellow');
+    // Right rail.
+    const RX = 648, RW = 192;
+    const multi = k.box(RX, 104, RW, 92, { tone: 'violet', fill: '#ffffff', dashed: true, label: 'Multi-agent', sub: 'not needed:\none agent is enough', size: 17, subSize: 15 });
+    tag(multi, '§7', 'violet');
+    const tools = k.box(RX, 212, RW, 302, { tone: 'green', label: 'Tools over MCP', sub: 'search_articles\nget_service_status\ncheck_ticket_status\nstart_password_reset', size: 17, subSize: 15, subMono: true, subColor: k.INK });
+    tag(tools, '§6.2', 'green');
+    const hf = k.box(RX, 530, RW, 76, { tone: 'blue', fill: '#ffffff', dashed: true, label: 'Open models', sub: 'Hugging Face', size: 17, subSize: 15 });
+    tag(hf, '§8', 'blue');
+    k.arrow(SX + SW + 2, fw.y + 30, RX - 2, fw.y + 30, { color: T.green.stroke });
+    k.arrow(RX - 2, fw.y + 52, SX + SW + 2, fw.y + 52, { color: T.green.stroke });
 
-    const my = fw.y + 30;
-    k.arrow(S.x + S.w, my - 8, R.x, my - 8, { color: k.TONES.green.stroke });
-    k.arrow(R.x, my + 10, S.x + S.w, my + 10, { color: k.TONES.green.stroke });
+    // Around every layer.
+    const tr = k.box(20, 634, 820, 58, { tone: 'teal', label: 'Around every layer: tracing and evals',
+      sub: 'LangSmith traces every model and tool call; the 150-case golden set gates CI', size: 16, subSize: 15, subColor: k.INK });
+    tag(tr, '§5', 'teal');
+    k.arrow(api.cx, api.bottom + 2, api.cx, tr.y - 2, { color: T.teal.stroke, dashed: true });
 
-    // ── around every layer: tracing and evals ──
-    const tr = k.box(L.x, 638, R.x + R.w - L.x, 60, { tone: 'teal', label: 'Around every layer: tracing and evals',
-      sub: 'LangSmith traces every model and tool call (OpenTelemetry); the 150-case golden set gates CI with pass^3', size: 16, subSize: 14 });
-    badge(tr, '§7', 'teal');
-    k.arrow(api.cx, api.bottom, api.cx, tr.y, { color: k.TONES.teal.stroke, dashed: true });
-
-    // ── footer ──
-    k.text(L.x, 734, 'Ch 19 names the tools and the shape of each API. Build the agent step by step:', { size: 15, color: k.MUTED });
+    k.text(20, 724, 'Ch 19 names the tools and the shape of each API. Build the agent step by step:', { size: 15, color: k.MUTED });
     const lab = 'Build it → Ch 19b', cw = k.textWidth(lab, 15, 600) + 24;
-    k.chip(R.x + R.w - cw, 719, lab, { tone: 'green', size: 15, h: 30, w: cw });
+    k.chip(840 - cw, 709, lab, { tone: 'green', size: 15, h: 30, w: cw });
   },
 };

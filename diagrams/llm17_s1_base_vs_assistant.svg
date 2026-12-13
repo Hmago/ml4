@@ -29,6 +29,6 @@
 <text x="180" y="430" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#713f12" text-anchor="middle" dominant-baseline="central">continues the pattern of a quiz page</text>
 <text x="640" y="430" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#14532d" text-anchor="middle" dominant-baseline="central">answers the question</text>
 <text x="410" y="470" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#6b7280" text-anchor="middle" font-style="italic" dominant-baseline="central">Both are next-token predictors: the extra training changes which continuations are likely.</text>
-<rect x="336.9" y="222.8" width="146.3" height="22.5" rx="4" fill="#ffffff" stroke="none" stroke-width="1.5" opacity="0.94"/>
-<text x="410" y="234" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#7c3aed" text-anchor="middle" dominant-baseline="central">more training (§5)</text>
+<rect x="352.6" y="222.8" width="114.8" height="22.5" rx="4" fill="#ffffff" stroke="none" stroke-width="1.5" opacity="0.94"/>
+<text x="410" y="234" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#7c3aed" text-anchor="middle" dominant-baseline="central">more training</text>
 </svg>

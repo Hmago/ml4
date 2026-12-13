@@ -437,7 +437,7 @@
       "Model drift; fix it by retraining the model on the team's own repository every week"
     ],
     "answer": 2,
-    "explanation": "Agents add a new attack surface: prompt injection, where text hidden in a web page, issue or file that the agent reads tells it what to do (OWASP Top 10 for LLM Applications 2025, LLM01). Give agents the least privilege they need, and keep scanners and human review in the loop (Ch 17b §11.1, Ch 18b §4)."
+    "explanation": "Agents add a new attack surface: prompt injection, where text hidden in a web page, issue or file that the agent reads tells it what to do (OWASP Top 10 for LLM Applications 2025, LLM01). Give agents the least privilege they need, and keep scanners and human review in the loop (Ch 17b §9.1, Ch 18b §4)."
   },
   {
     "q": "In 2026 Windsurf became Devin Desktop, Cursor became part of SpaceX, Kiro replaced Amazon Q Developer and Jules began closing. What lesson does the chapter draw?",
@@ -459,7 +459,7 @@
       "Build and test commands plus rules the code doesn't show, which the agent can't otherwise see"
     ],
     "answer": 3,
-    "explanation": "AGENTS.md is 'a README for agents': build and test commands, code style and house rules the code doesn't show (Claude Code reads CLAUDE.md). The agent cannot read decisions that live in meetings or in someone's head, so you write them down (Ch 18 §9)."
+    "explanation": "AGENTS.md is 'a README for agents': build and test commands, code style and house rules the code doesn't show (Claude Code reads CLAUDE.md). The agent cannot read decisions that live in meetings or in someone's head, so you write them down (Ch 18 §5)."
   },
   {
     "q": "Your company's agent must hand a task to an agent built by a different vendor. Which protocol from the chapter standardises that?",
@@ -624,7 +624,7 @@
       "A benchmark spreadsheet comparing vendor claims without building any application"
     ],
     "answer": 0,
-    "explanation": "Tier 3: build something that combines software engineering and AI — a RAG app, an agent, or an AI feature in an existing product — with an evaluation set (Ch 17b §10). It shows AI product integration, which Google asks for in most roles above entry level."
+    "explanation": "Tier 3: build something that combines software engineering and AI — a RAG app, an agent, or an AI feature in an existing product — with an evaluation set (Ch 17b §8). It shows AI product integration, which Google asks for in most roles above entry level."
   },
   {
     "q": "A candidate preparing for Google asks whether they may use AI tools during interviews, and how to show 'AI fluency'. What does the chapter say?",

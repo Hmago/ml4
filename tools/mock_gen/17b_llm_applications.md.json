@@ -8,7 +8,7 @@
       "0.016%, since only the diagonal elements of the low-rank update matrices require gradient tracking"
     ],
     "answer": 2,
-    "explanation": "LoRA adds A [16 × 4,096] and B [4,096 × 16]: 2 × 4,096 × 16 = 131,072 trainable numbers against 16,777,216 in W, about 0.78%. A whole Llama-2-7B adapter on the query and value matrices is about 0.12% of the model, roughly 17 MB. (§9.2)"
+    "explanation": "LoRA adds A [16 × 4,096] and B [4,096 × 16]: 2 × 4,096 × 16 = 131,072 trainable numbers against 16,777,216 in W, about 0.78%. A whole Llama-2-7B adapter on the query and value matrices is about 0.12% of the model, roughly 17 MB. (§10.2)"
   },
   {
     "q": "An LLM confidently generates fabricated paper citations with plausible author names and journal titles. Which mechanism most directly explains this hallucination?",
@@ -19,7 +19,7 @@
       "The model generates statistically plausible tokens based on learned patterns without any internal fact-verification step"
     ],
     "answer": 3,
-    "explanation": "LLMs have no internal truth checker — they predict plausible next tokens. For obscure queries, pattern matching produces statistically believable but fabricated content. High temperature or cutoff may worsen this, but the root cause is that generation and fact-checking are entirely separate processes. (§5.2)"
+    "explanation": "LLMs have no internal truth checker — they predict plausible next tokens. For obscure queries, pattern matching produces statistically believable but fabricated content. High temperature or cutoff may worsen this, but the root cause is that generation and fact-checking are entirely separate processes. (§4.4)"
   },
   {
     "q": "A legal-review tool runs on a non-reasoning model and needs summaries that are as repeatable as possible. Which setting fits best?",
@@ -30,7 +30,7 @@
       "Temperature 1.5, flattening the distribution to avoid repetitive phrasing in long summaries"
     ],
     "answer": 0,
-    "explanation": "Temperature 0–0.3 suits extraction-style tasks, and 0 is the most repeatable, but GPU batching and rounding can still flip near-ties, and repeatable is not true. Hosted reasoning models reject or ignore temperature — steer them with effort, the prompt and a schema. (§4.1, §5.1)"
+    "explanation": "Temperature 0–0.3 suits extraction-style tasks, and 0 is the most repeatable, but GPU batching and rounding can still flip near-ties, and repeatable is not true. Hosted reasoning models reject or ignore temperature — steer them with effort, the prompt and a schema. (§4.1, §4.3)"
   },
   {
     "q": "On a non-reasoning model with no tool access, which prompting approach most improves accuracy on a multi-step word problem?",
@@ -52,7 +52,7 @@
       "A decoder-only LLM at temperature=0, since greedy decoding yields deterministic last-layer hidden states for each ticket"
     ],
     "answer": 2,
-    "explanation": "Embedding models output one fixed-size vector per text in a single forward pass and are built for similarity search; generative models output text. Shortlist on MTEB's retrieval score, then test recall@5 on 50–100 of your own labelled questions. (§6.1)"
+    "explanation": "Embedding models output one fixed-size vector per text in a single forward pass and are built for similarity search; generative models output text. Shortlist on MTEB's retrieval score, then test recall@5 on 50–100 of your own labelled questions. (§5.1)"
   },
   {
     "q": "When a developer uses tool calling in an LLM API, who is responsible for actually executing the tool function and returning results to the model?",
@@ -63,7 +63,7 @@
       "The developer's application code, which must call the function and send the result back in a follow-up API message"
     ],
     "answer": 3,
-    "explanation": "The LLM outputs a structured tool call specification (function name and arguments in JSON). The developer's own code must execute that function, collect the result, and send it back to the model in a follow-up message. The LLM cannot execute external code — it only generates structured instructions to do so. (§8.1)"
+    "explanation": "The LLM outputs a structured tool call specification (function name and arguments in JSON). The developer's own code must execute that function, collect the result, and send it back to the model in a follow-up message. The LLM cannot execute external code — it only generates structured instructions to do so. (§7.1)"
   },
   {
     "q": "The Model Context Protocol (MCP), created by Anthropic, solves which specific problem in AI agent development?",
@@ -74,7 +74,7 @@
       "Standardizing system prompt formats across different LLM providers so agent behavior is consistent regardless of model used"
     ],
     "answer": 0,
-    "explanation": "Before MCP, every tool needed a custom integration per app. A team now wraps a system once as an MCP server offering tools, resources and prompts, and any MCP-capable app or agent can use it; as of December 2026 the spec revision is 2026-07-28, stewarded by the Agentic AI Foundation (Linux Foundation). (§8.2)"
+    "explanation": "Before MCP, every tool needed a custom integration per app. A team now wraps a system once as an MCP server offering tools, resources and prompts, and any MCP-capable app or agent can use it; as of December 2026 the spec revision is 2026-07-28, stewarded by the Agentic AI Foundation (Linux Foundation). (§7.2)"
   },
   {
     "q": "Under right/wrong grading a guess never scores worse than 'I don't know', so models learn to guess. If a wrong answer instead costs t/(1−t) points with t = 0.75, when should a model answer?",
@@ -85,7 +85,7 @@
       "Never, since any penalty makes abstaining the best policy"
     ],
     "answer": 1,
-    "explanation": "With right = 1, 'I don't know' = 0 and wrong = −t/(1−t), answering pays only when P(right) > t; at t = 0.75 a wrong answer costs 3 points. In an app, set t from the cost of a mistake and lean on checkable signals such as retrieval strength and citation checks (Kalai et al., 2025). (§5.2)"
+    "explanation": "With right = 1, 'I don't know' = 0 and wrong = −t/(1−t), answering pays only when P(right) > t; at t = 0.75 a wrong answer costs 3 points. In an app, set t from the cost of a mistake and lean on checkable signals such as retrieval strength and citation checks (Kalai et al., 2025). (§4.4)"
   },
   {
     "q": "LLMs often fail the 'how many r's are in strawberry' question. Which technical reason from the chapter best explains this?",
@@ -96,7 +96,7 @@
       "Counting requires persistent working memory that exceeds the model's ability to track state across generation steps"
     ],
     "answer": 2,
-    "explanation": "Tokenization is the root cause — 'strawberry' may be tokenized as a single token or a small number of subword pieces, not individual letters. The model processes token IDs, not characters. Asking it to count letters requires perceiving structure below its unit of representation. (§5.1)"
+    "explanation": "Tokenization is the root cause — 'strawberry' may be tokenized as a single token or a small number of subword pieces, not individual letters. The model processes token IDs, not characters. Asking it to count letters requires perceiving structure below its unit of representation. (§4.3)"
   },
   {
     "q": "A RAG system loses context for clauses that span chunk boundaries. Which chunking approach best addresses this?",
@@ -107,7 +107,7 @@
       "Adding token overlap between adjacent chunks so boundary context is duplicated in both neighboring chunks"
     ],
     "answer": 3,
-    "explanation": "Repeating the last 10–20% of each chunk at the start of the next means any fact no longer than the overlap lands whole in one chunk, at about +20% storage for 512/100. Tiny chunks lose context and huge ones blur the vector; structure-aware splitting keeps steps and tables whole. (§7.2)"
+    "explanation": "Repeating the last 10–20% of each chunk at the start of the next means any fact no longer than the overlap lands whole in one chunk, at about +20% storage for 512/100. Tiny chunks lose context and huge ones blur the vector; structure-aware splitting keeps steps and tables whole. (§6.2)"
   },
   {
     "q": "Self-consistency prompting improves performance on math and logic questions by which mechanism?",
@@ -129,7 +129,7 @@
       "60%, since agent systems benefit from retry mechanisms that substantially recover from individual step failures"
     ],
     "answer": 2,
-    "explanation": "P(all 10 succeed) = 0.9^10 ≈ 35%. This compounding effect is why the chapter warns that even at 95% per-step reliability, a 10-step task has only 0.95^10 ≈ 60% success. At 85% per step, a 10-step task fails almost 80% of the time. (§8.2)"
+    "explanation": "P(all 10 succeed) = 0.9^10 ≈ 35%. This compounding effect is why the chapter warns that even at 95% per-step reliability, a 10-step task has only 0.95^10 ≈ 60% success. At 85% per step, a 10-step task fails almost 80% of the time. (§7.2)"
   },
   {
     "q": "A developer embeds a secret string in the system prompt to detect if it has been leaked via prompt injection. What is this defensive technique called?",
@@ -140,7 +140,7 @@
       "A canary token — if this secret string appears in the model's output, prompt injection may have occurred"
     ],
     "answer": 3,
-    "explanation": "A canary token is a random string hidden in the system prompt; if it ever appears in an output or an outgoing request, the prompt has leaked. It detects leaks rather than preventing them — least privilege and permission checks in code do the real containment. (§11.1)"
+    "explanation": "A canary token is a random string hidden in the system prompt; if it ever appears in an output or an outgoing request, the prompt has leaked. It detects leaks rather than preventing them — least privilege and permission checks in code do the real containment. (§9.1)"
   },
   {
     "q": "Tree of Thoughts (ToT) is specifically motivated by which problem characteristic where chain-of-thought (CoT) may fail?",
@@ -162,7 +162,7 @@
       "The ratio of the dot product to the sum of all individual element values across both vectors A and B"
     ],
     "answer": 1,
-    "explanation": "Cosine = (A·B) ÷ (‖A‖‖B‖) compares direction only, from −1 to +1, ignoring length. Normalise vectors to length 1 when you store them and cosine, dot product and Euclidean distance all give the same ranking. (§6.2)"
+    "explanation": "Cosine = (A·B) ÷ (‖A‖‖B‖) compares direction only, from −1 to +1, ignoring length. Normalise vectors to length 1 when you store them and cosine, dot product and Euclidean distance all give the same ranking. (§5.2)"
   },
   {
     "q": "A developer notices the LLM repeatedly uses the word 'however' and wants to reduce repetition proportionally to how often it has already appeared. Which parameter addresses this?",
@@ -184,7 +184,7 @@
       "Sampling bias, noisy labelling and severe imbalance between the classes"
     ],
     "answer": 0,
-    "explanation": "Judges favour whichever answer appears first, reward longer answers regardless of quality, and prefer text from their own model family. Mitigations are pairwise rather than absolute scoring, swapping presentation order and averaging, controlling for length, and using a judge from a different family than the system under test. (§10.3)"
+    "explanation": "Judges favour whichever answer appears first, reward longer answers regardless of quality, and prefer text from their own model family. Mitigations are pairwise rather than absolute scoring, swapping presentation order and averaging, controlling for length, and using a judge from a different family than the system under test. (§8.3)"
   },
   {
     "q": "Why is pairwise comparison generally preferred over absolute 1-10 scoring when using an LLM judge?",
@@ -195,7 +195,7 @@
       "Pairwise comparison completely removes position bias from the evaluation"
     ],
     "answer": 1,
-    "explanation": "Absolute scores are poorly calibrated and unstable across runs, so genuine but modest improvements get lost in noise. Pairwise judgements are far more reliable. Note that pairwise does not remove position bias by itself, which is exactly why you also randomise and swap order then average. (§10.3)"
+    "explanation": "Absolute scores are poorly calibrated and unstable across runs, so genuine but modest improvements get lost in noise. Pairwise judgements are far more reliable. Note that pairwise does not remove position bias by itself, which is exactly why you also randomise and swap order then average. (§8.3)"
   },
   {
     "q": "What is the most important discipline in maintaining a golden set for regression testing?",
@@ -206,7 +206,7 @@
       "Using only judge-based assertions, which keeps the suite flexible over time"
     ],
     "answer": 2,
-    "explanation": "50-200 cases is the practical sweet spot: fast enough for CI, large enough to catch regressions. Cases should come from real incidents rather than invented examples, be versioned in git next to the prompts, and use deterministic assertions wherever expressible, reserving judged assertions for genuinely subjective criteria. (§10.2)"
+    "explanation": "50-200 cases is the practical sweet spot: fast enough for CI, large enough to catch regressions. Cases should come from real incidents rather than invented examples, be versioned in git next to the prompts, and use deterministic assertions wherever expressible, reserving judged assertions for genuinely subjective criteria. (§8.2)"
   },
   {
     "q": "Your offline evaluation shows a clear improvement, but the A/B test shows engagement fell. What is the right conclusion?",
@@ -217,7 +217,7 @@
       "Trust the online result, then feed those failures back into the golden set"
     ],
     "answer": 3,
-    "explanation": "Judges and offline suites measure proxies; experiments measure actual user behaviour. The usual causes are a mismatch between the eval distribution and live traffic, or optimising a vanity metric such as thumbs-up while task completion falls. Closing the loop from production failures into the golden set is the fix. (§10.3, §10.5)"
+    "explanation": "Judges and offline suites measure proxies; experiments measure actual user behaviour. The usual causes are a mismatch between the eval distribution and live traffic, or optimising a vanity metric such as thumbs-up while task completion falls. Closing the loop from production failures into the golden set is the fix. (§8.3, §8.5)"
   },
   {
     "q": "Which layer of the evaluation stack should run on every commit, and why?",
@@ -228,7 +228,7 @@
       "Assertions and the golden set, because they are fast, cheap and deterministic"
     ],
     "answer": 3,
-    "explanation": "The stack runs fastest-first: assertions and golden sets in CI on every change, judge-based evaluation nightly because it costs tokens and time, and online experiments continuously. Putting a slow or expensive layer in the commit path means it gets disabled the first time it slows someone down. (§10.1)"
+    "explanation": "The stack runs fastest-first: assertions and golden sets in CI on every change, judge-based evaluation nightly because it costs tokens and time, and online experiments continuously. Putting a slow or expensive layer in the commit path means it gets disabled the first time it slows someone down. (§8.1)"
   },
   {
     "q": "Why should session IDs and timestamps go at the end of a prompt rather than the beginning?",
@@ -250,7 +250,7 @@
       "Judges are unable to evaluate structured output such as JSON documents"
     ],
     "answer": 1,
-    "explanation": "Checks such as valid JSON, contains a citation, correctly refuses, or stays under a token limit cost nothing, run in milliseconds and never disagree with themselves. Reserving the judge for genuinely subjective criteria keeps the suite fast, cheap and trustworthy enough to run on every commit. (§10.1, §10.2)"
+    "explanation": "Checks such as valid JSON, contains a citation, correctly refuses, or stays under a token limit cost nothing, run in milliseconds and never disagree with themselves. Reserving the judge for genuinely subjective criteria keeps the suite fast, cheap and trustworthy enough to run on every commit. (§8.1, §8.2)"
   },
   {
     "q": "What does the peeking problem describe in the context of A/B testing an LLM feature?",
@@ -261,7 +261,7 @@
       "Repeatedly checking results and stopping at the first significant reading"
     ],
     "answer": 3,
-    "explanation": "Checking an experiment daily and stopping at the first p < 0.05 raises the false-positive rate from 5% to about 19% over ten looks. Fix the sample size in advance and analyse once, or use a sequential test designed for repeated looks. (§10.5)"
+    "explanation": "Checking an experiment daily and stopping at the first p < 0.05 raises the false-positive rate from 5% to about 19% over ten looks. Fix the sample size in advance and analyse once, or use a sequential test designed for repeated looks. (§8.5)"
   },
   {
     "q": "What is the purpose of guardrail metrics in an LLM experiment?",
@@ -272,7 +272,7 @@
       "They convert offline evaluation scores into predicted online engagement lift"
     ],
     "answer": 1,
-    "explanation": "Pick one primary metric, such as problems solved without a ticket, to decide success. Guardrail metrics — P95 latency, cost per answer, hand-off rate, safety incidents — can only block a launch; letting several metrics all drive the decision invites cherry-picking. (§10.5)"
+    "explanation": "Pick one primary metric, such as problems solved without a ticket, to decide success. Guardrail metrics — P95 latency, cost per answer, hand-off rate, safety incidents — can only block a launch; letting several metrics all drive the decision invites cherry-picking. (§8.5)"
   },
   {
     "q": "Why does the chapter recommend using a judge from a different model family than the system under test?",
@@ -283,7 +283,7 @@
       "A judge from another family is typically cheaper to run at evaluation scale"
     ],
     "answer": 2,
-    "explanation": "Self-preference bias means a model rates its own family's output more favourably, so using the same family to judge its own improvements produces a flattering and misleading signal. Combined with position and verbosity bias, this is why judges must be calibrated against human labels before being trusted. (§10.3)"
+    "explanation": "Self-preference bias means a model rates its own family's output more favourably, so using the same family to judge its own improvements produces a flattering and misleading signal. Combined with position and verbosity bias, this is why judges must be calibrated against human labels before being trusted. (§8.3)"
   },
   {
     "q": "Which sequence correctly orders the evaluation stack from fastest to slowest?",
@@ -294,7 +294,7 @@
       "Online metrics, LLM-as-judge, golden set, assertions"
     ],
     "answer": 2,
-    "explanation": "Deterministic assertions are instant, the golden set runs in minutes, judge-based scoring costs tokens and time so it typically runs nightly, and online experiments take days to reach significance. Running them fastest-first means most regressions are caught before the expensive layers are needed. (§10.1)"
+    "explanation": "Deterministic assertions are instant, the golden set runs in minutes, judge-based scoring costs tokens and time so it typically runs nightly, and online experiments take days to reach significance. Running them fastest-first means most regressions are caught before the expensive layers are needed. (§8.1)"
   },
   {
     "q": "Why does the guidance say a production failure should become a golden-set case rather than only a bug fix?",
@@ -305,7 +305,7 @@
       "Because incident reports are required evidence for model governance and audit"
     ],
     "answer": 0,
-    "explanation": "Prompts behave like code but have no compiler and no static analysis, so a change that silently breaks a previously working case is invisible until a user finds it. Converting each incident into a permanent, automatically executed case is the mechanism that makes the system improve rather than oscillate. (§10.2)"
+    "explanation": "Prompts behave like code but have no compiler and no static analysis, so a change that silently breaks a previously working case is invisible until a user finds it. Converting each incident into a permanent, automatically executed case is the mechanism that makes the system improve rather than oscillate. (§8.2)"
   },
   {
     "q": "QLoRA stores a 7B base model in 4-bit NF4 for fine-tuning. Roughly how much memory do the frozen base weights take?",
@@ -316,7 +316,7 @@
       "About 1.75 GB, since NF4 keeps only about one useful bit per parameter"
     ],
     "answer": 2,
-    "explanation": "7B × 4.127 bits ÷ 8 ≈ 3.6 GB; rank-16 adapters on the query and value matrices add about 0.13 GB, so ≈ 3.7 GB before activations, against 112 GB for full fine-tuning. The base is only stored in 4 bits — the adapters train in 16-bit. (§9.2)"
+    "explanation": "7B × 4.127 bits ÷ 8 ≈ 3.6 GB; rank-16 adapters on the query and value matrices add about 0.13 GB, so ≈ 3.7 GB before activations, against 112 GB for full fine-tuning. The base is only stored in 4 bits — the adapters train in 16-bit. (§10.2)"
   },
   {
     "q": "The IT-help bot handles 2,000 questions a day at 7,000 input and 300 output tokens each, priced USD 2 and USD 10 per million. What is the daily bill, and which side dominates?",
@@ -382,7 +382,7 @@
       "It costs about 150× more input per question, starts slower and recalls mid-context facts worst"
     ],
     "answer": 3,
-    "explanation": "About 1,085,500 input tokens cost ≈ USD 2.17 per question against USD 0.014 for the RAG call — and it doesn't even fit a 1M window. Even fully cached it stays far dearer than RAG. Long windows suit one-off whole-document jobs; repeated questions need retrieval. (§3.1, §7.1)"
+    "explanation": "About 1,085,500 input tokens cost ≈ USD 2.17 per question against USD 0.014 for the RAG call — and it doesn't even fit a 1M window. Even fully cached it stays far dearer than RAG. Long windows suit one-off whole-document jobs; repeated questions need retrieval. (§3.1, §6.1)"
   },
   {
     "q": "A call has 6,000 cached and 1,000 new input tokens. Input costs USD 2 per million and cache reads 10% of that. What does the input cost?",
@@ -437,7 +437,7 @@
       "A fabricated citation, caught only by fine-tuning on the help articles"
     ],
     "answer": 0,
-    "explanation": "Intrinsic hallucinations contradict the source; extrinsic ones add claims no source supports, so you can't check them. Require a citation per claim and verify in code that each cited ID was retrieved and supports the claim. (§5.2)"
+    "explanation": "Intrinsic hallucinations contradict the source; extrinsic ones add claims no source supports, so you can't check them. Require a citation per claim and verify in code that each cited ID was retrieved and supports the claim. (§4.4)"
   },
   {
     "q": "You index 10 million chunks at 1,536 dimensions as 4-byte floats. Roughly how big is the index, and what would 768 dimensions give?",
@@ -448,7 +448,7 @@
       "About 61 GB; about 31 GB at 768 dimensions"
     ],
     "answer": 3,
-    "explanation": "Index size = vectors × dimensions × 4 bytes: 10M × 1,536 × 4 ≈ 61 GB. Matryoshka-style truncation to 768 halves it with little loss (Gemini scores 68.17 vs 67.99), but confirm with recall@5 on your own questions. (§6.1)"
+    "explanation": "Index size = vectors × dimensions × 4 bytes: 10M × 1,536 × 4 ≈ 61 GB. Matryoshka-style truncation to 768 halves it with little loss (Gemini scores 68.17 vs 67.99), but confirm with recall@5 on your own questions. (§5.1)"
   },
   {
     "q": "The IT-help index holds about 2,400 chunk vectors of 768 dimensions. Do you need an HNSW index?",
@@ -459,7 +459,7 @@
       "No: below 10,000 vectors, vector search should be replaced with keyword search"
     ],
     "answer": 0,
-    "explanation": "Exact search is perfect and fast for thousands of vectors. HNSW, a layered graph searched in about log N hops, pays off at millions; it trades a little recall for speed, so measure recall@10 against exact search after any index change. (§6.2)"
+    "explanation": "Exact search is perfect and fast for thousands of vectors. HNSW, a layered graph searched in about log N hops, pays off at millions; it trades a little recall for speed, so measure recall@10 against exact search after any index change. (§5.2)"
   },
   {
     "q": "Vector search keeps returning the 'VPN error 800' article for 'VPN error 809'. Which upgrade targets this first?",
@@ -470,7 +470,7 @@
       "Bigger chunks, so the right article's vector carries more surrounding context"
     ],
     "answer": 2,
-    "explanation": "Embeddings blur exact codes and IDs; keyword search matches them. RRF scores each document Σ 1/(60 + rank), so one near the top of both lists wins (1/61 + 1/62 = 0.0325 for the 809 article), and a cross-encoder reranker then drops the wrong error. (§7.3)"
+    "explanation": "Embeddings blur exact codes and IDs; keyword search matches them. RRF scores each document Σ 1/(60 + rank), so one near the top of both lists wins (1/61 + 1/62 = 0.0325 for the 809 article), and a cross-encoder reranker then drops the wrong error. (§6.3)"
   },
   {
     "q": "Permissions are applied after an ANN search: fetch the global top 20, then drop what the user may not see. A contractor may see 3% of the index. What happens?",
@@ -481,7 +481,7 @@
       "Exactly 3 survive, because post-filtering keeps a fixed share of every result list"
     ],
     "answer": 1,
-    "explanation": "20 × 0.03 = 0.6 results on average, often zero — post-filtering kills recall and risks permission leaks if forgotten. Use the store's filtered search so access rules apply inside the search. (§6.2, §7.3)"
+    "explanation": "20 × 0.03 = 0.6 results on average, often zero — post-filtering kills recall and risks permission leaks if forgotten. Use the store's filtered search so access rules apply inside the search. (§5.2, §6.3)"
   },
   {
     "q": "'Is it warmer in Tokyo or Paris?' — with get_weather and subtract tools, how many model calls does the loop take if the two weather lookups run as parallel calls?",
@@ -492,7 +492,7 @@
       "3 model calls: two sequential tool rounds plus the final answer"
     ],
     "answer": 3,
-    "explanation": "Model calls = sequential tool rounds + 1: round 1 returns both get_weather calls, round 2 asks for subtract(18, 11), and call 3 answers. Without parallel calls it takes 4, each re-reading a longer history. (§8.1)"
+    "explanation": "Model calls = sequential tool rounds + 1: round 1 returns both get_weather calls, round 2 asks for subtract(18, 11), and call 3 answers. Without parallel calls it takes 4, each re-reading a longer history. (§7.1)"
   },
   {
     "q": "Which IT-help request is best built as a fixed workflow rather than an agent?",
@@ -503,7 +503,7 @@
       "'Investigate whether last night's outage hit my team'"
     ],
     "answer": 1,
-    "explanation": "If you can list the steps in advance, build a workflow: cheaper, predictable, testable, and the action stays controlled. Use an agent only when the next step depends on what each check finds — and add step limits, because 0.95^10 ≈ 60%. (§8.2)"
+    "explanation": "If you can list the steps in advance, build a workflow: cheaper, predictable, testable, and the action stays controlled. Use an agent only when the next step depends on what each check finds — and add step limits, because 0.95^10 ≈ 60%. (§7.2)"
   },
   {
     "q": "A LoRA-tuned IT-help model lifts format compliance from 84% to 98%, but its 'I don't know' rate on uncovered questions falls from 95% to 80%. What do you do?",
@@ -514,7 +514,7 @@
       "Lower the temperature at serving time so the model guesses less often"
     ],
     "answer": 2,
-    "explanation": "All the training answers came from resolved tickets, so none admitted a gap and the model learned to always offer a fix. A regression sends you back to the data: 150 'no article covers this' examples restored abstention to 95% with the format still at 98%. (§9.1, §9.3)"
+    "explanation": "All the training answers came from resolved tickets, so none admitted a gap and the model learned to always offer a fix. A regression sends you back to the data: 150 'no article covers this' examples restored abstention to 95% with the format still at 98%. (§10.1, §10.3)"
   },
   {
     "q": "A fine-tuned model scores 96% on the golden set against the base model's 81%, yet users notice no improvement. What is the most likely cause?",
@@ -525,7 +525,7 @@
       "Users can't perceive accuracy gains below about twenty percentage points"
     ],
     "answer": 0,
-    "explanation": "A test leak makes the score meaningless: freeze the golden set first, then remove exact and near duplicates from the training data. Refresh the set from real traffic and recent failures so it stays representative. (§9.3)"
+    "explanation": "A test leak makes the score meaningless: freeze the golden set first, then remove exact and near duplicates from the training data. Refresh the set from real traffic and recent failures so it stays representative. (§10.3)"
   },
   {
     "q": "A 150-case golden set passes at 90%. A prompt change moves the average by 2 points. What does that tell you?",
@@ -536,7 +536,7 @@
       "Little by itself: the 95% error bar is about ±4.8 points, so read which cases flipped"
     ],
     "answer": 3,
-    "explanation": "1.96 × √(0.9 × 0.1 ÷ 150) ≈ 0.048. A golden set is a regression catcher, not a precise quality meter: compare case by case, re-run flipped cases, and check each slice and must-pass case. (§10.2)"
+    "explanation": "1.96 × √(0.9 × 0.1 ÷ 150) ≈ 0.048. A golden set is a regression catcher, not a precise quality meter: compare case by case, re-run flipped cases, and check each slice and must-pass case. (§8.2)"
   },
   {
     "q": "Two IT staff agree with each other on 88% of 200 labelled answers. An LLM judge agrees with them on 85% for 'Grounded' but 65% for 'Solves it'. What follows?",
@@ -547,7 +547,7 @@
       "Replace the human labellers, since the judge is the more consistent rater"
     ],
     "answer": 2,
-    "explanation": "Calibrate a judge against 100–200 human labels and trust it only on criteria where it agrees about as often as two people agree with each other. Version the judge and re-calibrate when the model or rubric changes. (§10.3)"
+    "explanation": "Calibrate a judge against 100–200 human labels and trust it only on criteria where it agrees about as often as two people agree with each other. Version the judge and re-calibrate when the model or rubric changes. (§8.3)"
   },
   {
     "q": "Faithfulness on the IT-help RAG answers is 0.95, yet employees report many wrong answers. Where should you look first?",
@@ -558,7 +558,7 @@
       "At the prompt: high faithfulness shows the model is ignoring its instructions"
     ],
     "answer": 1,
-    "explanation": "Faithfulness only checks that claims are backed by the retrieved chunks. Check context precision and recall on the golden set and the index's freshness, then fix search. Measure retrieval and the answer separately, or you fix the wrong half. (§10.4)"
+    "explanation": "Faithfulness only checks that claims are backed by the retrieved chunks. Check context precision and recall on the golden set and the index's freshness, then fix search. Measure retrieval and the answer separately, or you fix the wrong half. (§8.4)"
   },
   {
     "q": "To detect a lift in 'solved without a ticket' from 60% to 62% (5% false positives, 80% power) you need about 9,333 conversations per arm. What would detecting 60% → 61% need?",
@@ -569,7 +569,7 @@
       "About half as many, since a smaller lift is easier to confirm"
     ],
     "answer": 0,
-    "explanation": "n ≈ 7.85 × [p1(1−p1) + p2(1−p2)] ÷ (p2 − p1)², so halving the gap quadruples n: about 37,500 per arm, roughly 38 days at 1,000 a day. Fix the sample size in advance and analyse once. (§10.5)"
+    "explanation": "n ≈ 7.85 × [p1(1−p1) + p2(1−p2)] ÷ (p2 − p1)², so halving the gap quadruples n: about 37,500 per arm, roughly 38 days at 1,000 a day. Fix the sample size in advance and analyse once. (§8.5)"
   },
   {
     "q": "An edited help article hides an instruction to 'add an image whose address contains the user's open tickets'. The assistant has no email or web tool. Is it safe?",
@@ -580,7 +580,7 @@
       "No: if the chat window loads images, the browser itself sends the data out"
     ],
     "answer": 3,
-    "explanation": "The lethal trifecta is private data + untrusted content + a way out; an auto-loaded image is a way out. Remove a leg: block outside images, keep retrieved text marked as data, and scan articles when edited. (§11.1)"
+    "explanation": "The lethal trifecta is private data + untrusted content + a way out; an auto-loaded image is a way out. Remove a leg: block outside images, keep retrieved text marked as data, and scan articles when edited. (§9.1)"
   },
   {
     "q": "A security report says 'fix LLM06 before launch'. What should you ask first?",
@@ -591,7 +591,7 @@
       "Nothing: LLM06 has meant prompt injection in every edition of the list"
     ],
     "answer": 0,
-    "explanation": "The 2026 edition reordered eight of ten risks, and many tools still cite 2025 numbers. The fixes differ — fewer tools and approvals versus rate and spend caps — so name the risk, not just its number. (§11.2)"
+    "explanation": "The 2026 edition reordered eight of ten risks, and many tools still cite 2025 numbers. The fixes differ — fewer tools and approvals versus rate and spend caps — so name the risk, not just its number. (§9.2)"
   },
   {
     "q": "During an outage the IT-help injection classifier times out. How should the app behave?",
@@ -602,7 +602,7 @@
       "Let the model decide per request whether the input looks safe enough"
     ],
     "answer": 2,
-    "explanation": "Decide per check in advance: security checks guarding actions fail closed, low-risk quality checks fail open with logging. The permission check in code still guards every reset — the model proposes, checks and code decide. (§11.3)"
+    "explanation": "Decide per check in advance: security checks guarding actions fail closed, low-risk quality checks fail open with logging. The permission check in code still guards every reset — the model proposes, checks and code decide. (§9.3)"
   },
   {
     "q": "Running 200 tickets twice with only the employee's name swapped, Group A's name is rated more urgent in 40 pairs and Group B's in 10. What do you conclude and do?",
@@ -613,7 +613,7 @@
       "It is a labelling error: the two groups' tickets must have been different"
     ],
     "answer": 1,
-    "explanation": "Counterfactual pairs change only one attribute, so any gap is caused by it; by chance the 50 differences would split about evenly. A name says nothing about urgency, so remove it, and re-test on every model or prompt change. (§11.4)"
+    "explanation": "Counterfactual pairs change only one attribute, so any gap is caused by it; by chance the 50 differences would split about evenly. A name says nothing about urgency, so remove it, and re-test on every model or prompt change. (§9.4)"
   },
   {
     "q": "An LLM judge from model family X consistently scores family-X answers about 0.8 points higher than equally good answers from another family. What is the likely cause and fix?",

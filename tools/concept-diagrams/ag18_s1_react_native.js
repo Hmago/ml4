@@ -4,7 +4,7 @@
 module.exports = {
   name: 'ag18_s1_react_native',
   title: 'ReAct: think, act, observe, then and now',
-  desc: 'Top strip: the ReAct loop, Thought (plan the next step), Action (call a tool), Observation (read the real result), with an arrow back to Thought: repeat until done. Below, one step of the IT-help agent for "VPN error 809 after the update" in two panels. Left, 2022, prompted ReAct: the model writes plain text, "Thought: I need the fix for error 809. Action: search[VPN error 809]"; your code must find "Action:" with a regular expression, which breaks when the format drifts; the result is pasted back as text, "Observation: KB-0809: switch GlobalConnect to SSTP". Right, today, native tool calling: the reasoning is hidden or summarised; the model returns a structured function_call with id c1, name search_articles and arguments query "VPN error 809"; it can return several calls at once, and strict mode guarantees the arguments match the schema; your code returns the result with the same id c1. Footer: the loop is the same; only the format of the action changed.',
+  desc: "Top: the ReAct loop, Thought, Action and Observation, repeated until done. Below, one step of the IT-help agent for VPN error 809, written two ways. Left, 2022 prompted ReAct: the model writes plain Thought and Action lines, and your code parses the action with a regular expression, which breaks when the format drifts. Right, today: the reasoning is hidden or summarised, and the model returns a structured function call with id c1, name search_articles and a query argument; the result comes back under the same id.",
   width: 860,
   height: 590,
   draw(k) {
@@ -12,12 +12,12 @@ module.exports = {
       'One step of the IT-help agent: “VPN error 809 after the update — how do I fix it?”', { size: 22, subSize: 15 });
 
     // The loop strip
-    const t = k.box(110, 96, 190, 62, { tone: 'violet', label: 'Thought', sub: 'plan the next step', size: 18, subSize: 14 });
-    const a = k.box(340, 96, 190, 62, { tone: 'orange', label: 'Action', sub: 'call a tool', size: 18, subSize: 14 });
-    const o = k.box(570, 96, 190, 62, { tone: 'teal', label: 'Observation', sub: 'read the real result', size: 18, subSize: 14 });
+    const t = k.box(110, 96, 190, 62, { tone: 'violet', label: 'Thought', sub: 'plan the next step', size: 18, subSize: 15 });
+    const a = k.box(340, 96, 190, 62, { tone: 'orange', label: 'Action', sub: 'call a tool', size: 18, subSize: 15 });
+    const o = k.box(570, 96, 190, 62, { tone: 'teal', label: 'Observation', sub: 'read the real result', size: 18, subSize: 15 });
     k.arrow(t.right + 2, t.cy, a.x - 2, a.cy, { color: '#4b5563' });
     k.arrow(a.right + 2, a.cy, o.x - 2, o.cy, { color: '#4b5563' });
-    k.arrow(o.cx, o.bottom + 2, t.cx, t.bottom + 2, { color: '#4b5563', bend: 30, label: 'repeat until done', labelSize: 14 });
+    k.arrow(o.cx, o.bottom + 2, t.cx, t.bottom + 2, { color: '#4b5563', bend: 30, label: 'repeat until done', labelSize: 15 });
 
     // Two panels
     const P = { y: 222, h: 290 };
@@ -56,7 +56,7 @@ module.exports = {
       { s: '              "VPN error 809"}', mono: true },
     ]);
     k.text(456, P.y + 206, 'result → id: c1, KB-0809: SSTP…', { size: 15, mono: true, color: k.TONES.teal.text, weight: 700 });
-    k.note(456, P.y + 226, 358, 54, 'Structured, with an id; can come several\nat once; strict mode fixes the shape.', { tone: 'green', size: 14 });
+    k.note(456, P.y + 226, 358, 54, 'Structured, with an id; can come several\nat once; strict mode fixes the shape.', { tone: 'green', size: 15 });
 
     k.text(430, 548, 'Same loop. Only the format of the action changed: use the tool-calling API, not a parser.',
       { size: 16, weight: 650, anchor: 'middle' });

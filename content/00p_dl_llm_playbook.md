@@ -50,15 +50,15 @@ If you can sketch this on a whiteboard, you can answer 80% of "how does an LLM w
 
 What the map compresses — say these out loud when you draw it:
 
-- **"Data" is a pipeline, not a box.** Crawl → extract text → language ID → quality filters → deduplicate → PII/safety → mix domains → decontaminate → order and anneal. Most of a model's quality comes from here, not from the architecture ([Ch 17 §8.1](#content/17_llm)).
-- **Post-training has a second branch.** SFT, then preference tuning (DPO / RLHF / RLAIF) *or* reinforcement learning on answers a program can check (RLVR, optimised with GRPO) — that is how reasoning models are made. You pick by the feedback you have ([Ch 17 §5.6 and §9.5](#content/17_llm)).
-- **Inside "[LLM]" is one repeated block:** RMSNorm → attention (RoPE, grouped-query, FlashAttention) → RMSNorm → SwiGLU feed-forward, each with a residual. A mixture-of-experts model swaps the feed-forward for many experts plus a router ([Ch 17 §7.6](#content/17_llm)); pictures and audio enter as extra tokens ([Ch 17 §7.7](#content/17_llm)).
+- **"Data" is a pipeline, not a box.** Crawl → extract text → language ID → quality filters → deduplicate → PII/safety → mix domains → decontaminate → order and anneal. Most of a model's quality comes from here, not from the architecture ([Ch 17 §7.1](#content/17_llm)).
+- **Post-training has a second branch.** SFT, then preference tuning (DPO / RLHF / RLAIF) *or* reinforcement learning on answers a program can check (RLVR, optimised with GRPO) — that is how reasoning models are made. You pick by the feedback you have ([Ch 17 §5.6 and §8.2](#content/17_llm)).
+- **Inside "[LLM]" is one repeated block:** RMSNorm → attention (RoPE, grouped-query, FlashAttention) → RMSNorm → SwiGLU feed-forward, each with a residual. A mixture-of-experts model swaps the feed-forward for many experts plus a router ([Ch 17 §6.5](#content/17_llm)); pictures and audio enter as extra tokens ([Ch 17 §6.6](#content/17_llm)).
 
 ---
 
 ## P2. Frontier Models Cheat Card (December 2026)
 
-Memorise the *shape*, not the names or digits — they drift monthly. Facts below are from vendor pages as summarised in [Ch 20 §1.1](#content/20_2026_landscape) and [Ch 17b §12.1](#content/17b_llm_applications), checked 3 December 2026; where a vendor page and this card disagree, trust the vendor page.
+Memorise the *shape*, not the names or digits — they drift monthly. Facts below are from vendor pages as summarised in [Ch 20 §1.1](#content/20_2026_landscape) and [Ch 20 §1.1](#content/20_2026_landscape), checked 3 December 2026; where a vendor page and this card disagree, trust the vendor page.
 
 ```
    CLOSED-WEIGHT FRONTIER (three labs × three tiers; USD per 1M tokens, in / out)
@@ -92,7 +92,7 @@ Memorise the *shape*, not the names or digits — they drift monthly. Facts belo
    Llama 3.2 1B/3B    open-weight reference
 ```
 
-**How to read it.** Pick the tier first: within a lab the top tier costs 80× the small one; the labs' mid tiers sit within 2×. No model leads every leaderboard, and each lab's launch table uses its own harness, so compare two scores only when they come from the *same* table. Context is ~1M tokens at the frontier; the 10M Scout figure is advertised, and *effective* length is shorter ([Ch 17 §7.5](#content/17_llm)). The open models trail the closed frontier by ~4 months and are mostly large MoE: **memory follows the total parameters, compute follows the active ones** ([Ch 17 §7.6](#content/17_llm)). Chat models read text and images; images, video and voice come from separate generators ([Ch 17 §7.7](#content/17_llm)).
+**How to read it.** Pick the tier first: within a lab the top tier costs 80× the small one; the labs' mid tiers sit within 2×. No model leads every leaderboard, and each lab's launch table uses its own harness, so compare two scores only when they come from the *same* table. Context is ~1M tokens at the frontier; the 10M Scout figure is advertised, and *effective* length is shorter ([Ch 17 §6.4](#content/17_llm)). The open models trail the closed frontier by ~4 months and are mostly large MoE: **memory follows the total parameters, compute follows the active ones** ([Ch 17 §6.5](#content/17_llm)). Chat models read text and images; images, video and voice come from separate generators ([Ch 17 §6.6](#content/17_llm)).
 
 ---
 
@@ -119,7 +119,7 @@ Memorise the *shape*, not the names or digits — they drift monthly. Facts belo
       └── Bulk inference, cost dominates         → small tier + batch API, or self-host open weights
 ```
 
-**Default for prototyping**: a mid tier at low effort (GPT-6.2 Sol, Claude Sonnet 5.5, Gemini 4 Hydrogen); move work down a tier where evals pass, up where they fail ([Ch 20 §1.2](#content/20_2026_landscape)). Reasoning depth is a dial (`reasoning.effort` / `output_config.effort` / `thinking_level`) billed as output: start low, raise it only on the hard cases. Keep a second vendor (Argon → Carbon on 15 December, at 14 days' notice).
+**Default for prototyping**: a mid tier at low effort (GPT-6.2 Sol, Claude Sonnet 5.5, Gemini 4 Hydrogen); move work down a tier where evals pass, up where they fail ([Ch 20 §1.3](#content/20_2026_landscape)). Reasoning depth is a dial (`reasoning.effort` / `output_config.effort` / `thinking_level`) billed as output: start low, raise it only on the hard cases. Keep a second vendor (Argon → Carbon on 15 December, at 14 days' notice).
 ![Which model? An eleven-branch decision tree](diagrams/play00_modeltree_ai.png)
 
 *Older snapshot: the logic holds; take today's model names from the tree above.*
@@ -181,7 +181,7 @@ Memorise the *shape*, not the names or digits — they drift monthly. Facts belo
       ├── Check for outlier batches (extreme labels)
       ├── BF16 instead of FP16
       └── LLM-scale runs: AdamW β₂ = 0.95, QK-norm, rewind to an earlier
-          checkpoint and skip the batches around the spike (Ch 17 §8.3)
+          checkpoint and skip the batches around the spike (Ch 17 §7.2)
 
    CUDA out of memory while training
       │
@@ -227,13 +227,13 @@ Where each lives: weight init and activations [Ch 16 §1.8](#content/16_deep_lea
                           • A small tuned model must replace a big one (hot-path cost, latency)
 ```
 
-No golden set, no fine-tune. OpenAI's self-serve fine-tuning closes to new jobs on 15 December 2026: plan on open weights + TRL/PEFT ([Ch 17b §9.1](#content/17b_llm_applications)).
+No golden set, no fine-tune. OpenAI's self-serve fine-tuning closes to new jobs on 15 December 2026: plan on open weights + TRL/PEFT ([Ch 17b §10.1](#content/17b_llm_applications)).
 
 ### LoRA / QLoRA defaults (Hugging Face TRL + PEFT)
 
 | Hyperparameter | Default | Notes |
 |---|---|---|
-| Rank `r` | 16 | 8 is often enough; 64+ adds capacity (closer to full fine-tuning) with diminishing returns ([Ch 17b §9.2](#content/17b_llm_applications)) |
+| Rank `r` | 16 | 8 is often enough; 64+ adds capacity (closer to full fine-tuning) with diminishing returns ([Ch 17b §10.2](#content/17b_llm_applications)) |
 | `lora_alpha` | 32 (= 2× r) | Most public recipes use this ratio |
 | `lora_dropout` | 0.05 | Only matters on very small datasets |
 | `target_modules` | `["q_proj", "v_proj"]` | Adding `k_proj`, `o_proj`, FFN layers (`gate_proj`, `up_proj`, `down_proj`) helps quality at ~2× cost |
@@ -256,7 +256,7 @@ No golden set, no fine-tune. OpenAI's self-serve fine-tuning closes to new jobs 
 | **Constitutional AI** | Self-critique against principles | Low–Medium | Anthropic-style; less labelling. |
 | **RLVR + GRPO** | RL on answers a program can check (tests, exact match); GRPO uses the group's mean score as the baseline, so no critic | High | Maths, code and reasoning models (DeepSeek-R1 recipe). |
 
-Pick by **the feedback you actually have** ([Ch 17 §9.5](#content/17_llm)): demonstrations → SFT; chosen/rejected pairs → DPO; thumbs up/down → KTO; an automatic checker → RLVR with GRPO; only a written rulebook → RLAIF. The follow-up interviewers ask is *reward hacking* — the model scores well without doing the thing (verbosity is the commonest hack); a KL penalty and a held-out gold metric are the defences. Both DPO and GRPO are covered in depth in Ch 17 ([§9.3](#content/17_llm), [§9.4](#content/17_llm)).
+Pick by **the feedback you actually have** ([Ch 17 §8.2](#content/17_llm)): demonstrations → SFT; chosen/rejected pairs → DPO; thumbs up/down → KTO; an automatic checker → RLVR with GRPO; only a written rulebook → RLAIF. The follow-up interviewers ask is *reward hacking* — the model scores well without doing the thing (verbosity is the commonest hack); a KL penalty and a held-out gold metric are the defences. Both DPO and GRPO are covered in depth in Ch 17 ([§8.1](#content/17_llm), [§5.6](#content/17_llm)).
 
 ### Hello world — LoRA SFT
 
@@ -288,13 +288,13 @@ trainer.save_model()   # saves only the adapter (~10–20 MB here), not the 16 G
 
 | Lever | Typical impact | Where it lives |
 |---|---|---|
-| **Prompt caching** | About 90–97.5% cheaper on cached prefix tokens (reads billed at 2.5–10% of the input price); writes can cost more | Provider feature — automatic at OpenAI and Gemini, `cache_control` at Anthropic; only an exact *prefix* hits, so put everything variable (timestamps, user IDs) last ([Ch 17b §3.2](#content/17b_llm_applications), [Ch 17c §2.4](#content/17c_llm_systems)) |
+| **Prompt caching** | About 90–97.5% cheaper on cached prefix tokens (reads billed at 2.5–10% of the input price); writes can cost more | Provider feature — automatic at OpenAI and Gemini, `cache_control` at Anthropic; only an exact *prefix* hits, so put everything variable (timestamps, user IDs) last ([Ch 17b §3.2](#content/17b_llm_applications), [Ch 17c §3.1](#content/17c_llm_systems)) |
 | **Model routing / cascade** | 50–85% cost cut | App layer — easy queries to a small tier (Luna / Haiku / Flash-Lite), hard ones to Sol / Sonnet / Astra / Fable ([Ch 17b §1.3](#content/17b_llm_applications)) |
 | **Batching** | 50% via batch APIs | OpenAI, Anthropic and Google (Grok: 20%) |
 | **Lower reasoning effort** | Large — thinking bills as output | Per-request dial; keep the lowest level your evals accept |
 | **Streaming** | Better TTFT, no cost change | Default for any user-facing chat |
 | **Continuous batching + PagedAttention (vLLM)** | Continuous batching is the biggest throughput win (Orca: 36.9× over FasterTransformer; Anyscale: ~8× over static batching alone, up to 23× with vLLM); paging lifts KV-cache use from ~20–38% to over 90% (vLLM paper: ~2–4× throughput over earlier servers) | Inference server ([Ch 17c §2.1–2.2](#content/17c_llm_systems)) |
-| **Speculative decoding** | ~2–3× faster per stream at low batch size; lossless — same output distribution | Built into vLLM, SGLang; skip it at high batch or high temperature ([Ch 17c §2.5](#content/17c_llm_systems)) |
+| **Speculative decoding** | ~2–3× faster per stream at low batch size; lossless — same output distribution | Built into vLLM, SGLang; skip it at high batch or high temperature ([Ch 17c §3.3](#content/17c_llm_systems)) |
 | **KV-cache reuse** | Multi-turn and agent-loop cost cut | On by default: vLLM automatic prefix caching, SGLang RadixAttention |
 | **Quantization** | Weights 2× (INT8/FP8) to 4× (INT4/FP4) smaller than FP16 | Weight-only INT4/FP8 speeds up *decode*; W8A8/FP8 speeds up prefill too (FP4 on Blackwell); FP8 KV cache cuts the long-context bill ([Ch 17c §4.1–4.2](#content/17c_llm_systems)) |
 | **Smaller embedder** | Several × cheaper retrieval | Usually a small quality loss — measure on your own eval |
@@ -322,12 +322,12 @@ trainer.save_model()   # saves only the adapter (~10–20 MB here), not the 16 G
 | INT8 | 1 | 7 GB | 70 GB |
 | INT4 | 0.5 | 3.5 GB | 35 GB |
 
-Those are **weights only**. The **KV cache** comes on top and grows with context × concurrent requests: `2 × layers × KV-heads × head-dim × bytes × tokens` — Llama-3-70B with grouped-query attention is about **320 KiB per token**, so 10 GiB at 32K and 40 GiB (≈ 43 GB) at 128K *per request* ([Ch 17c §1.2](#content/17c_llm_systems), [Ch 17 §4.3](#content/17_llm)). In practice a single H100 (80 GB) serves a 70B model only at INT4 (FP8 weights alone are 70 GB, leaving ~10 GB for KV); a B200 / B300 holds it at INT8.
+Those are **weights only**. The **KV cache** comes on top and grows with context × concurrent requests: `2 × layers × KV-heads × head-dim × bytes × tokens` — Llama-3-70B with grouped-query attention is about **320 KiB per token**, so 10 GiB at 32K and 40 GiB (≈ 43 GB) at 128K *per request* ([Ch 17c §1.2](#content/17c_llm_systems), [Ch 17 §4.4](#content/17_llm)). In practice a single H100 (80 GB) serves a 70B model only at INT4 (FP8 weights alone are 70 GB, leaving ~10 GB for KV); a B200 / B300 holds it at INT8.
 
 Two multipliers people forget:
 
-- **Mixture-of-experts: memory follows *total* parameters, compute follows *active* ones.** DeepSeek-V3 (671B total, 37B active) costs the FLOPs of a 37B model but needs 671 GB of weights even at FP8 — an 8×H100 node (640 GB) cannot hold it, an 8×H200 node can ([Ch 17 §7.6](#content/17_llm)).
-- **Training is a different bill: ~16 bytes per parameter** for mixed-precision AdamW (2 weights + 2 gradients + 12 optimizer state) — a 7B model needs 112 GB before activations. FSDP / ZeRO-3 divides that by the number of GPUs; LoRA avoids it by freezing the base ([Ch 17 §8.3](#content/17_llm), [Ch 16 §1.9](#content/16_deep_learning)).
+- **Mixture-of-experts: memory follows *total* parameters, compute follows *active* ones.** DeepSeek-V3 (671B total, 37B active) costs the FLOPs of a 37B model but needs 671 GB of weights even at FP8 — an 8×H100 node (640 GB) cannot hold it, an 8×H200 node can ([Ch 17 §6.5](#content/17_llm)).
+- **Training is a different bill: ~16 bytes per parameter** for mixed-precision AdamW (2 weights + 2 gradients + 12 optimizer state) — a 7B model needs 112 GB before activations. FSDP / ZeRO-3 divides that by the number of GPUs; LoRA avoids it by freezing the base ([Ch 17 §7.2](#content/17_llm), [Ch 16 §1.9](#content/16_deep_learning)).
 
 ---
 
@@ -362,7 +362,7 @@ Two multipliers people forget:
        LLM call ──► answer citing [n] ──► faithfulness check ──► reply or hand-off
 ```
 
-**Knobs worth knowing** ([Ch 17b §7](#content/17b_llm_applications)): chunk **300–500 tokens** on structure with **10–20% overlap**; retrieve 20–50, keep 3–5; add contextual retrieval, agentic RAG or GraphRAG only when evals show the failure. Long context replaces RAG only when the material fits *and* the task needs all of it ([Ch 17 §7.5](#content/17_llm)); Ch 28 retrieves 50–100 and keeps ~10.
+**Knobs worth knowing** ([Ch 17b §6](#content/17b_llm_applications)): chunk **300–500 tokens** on structure with **10–20% overlap**; retrieve 20–50, keep 3–5; add contextual retrieval, agentic RAG or GraphRAG only when evals show the failure. Long context replaces RAG only when the material fits *and* the task needs all of it ([Ch 17 §6.4](#content/17_llm)); Ch 28 retrieves 50–100 and keeps ~10.
 
 **Lab:** [Ch 19b §2](#content/19b_hands_on_lab) builds this pipeline end to end.
 
@@ -391,11 +391,11 @@ Two multipliers people forget:
 | LLM hallucinates citations | No grounding instructions | "Answer only from the sources; cite [n]; if unknown, say so" + a faithfulness check |
 | Query and corpus use different words | Vocabulary gap | **HyDE** — embed an invented answer (a search key, never evidence) |
 
-**Diagnose first:** right chunk in the top 20? No → fix retrieval; yes → ranking or prompt ([Ch 17b §10.4](#content/17b_llm_applications)).
+**Diagnose first:** right chunk in the top 20? No → fix retrieval; yes → ranking or prompt ([Ch 17b §8.4](#content/17b_llm_applications)).
 
 ### Embedder defaults (December 2026)
 
-Shortlist from MTEB's *retrieval* score, then choose on **recall@5** over your own labelled questions ([Ch 17b §6.1](#content/17b_llm_applications)).
+Shortlist from MTEB's *retrieval* score, then choose on **recall@5** over your own labelled questions ([Ch 17b §5.1](#content/17b_llm_applications)).
 
 | Family | When |
 |---|---|
@@ -487,7 +487,7 @@ print(result["messages"][-1].content)
       └── Serve a model at scale               → vLLM (SGLang for heavy prefix reuse)
 ```
 
-Five kinds stack: raw SDK → framework → runtime → harness → managed platform ([Ch 19 §1](#content/19_ai_frameworks)); choose a vendor SDK by cloud and model ([§4.5](#content/19_ai_frameworks)). AutoGen was archived in November 2026.
+Five kinds stack: raw SDK → framework → runtime → harness → managed platform ([Ch 19 §1](#content/19_ai_frameworks)); choose a vendor SDK by cloud and model ([§3.5](#content/19_ai_frameworks)). AutoGen was archived in November 2026.
 
 ### Eval / observability stack
 
@@ -503,7 +503,7 @@ Five kinds stack: raw SDK → framework → runtime → harness → managed plat
       └── Already on W&B            → Weave
 ```
 
-Most teams converge on **one CI tool + one platform**, chosen by where traces may live ([Ch 19 §7.1](#content/19_ai_frameworks)).
+Most teams converge on **one CI tool + one platform**, chosen by where traces may live ([Ch 19 §5](#content/19_ai_frameworks)).
 
 **Lab:** [Ch 19b §6](#content/19b_hands_on_lab) LangGraph with approval, [§7](#content/19b_hands_on_lab) evals, [§8](#content/19b_hands_on_lab) guardrails.
 
@@ -531,7 +531,7 @@ Most teams converge on **one CI tool + one platform**, chosen by where traces ma
       └── Still wrong on a hard task?
             → Reasoning model at a higher effort setting — but still verify the answer
               (run the tests, check the citation): the visible chain of thought is a
-              useful trace, not a guaranteed honest explanation (Ch 17 §9.6)
+              useful trace, not a guaranteed honest explanation (Ch 17 §8.2)
 ```
 
 ### "My agent loops forever"
@@ -579,7 +579,7 @@ Most teams converge on **one CI tool + one platform**, chosen by where traces ma
       ├── Overfitting to format
       │     → Reduce epochs; add held-out eval; early stop
       ├── Stopped saying "I don't know"
-      │     → Add abstain examples; re-run safety evals (Ch 17b §9.3)
+      │     → Add abstain examples; re-run safety evals (Ch 17b §10.3)
       ├── Eval went up but vibes went down
       │     → Eval doesn't cover real distribution
       │     → Run side-by-side comparisons; collect human prefs; DPO
@@ -612,13 +612,13 @@ Most teams converge on **one CI tool + one platform**, chosen by where traces ma
 | Output vs input price | ≈ 5× per token (3–8× across vendors) | Trim answers first ([Ch 17 §4.5](#content/17_llm)) |
 | BF16 bytes per parameter | 2 | Memory math |
 | INT4 bytes per parameter | 0.5 | On-device math |
-| Training memory, mixed-precision AdamW | 16 bytes / param (2 + 2 + 12) | 7B → 112 GB, 70B → 1.12 TB before activations ([Ch 17 §8.3](#content/17_llm)) |
-| Training compute | ≈ 6 · N · D FLOPs | 405B params × 15T tokens ≈ 3.8 × 10²⁵ ([Ch 17 §8.2](#content/17_llm)) |
-| Chinchilla ratio | ≈ 20 tokens per parameter | Labs over-train small models: Llama 3 8B saw ≈ 1,900 ([Ch 17 §8.2](#content/17_llm)) |
+| Training memory, mixed-precision AdamW | 16 bytes / param (2 + 2 + 12) | 7B → 112 GB, 70B → 1.12 TB before activations ([Ch 17 §7.2](#content/17_llm)) |
+| Training compute | ≈ 6 · N · D FLOPs | 405B params × 15T tokens ≈ 3.8 × 10²⁵ ([Ch 17 §5.3](#content/17_llm)) |
+| Chinchilla ratio | ≈ 20 tokens per parameter | Labs over-train small models: Llama 3 8B saw ≈ 1,900 ([Ch 17 §5.3](#content/17_llm)) |
 | Activation checkpointing | ≈ +33% compute (30–40% measured) | Buys most of the activation memory back ([Ch 16 §1.9](#content/16_deep_learning)) |
 | KV cache (GQA, FP16) | ~320 KiB per token for Llama-3-70B → 40 GiB (≈ 43 GB) at 128K, per request (Llama 3 8B: 16 GiB) | Often the binding serving constraint |
 | MoE active share | DeepSeek-V3: 37B of 671B (5.5%) | Memory follows total, compute follows active |
-| Image token cost | ⌈H/p⌉ · ⌈W/p⌉ — 336 × 336 at p = 14 → 576 tokens | Why video is compressed hard ([Ch 17 §7.7](#content/17_llm)) |
+| Image token cost | ⌈H/p⌉ · ⌈W/p⌉ — 336 × 336 at p = 14 → 576 tokens | Why video is compressed hard ([Ch 17 §6.6](#content/17_llm)) |
 | H100 HBM | 80 GB | Standard production GPU memory |
 | B200 HBM | 180 GB (B300: 288 GB) | Blackwell, 2025 |
 | TPU7x Ironwood HBM | 192 GiB; 4,614 FP8 TFLOPS per chip | Google flagship (TPU 8t / 8i announced) |
@@ -631,7 +631,7 @@ Most teams converge on **one CI tool + one platform**, chosen by where traces ma
 | GPT-3-level quality cost | 60 → 0.06 USD per 1M tokens, Nov 2021 → Nov 2024 (a16z "LLMflation": ~1,000× in 3 years) | The *best* model's price stays roughly flat |
 | List prices, Dec 2026 (USD per 1M) | Top 4–8 in / 20–40 out; mid ≈ 2 / 10; small 0.10 / 0.50 | The tier sets the bill ([Ch 20 §1.1](#content/20_2026_landscape)) |
 | SWE-bench Verified | ~81% top score when OpenAI retired it (Feb 2026: flawed tests, contamination) | Pro: ~30% of tasks broken (8 Jul 2026). Quote Terminal-Bench 4.1 with its harness |
-| Reasoning thinking | Hundreds to thousands of tokens per answer, billed as output | Effort dial, low → max; sweep it ([Ch 17c §5.2](#content/17c_llm_systems)) |
+| Reasoning thinking | Hundreds to thousands of tokens per answer, billed as output | Effort dial, low → max; sweep it ([Ch 17c §7.1](#content/17c_llm_systems)) |
 | Default chunk size for RAG | ~300–500 tokens, 10–20% overlap | Balance precision vs context |
 | Top-k for retrieval | 20–50 → rerank to 3–5 (50–100 → 10 in Ch 28) | Standard pipeline; widen with a big window |
 | Prompt cache discount | about 90–97.5% off the input price (reads billed at 2.5–10% of input) | Biggest single cost lever |
@@ -697,28 +697,28 @@ Who decides the next step? If I can list the steps, a workflow — cheaper and t
 Contain it: no filter prevents it. No session combines untrusted input, sensitive data and the power to act (the Rule of Two); permissions live in code, risky actions need a person ([Ch 18b §1.2](#content/18b_agents_in_production)).
 
 **"What does FlashAttention change?"**
-Not the maths — it is *exact* attention. It streams K and V through the GPU's fast on-chip memory in tiles with an online softmax, so the n × n score matrix is never written to slow HBM: memory falls from O(n²) to O(n) and it runs faster (the paper measured ~3× faster GPT-2 training at 1K tokens) because attention is memory-bound. FLOPs stay O(n²) ([Ch 17 §7.4](#content/17_llm)).
+Not the maths — it is *exact* attention. It streams K and V through the GPU's fast on-chip memory in tiles with an online softmax, so the n × n score matrix is never written to slow HBM: memory falls from O(n²) to O(n) and it runs faster (the paper measured ~3× faster GPT-2 training at 1K tokens) because attention is memory-bound. FLOPs stay O(n²) ([Ch 17 §6.3](#content/17_llm)).
 
 **"What makes long context hard?"**
-Four things: attention compute grows as n², the KV cache grows with n (≈ 320 KiB per token for a 70B GQA model, so 40 GiB ≈ 43 GB at 128K), the model may never have trained at that length (RoPE scaling plus staged long-context training), and lost-in-the-middle. Attention sinks — keep the first ~4 tokens plus a rolling window — give a stable stream with a fixed cache, but not a longer memory ([Ch 17 §4.3](#content/17_llm)).
+Four things: attention compute grows as n², the KV cache grows with n (≈ 320 KiB per token for a 70B GQA model, so 40 GiB ≈ 43 GB at 128K), the model may never have trained at that length (RoPE scaling plus staged long-context training), and lost-in-the-middle. Attention sinks — keep the first ~4 tokens plus a rolling window — give a stable stream with a fixed cache, but not a longer memory ([Ch 17 §4.4](#content/17_llm)).
 
 **"Explain mixture of experts — and what goes wrong when you train one."**
-Replace each feed-forward block with N experts and a router that sends every token to its top-k, blending their outputs by softmax gates. It stores a lot (total parameters) but computes a little (active ones — DeepSeek-V3 uses 37B of 671B). Left alone the router collapses onto a few experts, so you add an auxiliary load-balancing loss (or DeepSeek's aux-loss-free bias) and cap each expert with a capacity factor, dropping overflow tokens. It saves compute, not memory, and pays off at large serving batches ([Ch 17 §7.6](#content/17_llm)).
+Replace each feed-forward block with N experts and a router that sends every token to its top-k, blending their outputs by softmax gates. It stores a lot (total parameters) but computes a little (active ones — DeepSeek-V3 uses 37B of 671B). Left alone the router collapses onto a few experts, so you add an auxiliary load-balancing loss (or DeepSeek's aux-loss-free bias) and cap each expert with a capacity factor, dropping overflow tokens. It saves compute, not memory, and pays off at large serving batches ([Ch 17 §6.5](#content/17_llm)).
 
 **"How does an LLM 'see' an image?"**
-Cut the image into patches and embed them as tokens. Either a pretrained vision encoder plus a small projector feeds them into the LLM's embedding space (bolt-on), or one Transformer is trained on interleaved text, image and audio from the start (native / early fusion). The cost is token count: a 336 × 336 image with 14-pixel patches is 576 tokens, and video is frames × tokens per frame ([Ch 17 §7.7](#content/17_llm)).
+Cut the image into patches and embed them as tokens. Either a pretrained vision encoder plus a small projector feeds them into the LLM's embedding space (bolt-on), or one Transformer is trained on interleaved text, image and audio from the start (native / early fusion). The cost is token count: a 336 × 336 image with 14-pixel patches is 576 tokens, and video is frames × tokens per frame ([Ch 17 §6.6](#content/17_llm)).
 
 **"Is in-context learning real learning? Are emergent abilities real?"**
-ICL changes behaviour with frozen weights — partly pattern-copying (induction heads), partly recognising which task this is, and in bigger models partly learning a new mapping; it is sensitive to example order and format. "Emergence" is partly a measurement artefact: if per-token accuracy p improves smoothly, an exact-match score p^k looks like a sudden jump, and a smooth metric shows steady progress ([Ch 17 §5.8](#content/17_llm)).
+ICL changes behaviour with frozen weights — partly pattern-copying (induction heads), partly recognising which task this is, and in bigger models partly learning a new mapping; it is sensitive to example order and format. "Emergence" is partly a measurement artefact: if per-token accuracy p improves smoothly, an exact-match score p^k looks like a sudden jump, and a smooth metric shows steady progress ([Ch 17 §5.7](#content/17_llm)).
 
 **"Can you trust a reasoning model's chain of thought?"**
-As a monitoring signal, yes; as an explanation, no. In Anthropic's hint experiments Claude 3.7 Sonnet and DeepSeek-R1 admitted a hint they had demonstrably used only about 25% and 39% of the time, and training against "bad thoughts" taught models to hide their intent. Verify answers independently ([Ch 17 §9.6](#content/17_llm)).
+As a monitoring signal, yes; as an explanation, no. In Anthropic's hint experiments Claude 3.7 Sonnet and DeepSeek-R1 admitted a hint they had demonstrably used only about 25% and 39% of the time, and training against "bad thoughts" taught models to hide their intent. Verify answers independently ([Ch 17 §8.2](#content/17_llm)).
 
 **"What goes into a pretraining dataset?"**
-Crawl → extract text → language ID → heuristic then model-based quality filters → near-duplicate removal (MinHash + LSH) → PII and safety filtering → domain mixing → synthetic data → decontamination against benchmarks → ordering and a final high-quality "annealing" phase. Data quality moves the result more than architecture tweaks ([Ch 17 §8.1](#content/17_llm)).
+Crawl → extract text → language ID → heuristic then model-based quality filters → near-duplicate removal (MinHash + LSH) → PII and safety filtering → domain mixing → synthetic data → decontamination against benchmarks → ordering and a final high-quality "annealing" phase. Data quality moves the result more than architecture tweaks ([Ch 17 §7.1](#content/17_llm)).
 
 **"My 7B model does not fit on one GPU for training — what do you do?"**
-Count first: mixed-precision AdamW is 16 bytes per parameter, so 112 GB. Shard the states with FSDP / ZeRO-3 or freeze the base with LoRA; shrink activations with a smaller micro-batch plus gradient accumulation (effective batch = micro-batch × steps × GPUs, each loss ÷ k) and activation checkpointing (about +33% compute). Evaluate an EMA of the weights if you train a diffusion model or GAN ([Ch 16 §1.9](#content/16_deep_learning), [Ch 17 §8.3](#content/17_llm)).
+Count first: mixed-precision AdamW is 16 bytes per parameter, so 112 GB. Shard the states with FSDP / ZeRO-3 or freeze the base with LoRA; shrink activations with a smaller micro-batch plus gradient accumulation (effective batch = micro-batch × steps × GPUs, each loss ÷ k) and activation checkpointing (about +33% compute). Evaluate an EMA of the weights if you train a diffusion model or GAN ([Ch 16 §1.9](#content/16_deep_learning), [Ch 17 §7.2](#content/17_llm)).
 
 **"How do you initialise a deep network — and which activation do modern LLMs use?"**
 Keep the signal's variance constant through depth: He init (2/fan_in) for ReLU, Xavier for tanh. Transformers use std 0.02, zero biases and scale each residual branch's output projection by 1/√(2L), so the residual stream does not grow with depth. Modern LLMs use gated SwiGLU with the hidden width cut to 8d/3, so the parameter count matches a plain FFN ([Ch 16 §1.8](#content/16_deep_learning)).
@@ -743,15 +743,15 @@ The last-week page. Tracks, the L1–L4 depth ladder and the full 18-rung coding
 | Gradient accumulation, checkpointing, EMA; the 16-byte budget | L2 | [Ch 16 §1.9](#content/16_deep_learning) | Accumulation = big batch; memory table; EMA |
 | Depthwise-separable convs, MobileNet | L2 | [Ch 16 §2.6](#content/16_deep_learning) | Conv vs separable cost |
 | Adversarial examples (FGSM, PGD, adversarial training) | L1 | [Ch 16 §2.7](#content/16_deep_learning) | FGSM on a linear model |
-| FlashAttention (tiles + online softmax) | L2 | [Ch 17 §7.4](#content/17_llm), [Ch 29 §24.5](#content/29_gpus_tpus_infrastructure) | — |
-| Long context, attention sinks, needle-in-a-haystack vs RULER | L2 | [Ch 17 §7.5](#content/17_llm) | — |
-| The pretraining data pipeline (filter, dedupe, mix, decontaminate) | L2 | [Ch 17 §8.1](#content/17_llm) | — |
-| In-context learning vs emergent abilities | L2 | [Ch 17 §5.8](#content/17_llm) | — |
-| Multimodal LLMs (patches → tokens, bolt-on vs native) | L2 | [Ch 17 §7.7](#content/17_llm), [Ch 16 §2.4](#content/16_deep_learning), [Ch 16 §4.3](#content/16_deep_learning) | ViT patchify (Ch 16) |
-| MoE routing, load balancing, capacity factor | L2 (layer: L3) | [Ch 17 §7.6](#content/17_llm), [Ch 16 §6.1](#content/16_deep_learning) | Top-2 router; load balancing (Ch 16) |
-| Reasoning-trace faithfulness | L2 | [Ch 17 §9.6](#content/17_llm) | — |
-| Alignment family and reward hacking | L2 | [Ch 17 §9.5](#content/17_llm) | — |
-| RAG: hybrid + RRF, rerank, cite, faithfulness | L2 | [Ch 17b §6–7](#content/17b_llm_applications) | RAG lab ([Ch 19b §2](#content/19b_hands_on_lab)) |
+| FlashAttention (tiles + online softmax) | L2 | [Ch 17 §6.3](#content/17_llm), [Ch 29 §24.5](#content/29_gpus_tpus_infrastructure) | — |
+| Long context, attention sinks, needle-in-a-haystack vs RULER | L2 | [Ch 17 §6.4](#content/17_llm) | — |
+| The pretraining data pipeline (filter, dedupe, mix, decontaminate) | L2 | [Ch 17 §7.1](#content/17_llm) | — |
+| In-context learning vs emergent abilities | L2 | [Ch 17 §5.7](#content/17_llm) | — |
+| Multimodal LLMs (patches → tokens, bolt-on vs native) | L2 | [Ch 17 §6.6](#content/17_llm), [Ch 16 §2.4](#content/16_deep_learning), [Ch 16 §4.3](#content/16_deep_learning) | ViT patchify (Ch 16) |
+| MoE routing, load balancing, capacity factor | L2 (layer: L3) | [Ch 17 §6.5](#content/17_llm), [Ch 16 §6.1](#content/16_deep_learning) | Top-2 router; load balancing (Ch 16) |
+| Reasoning-trace faithfulness | L2 | [Ch 17 §8.2](#content/17_llm) | — |
+| Alignment family and reward hacking | L2 | [Ch 17 §8.2](#content/17_llm) | — |
+| RAG: hybrid + RRF, rerank, cite, faithfulness | L2 | [Ch 17b §5–6](#content/17b_llm_applications) | RAG lab ([Ch 19b §2](#content/19b_hands_on_lab)) |
 | Agent loop, guards, MCP, pass^k | L2 | [Ch 18 §1–3](#content/18_ai_agents), [Ch 18b §1–2](#content/18b_agents_in_production) | Agent + MCP lab ([Ch 19b §3–5](#content/19b_hands_on_lab)) |
 
 ### The coding ladder — in the order to practise it
@@ -760,10 +760,10 @@ These are the problems candidates report implementing from scratch in 20–40 mi
 
 | Rungs | Implement | Where |
 |---|---|---|
-| 1–5 · warm-ups | BPE · sinusoidal positions · RoPE · RMSNorm · stable softmax | [Ch 17 §2.2](#content/17_llm), [Ch 16 §3.4](#content/16_deep_learning), [Ch 16 §1.5](#content/16_deep_learning), [Ch 17 §4.1](#content/17_llm) |
-| 6–10 · the realistic bar | Scaled dot-product attention · multi-head · grouped-query · KV cache · sampling (temperature, top-k, top-p) | [Ch 17 §3 and §7.2](#content/17_llm), [Ch 17c §1.2](#content/17c_llm_systems), [Ch 17 §4.4](#content/17_llm) |
-| 11–13 | Sliding-window attention · LoRA layer · KL divergence | [Ch 17 §7.3](#content/17_llm), [Ch 17b §9.2](#content/17b_llm_applications), [Ch 17 §9.1](#content/17_llm) |
-| 14–18 · research and infra roles | DPO loss · MoE layer · speculative decoding · continuous batching · GRPO | [Ch 17 §9.3](#content/17_llm), [Ch 17 §7.6](#content/17_llm), [Ch 17c §2.5](#content/17c_llm_systems), [Ch 17c §2.1](#content/17c_llm_systems), [Ch 17 §9.4](#content/17_llm) |
+| 1–5 · warm-ups | BPE · sinusoidal positions · RoPE · RMSNorm · stable softmax | [Ch 17 §2.3](#content/17_llm), [Ch 16 §3.4](#content/16_deep_learning), [Ch 16 §1.5](#content/16_deep_learning), [Ch 17 §4.1](#content/17_llm) |
+| 6–10 · the realistic bar | Scaled dot-product attention · multi-head · grouped-query · KV cache · sampling (temperature, top-k, top-p) | [Ch 17 §3 and §6.2](#content/17_llm), [Ch 17c §1.2](#content/17c_llm_systems), [Ch 17 §4.2](#content/17_llm) |
+| 11–13 | Sliding-window attention · LoRA layer · KL divergence | [Ch 17 §6.4](#content/17_llm), [Ch 17b §10.2](#content/17b_llm_applications), [Ch 17 §8.1](#content/17_llm) |
+| 14–18 · research and infra roles | DPO loss · MoE layer · speculative decoding · continuous batching · GRPO | [Ch 17 §8.1](#content/17_llm), [Ch 17 §6.5](#content/17_llm), [Ch 17c §3.3](#content/17c_llm_systems), [Ch 17c §2.1](#content/17c_llm_systems), [Ch 17 §5.6](#content/17_llm) |
 
 **Only a weekend?** Rungs 6, 7, 9 and 10 — attention, multi-head, KV cache, sampling — cover most reported LLM coding rounds. Say tensor shapes out loud as you go; shape errors are the commonest way to lose a correct answer.
 

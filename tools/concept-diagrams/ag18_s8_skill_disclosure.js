@@ -7,7 +7,7 @@
 module.exports = {
   name: 'ag18_s8_skill_disclosure',
   title: 'Agent Skills load in three stages',
-  desc: 'Left: the IT-help agent\'s skill folder vpn-troubleshooting with four parts: the SKILL.md front matter (name and description), the SKILL.md body (the four steps), references/error-codes.md and scripts/check_vpn_status.py. Right: three loading stages, each fed by the matching part. Stage 1, discovery, at startup and always: the name and description of all 12 installed skills, 12 × about 100 = about 1,200 tokens. Stage 2, activation, when the question "VPN error 809 after the update" matches the description: the full SKILL.md body, about 600 tokens. Stage 3, execution, only if a step needs it: error-codes.md is read, about 3,000 tokens; the script runs and only its output enters the context, about 50 tokens. Bottom bar chart of tokens in each call\'s context: every skill loaded in full 44,400; progressive, for the VPN question 4,850; progressive, for an unrelated question 1,200. Footer: the description is all the model sees at stage 1, so it must say what the skill does and when to use it.',
+  desc: "The vpn-troubleshooting skill folder: SKILL.md front matter with a name and description, the SKILL.md body with 4 steps, an error-code reference and a status script. Stage 1, always: the names and descriptions of all 12 skills, about 1,200 tokens. Stage 2, when the question matches: the body, about 600 tokens. Stage 3, only if a step needs it: the reference, about 3,000 tokens, and the script’s output, about 50. Bars of tokens per call: every skill in full, 44,400; the VPN question, 4,850; any other question, 1,200.",
   width: 840,
   height: 650,
   draw(k) {

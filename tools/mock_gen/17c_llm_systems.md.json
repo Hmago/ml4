@@ -107,7 +107,7 @@
       "Stable few-shot examples, then the system prompt, then the user's actual query"
     ],
     "answer": 1,
-    "explanation": "A prefix cache matches from the start of the token sequence. A timestamp at position 0 changes on every call, so no cached prefix ever matches and both the TTFT and cost benefits vanish silently. The design rule is to keep everything stable at the front and everything variable at the end. (§2.4)"
+    "explanation": "A prefix cache matches from the start of the token sequence. A timestamp at position 0 changes on every call, so no cached prefix ever matches and both the TTFT and cost benefits vanish silently. The design rule is to keep everything stable at the front and everything variable at the end. (§3.1)"
   },
   {
     "q": "How do prefix caching and semantic caching differ in what they risk?",
@@ -118,7 +118,7 @@
       "Semantic caching is the exact one, whereas prefix caching matches approximately"
     ],
     "answer": 2,
-    "explanation": "Prefix caching reuses computed KV state for an exact token prefix, so it cannot change the answer. Semantic caching returns a previous response when a new question is embedding-similar, which can misfire on near-duplicates with opposite meaning, on personalised answers shared across users, and on data that has since changed. (§2.4)"
+    "explanation": "Prefix caching reuses computed KV state for an exact token prefix, so it cannot change the answer. Semantic caching returns a previous response when a new question is embedding-similar, which can misfire on near-duplicates with opposite meaning, on personalised answers shared across users, and on data that has since changed. (§3.1)"
   },
   {
     "q": "With speculative decoding, expected accepted tokens per verification step is (1 - a^(g+1))/(1 - a). At acceptance rate a = 0.8 with a 4-token draft, roughly how many tokens do you get per step?",
@@ -129,7 +129,7 @@
       "About 3.4 tokens, somewhat below the draft length because acceptance compounds"
     ],
     "answer": 3,
-    "explanation": "Substituting a = 0.8 and g = 4 gives roughly 3.36 tokens per step, a strong win. At a = 0.5 you would get about 1.94, which is marginal once the draft model's own forward pass is subtracted. As a rule of thumb you want acceptance above roughly 0.6 for it to pay for itself. (§2.5)"
+    "explanation": "Substituting a = 0.8 and g = 4 gives roughly 3.36 tokens per step, a strong win. At a = 0.5 you would get about 1.94, which is marginal once the draft model's own forward pass is subtracted. As a rule of thumb you want acceptance above roughly 0.6 for it to pay for itself. (§3.3)"
   },
   {
     "q": "Which statement about speculative decoding is correct?",
@@ -140,7 +140,7 @@
       "It requires the draft model to share the target model's exact layer architecture"
     ],
     "answer": 0,
-    "explanation": "The verification rule is designed so the resulting distribution is identical to sampling from the target model directly. It is a pure latency optimisation, not a quality trade-off. Candidates frequently claim it degrades quality, which is wrong and easy to correct. (§2.5)"
+    "explanation": "The verification rule is designed so the resulting distribution is identical to sampling from the target model directly. It is a pure latency optimisation, not a quality trade-off. Candidates frequently claim it degrades quality, which is wrong and easy to correct. (§3.3)"
   },
   {
     "q": "Weight-only INT4 quantization such as GPTQ or AWQ accelerates which phase, and why?",
@@ -195,7 +195,7 @@
       "Adapters are applied after sampling, so they never affect the forward pass itself"
     ],
     "answer": 2,
-    "explanation": "One base model stays resident while adapters of a few tens of megabytes are applied per request. Since the shared base computation dominates and is amortised across the batch, you retain continuous batching's throughput while serving many fine-tuned tenants from roughly a single deployment. (§4.3)"
+    "explanation": "One base model stays resident while adapters of a few tens of megabytes are applied per request. Since the shared base computation dominates and is amortised across the batch, you retain continuous batching's throughput while serving many fine-tuned tenants from roughly a single deployment. (§7.2)"
   },
   {
     "q": "Disaggregated prefill/decode serving splits the two phases across separate GPU pools. What is the principal cost that determines whether it is worthwhile?",
@@ -206,7 +206,7 @@
       "The KV cache must cross between pools, needing a genuinely fast interconnect"
     ],
     "answer": 3,
-    "explanation": "At 320 KiB per token, a 10K-token prompt on a 70B model has a 3.3 GB KV cache: about 7 ms over NVLink (450 GB/s one way), 66 ms over InfiniBand, but 2.6 s over 10 Gb Ethernet — slower than the 1.5 s prefill. Below large scale, chunked prefill on one pool captures most of the benefit. (§2.6)"
+    "explanation": "At 320 KiB per token, a 10K-token prompt on a 70B model has a 3.3 GB KV cache: about 7 ms over NVLink (450 GB/s one way), 66 ms over InfiniBand, but 2.6 s over 10 Gb Ethernet — slower than the 1.5 s prefill. Below large scale, chunked prefill on one pool captures most of the benefit. (§6.3)"
   },
   {
     "q": "A model has 60 layers, 8 KV heads and head dimension 128, served in FP16. What is the KV cache for one 16,384-token request?",
@@ -239,7 +239,7 @@
       "Multi-LoRA serving, so each document type gets its own tuned adapter"
     ],
     "answer": 2,
-    "explanation": "With a 150:1 input-to-output ratio this is overwhelmingly prefill-bound, so the levers are the ones that help compute-bound work: quantized activations to engage low-precision tensor cores, prefix caching for the shared instruction prefix, and chunked prefill so these long prompts do not stall other users. Decode-side optimisations barely matter here. (§7.4)"
+    "explanation": "With a 150:1 input-to-output ratio this is overwhelmingly prefill-bound, so the levers are the ones that help compute-bound work: quantized activations to engage low-precision tensor cores, prefix caching for the shared instruction prefix, and chunked prefill so these long prompts do not stall other users. Decode-side optimisations barely matter here. (§5.5)"
   },
   {
     "q": "Your workload is an interactive coding agent: short prompts producing long structured outputs at low concurrency. Which combination fits best?",
@@ -250,7 +250,7 @@
       "Weight-only quantization, continuous batching and speculative decoding"
     ],
     "answer": 3,
-    "explanation": "Short prompts and long outputs make this decode-bound. Weight-only quantization cuts bytes streamed per token, continuous batching amortises the weight read, and speculative decoding works especially well here because code output is highly predictable and the low batch size leaves spare compute to verify with. (§7.4)"
+    "explanation": "Short prompts and long outputs make this decode-bound. Weight-only quantization cuts bytes streamed per token, continuous batching amortises the weight read, and speculative decoding works especially well here because code output is highly predictable and the low batch size leaves spare compute to verify with. (§5.5)"
   },
   {
     "q": "Which serving engine is most associated with RadixAttention, a prefix tree that shares cached KV state across requests automatically?",
@@ -261,7 +261,7 @@
       "vLLM, which introduced the paged key-value memory approach"
     ],
     "answer": 0,
-    "explanation": "SGLang's RadixAttention maintains a prefix tree across all in-flight requests, so any shared prefix is reused without being declared. It is particularly effective for agent loops, where each step resends a growing conversation history. vLLM introduced PagedAttention, a related but distinct idea. (§2.4, §5.1)"
+    "explanation": "SGLang's RadixAttention maintains a prefix tree across all in-flight requests, so any shared prefix is reused without being declared. It is particularly effective for agent loops, where each step resends a growing conversation history. vLLM introduced PagedAttention, a related but distinct idea. (§3.1, §5.1)"
   },
   {
     "q": "Throughput collapses as your user count grows, even though GPU utilisation looks low. What is the most likely explanation?",
@@ -272,7 +272,7 @@
       "The sampling step is serialised across requests inside the scheduler"
     ],
     "answer": 1,
-    "explanation": "When KV memory runs out the server cannot admit more sequences, so batch size falls and with it throughput, while compute sits idle. The fixes are to shrink the weights or the cache through quantization, cap maximum context length, or add admission control. This is the classic memory-bound-not-compute-bound serving failure. (§7.3)"
+    "explanation": "When KV memory runs out the server cannot admit more sequences, so batch size falls and with it throughput, while compute sits idle. The fixes are to shrink the weights or the cache through quantization, cap maximum context length, or add admission control. This is the classic memory-bound-not-compute-bound serving failure. (§5.4)"
   },
   {
     "q": "Cost per request has been creeping up for weeks with no change in traffic or model. What should you audit first?",
@@ -283,7 +283,7 @@
       "The load balancer configuration, which may be routing to a costlier region"
     ],
     "answer": 2,
-    "explanation": "Prompt bloat is the usual culprit. Teams keep adding few-shot examples, tool definitions and instructions, and every one of those tokens is billed on every single call. Auditing prompt length and restructuring so the stable portion can be served from a prefix cache is usually the fastest saving available. (§7.3)"
+    "explanation": "Prompt bloat is the usual culprit. Teams keep adding few-shot examples, tool definitions and instructions, and every one of those tokens is billed on every single call. Auditing prompt length and restructuring so the stable portion can be served from a prefix cache is usually the fastest saving available. (§5.4)"
   },
   {
     "q": "You enable speculative decoding and end-to-end latency gets worse. Which diagnosis and action fit best?",
@@ -294,7 +294,7 @@
       "The KV cache is being duplicated per draft token; enable paged attention to fix it"
     ],
     "answer": 0,
-    "explanation": "Speculation converts spare compute into latency. Two things break it: an acceptance rate too low for the draft cost to pay for itself, and a batch large enough that no spare compute exists. The practical response is to measure acceptance in production and disable speculation above a batch-size threshold. (§2.5)"
+    "explanation": "Speculation converts spare compute into latency. Two things break it: an acceptance rate too low for the draft cost to pay for itself, and a batch large enough that no spare compute exists. The practical response is to measure acceptance in production and disable speculation above a batch-size threshold. (§3.3)"
   },
   {
     "q": "In the KV cache formula, which term does grouped-query attention actually reduce?",
@@ -360,7 +360,7 @@
       "About USD 6,000: USD 2,000 of input plus USD 4,000 of output"
     ],
     "answer": 3,
-    "explanation": "Input: 500M tokens × USD 4 = USD 2,000; output: 200M × USD 20 = USD 4,000; total USD 6,000 a day, about USD 182,500 a month. Output is two-thirds of this bill — which is why routing and shorter answers beat caching here. (§7.2)"
+    "explanation": "Input: 500M tokens × USD 4 = USD 2,000; output: 200M × USD 20 = USD 4,000; total USD 6,000 a day, about USD 182,500 a month. Output is two-thirds of this bill — which is why routing and shorter answers beat caching here. (§5.3)"
   },
   {
     "q": "For that USD 6,000-a-day chat feature, which cheap API lever saves the most in the worked example, before you consider self-hosting?",
@@ -371,7 +371,7 @@
       "Switching to a cheaper cloud region, which cuts the per-token API price in half"
     ],
     "answer": 1,
-    "explanation": "Output is two-thirds of this bill, so caching input saves only 18% (USD 4,920 a day), while routing 70% to the mid tier saves 35% (USD 3,900). Batch APIs suit only work that can wait up to 24 hours, and self-hosting pays only above about 2 billion tokens a month. (§7.2)"
+    "explanation": "Output is two-thirds of this bill, so caching input saves only 18% (USD 4,920 a day), while routing 70% to the mid tier saves 35% (USD 3,900). Batch APIs suit only work that can wait up to 24 hours, and self-hosting pays only above about 2 billion tokens a month. (§5.3)"
   },
   {
     "q": "Which factor most often erodes the apparent cost advantage of self-hosting?",
@@ -382,7 +382,7 @@
       "Higher per-token energy consumption compared with a managed provider"
     ],
     "answer": 2,
-    "explanation": "The naive comparison divides daily tokens by 86,400 seconds and assumes perfectly flat traffic. Real load has peaks, and GPUs must be provisioned for the peak while being billed around the clock. Adding the engineers needed to operate the cluster frequently closes most of the remaining gap. (§7.2)"
+    "explanation": "The naive comparison divides daily tokens by 86,400 seconds and assumes perfectly flat traffic. Real load has peaks, and GPUs must be provisioned for the peak while being billed around the clock. Adding the engineers needed to operate the cluster frequently closes most of the remaining gap. (§5.3)"
   },
   {
     "q": "Why is CPU offload of KV cache blocks only suitable for specific workloads?",
@@ -404,7 +404,7 @@
       "The base model's layer count, which caps how many adapters can attach"
     ],
     "answer": 0,
-    "explanation": "Adapters are small — tens to hundreds of MB — so many fit, but resident ones still use GPU memory and a cold one adds load latency on first use. In vLLM, --max-loras (adapters per batch, default 1) and --max-lora-rank (default 16) also bound what you can serve at once. (§4.3)"
+    "explanation": "Adapters are small — tens to hundreds of MB — so many fit, but resident ones still use GPU memory and a cold one adds load latency on first use. In vLLM, --max-loras (adapters per batch, default 1) and --max-lora-rank (default 16) also bound what you can serve at once. (§7.2)"
   },
   {
     "q": "A single H100 has 80 GB. After loading a 35 GB INT4 model and reserving about 10 percent overhead, roughly how many concurrent 8K-token requests can you serve at 320 KiB per token?",
@@ -426,7 +426,7 @@
       "It prevents continuous batching from operating within the decode pool"
     ],
     "answer": 2,
-    "explanation": "The technique depends on moving gigabytes of KV cache between pools, which is fine over NVLink or InfiniBand and unacceptable over commodity networking. Without large scale to justify the operational complexity, chunked prefill on a single pool delivers most of the benefit far more cheaply. (§2.6)"
+    "explanation": "The technique depends on moving gigabytes of KV cache between pools, which is fine over NVLink or InfiniBand and unacceptable over commodity networking. Without large scale to justify the operational complexity, chunked prefill on a single pool delivers most of the benefit far more cheaply. (§6.3)"
   },
   {
     "q": "Why is perplexity a poor sole check that a quantized model has not degraded?",
@@ -437,7 +437,7 @@
       "It requires labelled data, which is rarely available for production workloads"
     ],
     "answer": 1,
-    "explanation": "Perplexity averages next-token surprise over a corpus and can look nearly unchanged while specific capabilities degrade. The characteristic four-bit failure mode is fine short answers with worse long-form reasoning, instruction adherence and rare formats, so task-level evaluation before and after is required. (§4.1, §6.2)"
+    "explanation": "Perplexity averages next-token surprise over a corpus and can look nearly unchanged while specific capabilities degrade. The characteristic four-bit failure mode is fine short answers with worse long-form reasoning, instruction adherence and rare formats, so task-level evaluation before and after is required. (§4.1, Ch 17b §11.2)"
   },
   {
     "q": "What makes benchmark contamination difficult to detect from the outside?",
@@ -448,7 +448,7 @@
       "Model providers apply differential privacy, which masks memorised examples"
     ],
     "answer": 1,
-    "explanation": "Models are trained on broad web scrapes whose exact contents are undisclosed, so you cannot simply check whether a test item was included. The practical signals are a suspiciously large gap between public benchmark performance and your own held-out evaluation, and the existence of decontaminated or rolling benchmark variants. (§6.1)"
+    "explanation": "Models are trained on broad web scrapes whose exact contents are undisclosed, so you cannot simply check whether a test item was included. The practical signals are a suspiciously large gap between public benchmark performance and your own held-out evaluation, and the existence of decontaminated or rolling benchmark variants. (Ch 17b §11.1)"
   },
   {
     "q": "Which statement best captures how Ch 17c and Ch 29 divide the serving material?",
@@ -459,7 +459,7 @@
       "They cover identical material, with Ch 17c offering a shorter summary version"
     ],
     "answer": 0,
-    "explanation": "Ch 29 owns GPU and TPU hardware, interconnects and the distributed training stack (DDP, FSDP, ZeRO). Ch 17c owns serving — scheduling, caching, batching, inference parallelism, quantisation, engines and model benchmarks — while app evaluation now lives in Ch 17b §10. (§1, §6)"
+    "explanation": "Ch 29 owns GPU and TPU hardware, interconnects and the distributed training stack (DDP, FSDP, ZeRO). Ch 17c owns serving — scheduling, caching, batching, inference parallelism, quantisation, engines and model benchmarks — while app evaluation now lives in Ch 17b §8. (§1, Ch 17b §11)"
   },
   {
     "q": "An out-of-memory error appears only under sustained load, never during testing. What are the two most likely causes?",
@@ -470,7 +470,7 @@
       "Model weights being reloaded per request, or missing gradient checkpointing"
     ],
     "answer": 1,
-    "explanation": "Under load many variable-length sequences enter and leave, which fragments cache memory, and a generous max_model_len lets a handful of long requests consume the space many short ones needed. The fixes are paged key-value memory, a lower maximum context, and reserving headroom rather than sizing to the theoretical limit. (§7.3)"
+    "explanation": "Under load many variable-length sequences enter and leave, which fragments cache memory, and a generous max_model_len lets a handful of long requests consume the space many short ones needed. The fixes are paged key-value memory, a lower maximum context, and reserving headroom rather than sizing to the theoretical limit. (§5.4)"
   },
   {
     "q": "Why does the mechanism of MHA, MQA and GQA live in Ch 17 rather than in Ch 17c?",
@@ -503,7 +503,7 @@
       "Weights are cached in GPU SRAM between steps, avoiding repeated HBM traffic"
     ],
     "answer": 1,
-    "explanation": "Because decode is bandwidth-bound, verifying several candidate tokens in one forward pass costs roughly the same as producing one. Every token accepted from that pass therefore rides on a single streaming of the target model's weights, which is precisely where the latency saving comes from. (§2.5)"
+    "explanation": "Because decode is bandwidth-bound, verifying several candidate tokens in one forward pass costs roughly the same as producing one. Every token accepted from that pass therefore rides on a single streaming of the target model's weights, which is precisely where the latency saving comes from. (§3.3)"
   },
   {
     "q": "A stakeholder proposes semantic caching for a banking assistant that quotes account balances. What is the correct response?",
@@ -514,7 +514,7 @@
       "Reject it for personalised or actionable answers; they must not be shared or staled"
     ],
     "answer": 3,
-    "explanation": "Balances are per-user and change over time, so a cached response can be both wrong and financially consequential. Semantic caching suits narrow, static, non-personalised content such as FAQs, and even then wants per-user keys, high thresholds, TTLs tied to data freshness and a bypass path. (§2.4)"
+    "explanation": "Balances are per-user and change over time, so a cached response can be both wrong and financially consequential. Semantic caching suits narrow, static, non-personalised content such as FAQs, and even then wants per-user keys, high thresholds, TTLs tied to data freshness and a bypass path. (§3.1)"
   },
   {
     "q": "A language model achieves a cross-entropy loss of 3.0 bits on a test set. What is its perplexity?",
@@ -525,7 +525,7 @@
       "9.0, since perplexity is the cross-entropy loss raised to the power of the vocabulary size"
     ],
     "answer": 1,
-    "explanation": "With the loss in bits, perplexity = 2^loss = 2^3 = 8. With the loss in nats — what PyTorch reports — it would be e^3 ≈ 20.1, so always ask the unit before converting. (§6.2)"
+    "explanation": "With the loss in bits, perplexity = 2^loss = 2^3 = 8. With the loss in nats — what PyTorch reports — it would be e^3 ≈ 20.1, so always ask the unit before converting. (Ch 17b §11.2)"
   },
   {
     "q": "Llama 3 70B (80 layers, 8 KV heads of 128, FP16 cache) serves 32 concurrent users at 4K context. Roughly how much KV cache do they need?",
@@ -547,7 +547,7 @@
       "A word-scrambled sentence like 'the mat on sat cat the' scores highly on BLEU-1 despite being semantically incorrect"
     ],
     "answer": 3,
-    "explanation": "BLEU counts n-gram overlap, so meaning and word order beyond the n-gram window are invisible: a scrambled sentence with the reference's words scores perfectly on BLEU-1, and the reversed 'The mat is on the cat' scores BLEU-3 0.58 against a faithful paraphrase's 0.61. (§6.3)"
+    "explanation": "BLEU counts n-gram overlap, so meaning and word order beyond the n-gram window are invisible: a scrambled sentence with the reference's words scores perfectly on BLEU-1, and the reversed 'The mat is on the cat' scores BLEU-3 0.58 against a faithful paraphrase's 0.61. (Ch 17b §11.3)"
   },
   {
     "q": "In speculative decoding, the target model rejects the third of five draft tokens. What happens in that round?",
@@ -558,7 +558,7 @@
       "Tokens 1–2 and 4–5 are kept, and only position 3 is swapped for the target's own token"
     ],
     "answer": 2,
-    "explanation": "Verification keeps the accepted prefix, replaces the first rejected draft with a token drawn from max(p − q, 0) renormalised, and stops; tokens 4–5 were conditioned on the rejected token, so they are discarded. That rule is what makes the output exactly the target's distribution. (§2.5)"
+    "explanation": "Verification keeps the accepted prefix, replaces the first rejected draft with a token drawn from max(p − q, 0) renormalised, and stops; tokens 4–5 were conditioned on the rejected token, so they are discarded. That rule is what makes the output exactly the target's distribution. (§3.3)"
   },
   {
     "q": "Why do MMLU, GSM8K, HumanEval and GPQA Diamond no longer separate frontier models?",
@@ -569,7 +569,7 @@
       "They are saturated: every top model scores over 90%, so the gaps are noise"
     ],
     "answer": 3,
-    "explanation": "Once every top model scores above about 90%, a test can't separate them, and contamination and Goodhart's law push scores up further. Held-out or live sets (Humanity's Last Exam, LiveCodeBench) and your own private evals take over. (§6.1, §6.4)"
+    "explanation": "Once every top model scores above about 90%, a test can't separate them, and contamination and Goodhart's law push scores up further. Held-out or live sets (Humanity's Last Exam, LiveCodeBench) and your own private evals take over. (Ch 17b §11.1, §11.4)"
   },
   {
     "q": "Perplexity is used to evaluate language model quality on held-out text. A lower perplexity means the model is:",
@@ -580,7 +580,7 @@
       "More likely to hallucinate, since high confidence in familiar patterns can cause the model to ignore novel contexts"
     ],
     "answer": 0,
-    "explanation": "Perplexity = e^(average negative log-probability in nats): lower means the model gave the true tokens higher probability. It says nothing about correctness, speed or hallucination, and compares only on the same text and tokenizer. (§6.2)"
+    "explanation": "Perplexity = e^(average negative log-probability in nats): lower means the model gave the true tokens higher probability. It says nothing about correctness, speed or hallucination, and compares only on the same text and tokenizer. (Ch 17b §11.2)"
   },
   {
     "q": "You must reduce serving cost, have no training budget, and need the option to roll back. Which technique fits?",
@@ -591,7 +591,7 @@
       "Structured pruning, which requires no fine-tuning afterwards"
     ],
     "answer": 1,
-    "explanation": "Quantization is the only one of the three requiring no training data or training run, and it is reversible. Distillation needs a full run on the student model, and pruning requires fine-tuning to recover quality. Quantize first, always. (§4.4)"
+    "explanation": "Quantization is the only one of the three requiring no training data or training run, and it is reversible. Distillation needs a full run on the student model, and pruning requires fine-tuning to recover quality. Quantize first, always. (§4.3)"
   },
   {
     "q": "Unstructured pruning reaches 90% sparsity but inference speed is unchanged. Why?",
@@ -602,7 +602,7 @@
       "The remaining weights must be stored at higher precision, cancelling the gain"
     ],
     "answer": 1,
-    "explanation": "Irregular sparsity patterns cannot be exploited by dense matrix kernels, so the multiplications still execute. Structured pruning, which removes entire attention heads, neurons or layers, produces a genuinely smaller dense model and therefore speeds up on standard hardware. (§4.4)"
+    "explanation": "Irregular sparsity patterns cannot be exploited by dense matrix kernels, so the multiplications still execute. Structured pruning, which removes entire attention heads, neurons or layers, produces a genuinely smaller dense model and therefore speeds up on standard hardware. (§4.3)"
   },
   {
     "q": "Over 9.6 s, four requests finish, but only two meet the SLO (TTFT ≤ 500 ms and TPOT ≤ 50 ms). What are the throughput and the goodput?",
@@ -624,7 +624,7 @@
       "TP all-reduces twice per layer every step (160 rounds for 80 layers); PP hands off activations once"
     ],
     "answer": 3,
-    "explanation": "For Llama 3.3 70B at batch 64, TP = 2 sends 160 MiB per GPU per step in 160 rounds — about 0.37 ms over NVLink but 3.4 ms over InfiniBand — while PP's single 1 MiB hand-off takes microseconds. Split to fit, replicate to scale. (§3.1)"
+    "explanation": "For Llama 3.3 70B at batch 64, TP = 2 sends 160 MiB per GPU per step in 160 rounds — about 0.37 ms over NVLink but 3.4 ms over InfiniBand — while PP's single 1 MiB hand-off takes microseconds. Split to fit, replicate to scale. (§6.1)"
   },
   {
     "q": "Llama 3.3 70B with FP8 weights (65 GiB) plus an FP16 cache for 64 conversations of 8K tokens needs about 225 GiB. With 90% of memory usable, how many chips per copy?",
@@ -635,7 +635,7 @@
       "8 H100s, because tensor parallelism must always span a whole node"
     ],
     "answer": 0,
-    "explanation": "225 ÷ 72 = 3.1 → 4 H100s; 225 ÷ 127 → 2 H200s; 225 ÷ 162 → 2 B200s. Round up to a TP size that divides the 8 KV heads, check the decode ceiling against the TPOT target, then add replicas for traffic. (§3.2)"
+    "explanation": "225 ÷ 72 = 3.1 → 4 H100s; 225 ÷ 127 → 2 H200s; 225 ÷ 162 → 2 B200s. Round up to a TP size that divides the 8 KV heads, check the decode ceiling against the TPOT target, then add replicas for traffic. (§6.2)"
   },
   {
     "q": "A reasoning model thinks for about 2,000 hidden tokens at 25 ms per token before a 300-token answer. What happens to the first visible word and to capacity?",
@@ -646,7 +646,7 @@
       "The first visible word comes after about 50 s, and answers per replica fall about 7-fold"
     ],
     "answer": 3,
-    "explanation": "Each thinking token is a decode step: 0.3 + 2,000 × 0.025 ≈ 50.3 s before the answer starts, and a replica sustaining 3,000 tokens/s drops from 10 to 1.3 answers per second. Set SLOs on time to first visible token, route easy requests to low effort and cap the thinking budget. (§5.2)"
+    "explanation": "Each thinking token is a decode step: 0.3 + 2,000 × 0.025 ≈ 50.3 s before the answer starts, and a replica sustaining 3,000 tokens/s drops from 10 to 1.3 answers per second. Set SLOs on time to first visible token, route easy requests to low effort and cap the thinking budget. (§7.1)"
   },
   {
     "q": "On Arena, Gemini 4 Carbon (1527) leads Claude Opus 5.5 (1507) by 20 points. What does that lead mean?",
@@ -657,7 +657,7 @@
       "Carbon is 20 points ahead on accuracy across every benchmark that Arena tracks"
     ],
     "answer": 0,
-    "explanation": "Arena fits a Bradley–Terry model to human votes on an Elo-like scale: P(A beats B) = 1 ÷ (1 + 10^((R_B − R_A)/400)), so 20 points ≈ 53%. Read the 95% intervals and style control, and re-run the shortlist on your own evals. (§6.4)"
+    "explanation": "Arena fits a Bradley–Terry model to human votes on an Elo-like scale: P(A beats B) = 1 ÷ (1 + 10^((R_B − R_A)/400)), so 20 points ≈ 53%. Read the 95% intervals and style control, and re-run the shortlist on your own evals. (Ch 17b §11.4)"
   },
   {
     "q": "Your autoscaler adds replicas when GPU utilisation passes 80%. Why is that a poor signal for an LLM server?",
@@ -668,7 +668,7 @@
       "Memory-bound decode keeps utilisation near 100% even when healthy; scale on queue depth, KV use and SLO misses"
     ],
     "answer": 3,
-    "explanation": "'Utilisation' only says a kernel was running, not whether requests meet their latency targets. Scale on queue depth, KV-cache use and SLO misses, and keep a warm spare: a new 70B replica must load 140 GB of weights, 70–140 s at 1–2 GB/s. (§7.1)"
+    "explanation": "'Utilisation' only says a kernel was running, not whether requests meet their latency targets. Scale on queue depth, KV-cache use and SLO misses, and keep a warm spare: a new 70B replica must load 140 GB of weights, 70–140 s at 1–2 GB/s. (§5.2)"
   },
   {
     "q": "vLLM's PagedAttention solves a GPU memory problem by analogy to OS virtual memory. Which problem does it address?",

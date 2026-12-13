@@ -5286,7 +5286,7 @@ This is the team’s day job: prototype agents for internal teams. Expect “des
 
 **Rule:** use the least autonomy that works: one prompt → a fixed workflow → an agent (AG2).
 
-**Step-by-step build (TypeScript):** [Ch 19b §1.1](#content/19b_hands_on_lab) and [Ch 19b §12.2](#content/19b_hands_on_lab).
+**Step-by-step build (TypeScript):** [Ch 19b §1.1](#content/19b_hands_on_lab) and [Ch 19b §1.1](#content/19b_hands_on_lab).
 
 
 </details>

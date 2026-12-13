@@ -7,7 +7,7 @@
 module.exports = {
   name: 'ag18b_s4_credential_flow',
   title: 'Least privilege: the model asks, your code holds the key',
-  desc: 'How the IT-help agent resets a password without ever holding a credential. Left, the model proposes a call, start_password_reset for employee emp-1042, and never sees a token. Middle, the tool layer, which is ordinary code, checks that the asker is emp-1042, asks a token broker for a token, calls the API and returns only the result to the model. The token broker, below it, mints a token scoped to reset:self for emp-1042 only, which expires in 5 minutes. Right, the identity API checks the token, sends the reset link and logs the call as it-help-agent on behalf of emp-1042. Notes: if the model is hijacked there is no key to leak, and the broker refuses a token for anyone but the asker; the audit log shows the agent, not a person. Bottom band: budgets per task, because a looping agent and a hijacked one look the same: at most 12 steps, 60,000 input tokens, 2 minutes and USD 0.25; on breach the run is checkpointed and escalated to a person; plus a daily cap of USD 200 per agent and a kill switch.',
+  desc: "The model proposes a reset for emp-1042 and never sees a token. The tool layer, ordinary code, checks the asker, gets a token from a token broker, calls the identity API and returns only the result. The token is scoped to reset:self for emp-1042 and expires in 5 minutes, and the API logs the call as it-help-agent on behalf of emp-1042. Below, budgets per task: 12 steps, 60,000 input tokens, 2 minutes and USD 0.25, then escalate to a person; plus a USD 200 daily cap and a kill switch.",
   width: 860,
   height: 580,
   draw(k) {

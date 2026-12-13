@@ -1182,7 +1182,7 @@ baseline's error by more than three-quarters.)
          an adjustable "thinking effort" dial, agents that use tools
 ```
 
-*The 2023–2026 entries are model families, not every release; versions change every few months. The detailed LLM timeline is [Ch 17 §11.2](#content/17_llm), and today's landscape is [Ch 20](#content/20_2026_landscape).*
+*The 2023–2026 entries are model families, not every release; versions change every few months. The detailed LLM timeline is [Ch 17 §7](#content/17_llm), and today's landscape is [Ch 20](#content/20_2026_landscape).*
 
 </details>
 

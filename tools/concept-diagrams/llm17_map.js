@@ -7,7 +7,7 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 module.exports = {
   name: 'llm17_map',
   title: 'How an LLM answers — and where each piece is taught',
-  desc: 'A whiteboard map of Chapter 17. Top row: your prompt "What is the capital of France?" goes to the tokenizer (section 2.2), then embeddings (2.3), then the Transformer repeated L times (section 3: attention and feed-forward), which gives next-token odds such as Paris 0.92 (4.1). Sampling picks one token (4.4), it is appended to the text (4.2) and the loop repeats until a stop token; the KV cache reuses past keys and values (4.3). A note reminds that the model is stateless, the window counts input plus output tokens, and knowledge is frozen at the cutoff. Bottom band: the weights come from training (section 5) — pre-training (5.2), supervised fine-tuning (5.4), preference tuning (5.5) and RL for reasoning (5.6). Footer: prefill reads the whole prompt at once, decode writes one token at a time; deep dives are in sections 7, 8 and 9.',
+  desc: 'A whiteboard map of Chapter 17. Top row: your prompt "What is the capital of France?" goes to the tokenizer (section 2.2), then embeddings (2.4), then the Transformer repeated L times (section 3: attention and feed-forward), which gives next-token odds such as Paris 0.92 (4.1). Sampling picks one token (4.2), it is appended to the text (4.3) and the loop repeats until a stop token; the KV cache reuses past keys and values (4.4). A note reminds that the model is stateless, the window counts input plus output tokens, and knowledge is frozen at the cutoff (4.5). Bottom band: the weights come from training — pre-training (5.2), supervised fine-tuning (5.4), preference tuning (5.5) and RL for reasoning (5.6). Footer: prefill reads the whole prompt at once, decode writes one token at a time; the deeper sections are 6 modern upgrades, 7 training at scale, 8 post-training maths and 9 the cheat sheet.',
   width: 980,
   height: 650,
   draw(k) {
@@ -35,7 +35,7 @@ module.exports = {
     // ── the answering loop ──
     card(20, 80, 160, 110, INK, 'Your prompt', ['"What is the', 'capital of', 'France?"'], '§1');
     card(205, 80, 165, 110, BLUE, 'Tokenizer', ['What | is | the |', 'capital | of |', 'France | ?'], '§2.2');
-    card(395, 80, 150, 110, PURPLE, 'Embeddings', ['each token →', 'a vector'], '§2.3');
+    card(395, 80, 150, 110, PURPLE, 'Embeddings', ['each token →', 'a vector'], '§2.4');
     card(572, 66, 200, 150, GREEN, 'Transformer × L', ['attention: each token', 'looks at earlier ones', '+ feed-forward', '(one block, L times)'], '§3');
     card(797, 66, 165, 150, RED, 'Next-token odds', [], '§4.1');
     [[' Paris', 0.92], [' Lyon', 0.03], [' a', 0.02], ['…', 0.03]].forEach(([w, p], i) => {
@@ -46,9 +46,9 @@ module.exports = {
     });
     arrow('M180,135 L203,135'); arrow('M370,135 L393,135'); arrow('M545,135 L570,135'); arrow('M772,141 L795,141');
 
-    card(797, 268, 165, 82, ORANGE, 'Sampling', ['greedy · top-p', 'temperature'], '§4.4');
-    card(572, 268, 200, 82, INK, 'Append token', ['" Paris" → the text'], '§4.2');
-    card(355, 268, 180, 82, RED, 'KV cache', ['reuse past', 'keys + values'], '§4.3');
+    card(797, 268, 165, 82, ORANGE, 'Sampling', ['greedy · top-p', 'temperature'], '§4.2');
+    card(572, 268, 200, 82, INK, 'Append token', ['" Paris" → the text'], '§4.3');
+    card(355, 268, 180, 82, RED, 'KV cache', ['reuse past', 'keys + values'], '§4.4');
     arrow(`M880,216 L880,266`, RED);
     arrow(`M797,309 L774,309`, ORANGE);
     arrow(`M672,268 L672,218`, GREEN);
@@ -81,8 +81,8 @@ module.exports = {
     T(546, 395, 'learned weights', { size: 14, color: GREY, anchor: 'end' });
 
     // ── footer ──
-    T(24, 578, 'Prefill = read the whole prompt at once (fast, parallel)  ·  Decode = write one token at a time (§4.2)', { size: 15, anchor: 'start', color: INK });
-    T(24, 610, 'Deep dives:  §6 encoder vs decoder  ·  §7 modern Transformer  ·  §8 training at scale  ·  §9 the maths', { size: 15, anchor: 'start', color: GREY });
+    T(24, 578, 'Prefill = read the whole prompt at once (fast, parallel)  ·  Decode = write one token at a time (§4.3)', { size: 15, anchor: 'start', color: INK });
+    T(24, 610, 'Deeper:  §6 modern upgrades  ·  §7 training at scale  ·  §8 post-training maths  ·  §9 cheat sheet', { size: 15, anchor: 'start', color: GREY });
 
     // emit: rough filter on shapes, crisp text on top
     k.raw(`<defs><filter id="m17-rough" x="-2%" y="-2%" width="104%" height="104%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>` +

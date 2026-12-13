@@ -21,7 +21,7 @@ const n = v => v.toLocaleString('en-US');
 module.exports = {
   name: 'llm17c_s5_thinking_budget',
   title: 'The thinking budget sets the wait and the capacity',
-  desc: 'Two bar charts for four thinking budgets on one illustrative replica (time to first token 0.3 s, 25 ms per output token, 3,000 output tokens per second in total; every answer has 300 visible tokens). Off: 0 thinking tokens, 300 decoded, first visible word after 0.3 s, 10 answers per second. Low: 200 thinking tokens, 500 decoded, 5.3 s, 6 answers per second. Medium: 2,000 thinking tokens, 2,300 decoded, 50.3 s, 1.3 answers per second. High: 8,000 thinking tokens, 8,300 decoded, 3.3 minutes, 0.36 answers per second. A note explains that thinking tokens are decoded like answer tokens, one step and one batch slot each, so answers per second = 3,000 ÷ tokens per answer; high effort decodes 27.7 times the tokens of no thinking, so it needs about 28 times the GPUs for the same traffic, before its larger KV cache shrinks the batch.',
+  desc: 'Two bar charts for one replica at 25 ms per token and 3,000 output tokens per second, with 300-token answers. No thinking: first visible word after 0.3 s, 10 answers per second. Low, 200 thinking tokens: 5.3 s, 6 per second. Medium, 2,000: 50.3 s, 1.3 per second. High, 8,000: 3.3 minutes, 0.36 per second. High effort decodes 27.7 times the tokens, so it needs about 28 times the GPUs for the same traffic.',
   width: 860,
   height: 484,
   draw(k) {
@@ -29,17 +29,17 @@ module.exports = {
       'One replica: TTFT 0.3 s · 25 ms per token · 3,000 output tokens/s · 300-token visible answer', { size: 22, subSize: 15 });
 
     const TOP = 150, RH = 58, BH = 30;
-    const LX = 210, LW = 250, RX = 590, RW = 170;
-    k.text(24, 116, 'thinking budget', { size: 14, weight: 650, color: k.MUTED });
-    k.text(LX, 116, 'wait for the first visible word', { size: 14, weight: 650, color: k.MUTED });
-    k.text(RX, 116, 'answers per second', { size: 14, weight: 650, color: k.MUTED });
+    const LX = 226, LW = 240, RX = 596, RW = 166;
+    k.text(24, 116, 'thinking budget', { size: 15, weight: 650, color: k.MUTED });
+    k.text(LX, 116, 'wait for the first visible word', { size: 15, weight: 650, color: k.MUTED });
+    k.text(RX, 116, 'answers per second', { size: 15, weight: 650, color: k.MUTED });
     const maxWait = Math.max(...ROWS.map(r => r.wait));
     const maxRps = Math.max(...ROWS.map(r => r.rps));
 
     ROWS.forEach((r, i) => {
       const y = TOP + i * RH;
       k.text(24, y + 6, r.label, { size: 17, weight: 750 });
-      k.text(24, y + 27, `${n(r.think)} + ${n(ANSWER)} = ${n(r.tokens)} tokens`, { size: 14, color: k.MUTED });
+      k.text(24, y + 27, `${n(r.think)} + ${n(ANSWER)} = ${n(r.tokens)} tokens`, { size: 15, color: k.MUTED });
       const t = k.TONES[r.tone];
       const lw = Math.max(3, (r.wait / maxWait) * LW);
       k.rect(LX, y, lw, BH, { fill: t.stroke, opacity: 0.85, r: 4 });

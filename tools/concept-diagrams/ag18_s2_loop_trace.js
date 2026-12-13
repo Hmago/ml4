@@ -7,14 +7,14 @@
 module.exports = {
   name: 'ag18_s2_loop_trace',
   title: 'What the loop adds: errors as results, parallel calls, budgets',
-  desc: 'One run of the IT-help agent for "VPN error 809, and is my ticket 48213 still open?", in three model calls, with a budget of 12 steps and USD 0.25. Model call 1 returns two calls in parallel: c1 search_articles("VPN error 809") and c2 check_ticket_status("48213"). Your code sends back two results: c1, the help-desk article KB-0809 (switch to SSTP); c2, an error result: ticket_id must look like INC-12345, got "48213". Budget: 1 of 12 steps, about USD 0.015. Model call 2 fixes its own mistake: c3 check_ticket_status("INC-48213"); your code returns c3: in progress, Network team. Budget: 2 of 12 steps, about USD 0.030. Model call 3 answers: switch to SSTP, citing KB-0809; INC-48213 is in progress with the Network team. Budget: 3 of 12 steps, about USD 0.05. Three model calls = 2 tool rounds + 1. Footer: every call id gets exactly one result; fixable errors go back as results; stop on steps, cost or repeated calls, then hand off.',
+  desc: "One IT-help run with a budget of 12 steps and USD 0.25. Call 1 returns two parallel calls: c1 searches the articles, and c2 checks ticket 48213. Your code returns article KB-0809 for c1, and an error result for c2: ticket_id must look like INC-12345. Call 2 retries with INC-48213, which is in progress with the Network team. Call 3 answers. Three model calls are 2 tool rounds plus 1, about USD 0.05. Footer: every call id gets one result; fixable errors go back as results; stop on budgets or repeats, and hand off.",
   width: 860,
   height: 640,
   draw(k) {
     k.title('What the loop adds: errors as results, parallel calls, budgets',
       'IT-help: “VPN error 809 — and is my ticket 48213 still open?”  Budget: 12 steps, USD 0.25.', { size: 22, subSize: 15 });
 
-    const MX = 70, MW = 336, CX = 440, CW = 300, BX = 756;
+    const MX = 70, MW = 340, CX = 438, CW = 304, BX = 754;
     k.text(MX, 104, 'The model returns', { size: 16, weight: 750, color: k.TONES.orange.text });
     k.text(CX, 104, 'Your code sends back', { size: 16, weight: 750, color: k.TONES.teal.text });
     k.text(BX, 104, 'Budget', { size: 16, weight: 750, color: k.TONES.red.text });
@@ -26,7 +26,7 @@ module.exports = {
       lines.forEach((ln, i) => {
         const pad = ln.s.length - ln.s.trimStart().length;
         k.text(x + 14 + pad * 8.4, y + (head ? 48 : 22) + i * 22, ln.s.trimStart(),
-          { size: ln.size || 14, mono: ln.mono !== false, weight: ln.bold ? 700 : 400, color: ln.color || k.INK });
+          { size: ln.size || 15, mono: ln.mono !== false, weight: ln.bold ? 700 : 400, color: ln.color || k.INK });
       });
       return { x, y, w, h, right: x + w, bottom: y + h, cy: y + h / 2 };
     };
@@ -35,10 +35,10 @@ module.exports = {
       k.text(40, y, String(n), { size: 16, weight: 750, anchor: 'middle' });
     };
     const meter = (y, steps, usd) => {
-      k.text(BX, y - 12, `${steps} of 12 steps`, { size: 14, weight: 650 });
+      k.text(BX, y - 12, `${steps} of 12 steps`, { size: 15, weight: 650 });
       k.rect(BX, y + 2, 84, 10, { fill: '#f3f4f6', stroke: '#d1d5db', sw: 1, r: 4 });
       k.rect(BX, y + 2, 84 * usd / 0.10, 10, { fill: k.TONES.red.stroke, opacity: 0.7, r: 4 });
-      k.text(BX, y + 28, `≈ USD ${usd.toFixed(3).replace(/0$/, '')}`, { size: 14, color: k.MUTED });
+      k.text(BX, y + 28, `≈ USD ${usd.toFixed(3).replace(/0$/, '')}`, { size: 15, color: k.MUTED });
     };
 
     // Model call 1
@@ -47,7 +47,7 @@ module.exports = {
       { s: 'c1 search_articles(' },
       { s: '     "VPN error 809")' },
     ]);
-    k.text(MX + 14, 214, 'c2 check_ticket_status("48213")', { size: 14, mono: true });
+    k.text(MX + 14, 214, 'c2 check_ticket_status("48213")', { size: 15, mono: true });
     const r1a = card(CX, 122, CW, 44, 'teal', null, [{ s: 'c1 → KB-0809: switch to SSTP…' }]);
     const r1b = card(CX, 174, CW, 60, 'red', null, [
       { s: 'c2 → error: ticket_id must look', color: k.TONES.red.text },
@@ -60,7 +60,7 @@ module.exports = {
     // Model call 2
     stepBadge(298, 2);
     const m2 = card(MX, 262, MW, 72, 'orange', 'call 2 · fixes its own mistake', [
-      { s: 'c3 check_ticket_status("INC-48213")', size: 13.5 },
+      { s: 'c3 check_ticket_status("INC-48213")', size: 15 },
     ]);
     const r2 = card(CX, 276, CW, 44, 'teal', null, [{ s: 'c3 → In progress, Network team' }]);
     k.arrow(m2.right + 2, 298, CX - 2, 298, { color: '#4b5563' });

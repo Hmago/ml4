@@ -5,7 +5,7 @@
 module.exports = {
   name: 'ag18_s6_coordination',
   title: 'Three ways agents coordinate: supervisor, handoff, shared state',
-  desc: 'Three panels with IT-help examples. Panel 1, Supervisor (agents as tools): the employee talks only to the IT-help lead agent, which owns the answer. The lead sends a brief down to three read-only workers (status page, tickets, articles) and each returns a short summary up. Control stays with the lead. Panel 2, Handoff: the employee talks to a triage agent, which hands off the conversation plus a summary to an access-request agent; from then on the access-request agent answers the employee directly and the triage agent stops. Control moves. Panel 3, Shared state: a planner, a doer and a checker do not message each other; they read and write one shared state record (plan: 5 steps, done: 3, status: testing VPN), saved after every step so the job can resume. Each key has one owner. Footer: send a full brief down and a short, sourced summary up; keep one writer for side effects.',
+  desc: "Three ways agents coordinate, with IT-help examples. Supervisor: the employee talks only to the lead, which briefs three read-only workers, gets short summaries back and keeps control. Handoff: a triage agent passes the conversation and a summary to an access-request agent, which now answers the employee; control moves. Shared state: a planner, a doer and a checker read and write one saved record, with one owner per key. Footer: send a full brief down and a short, sourced summary up; keep one writer for side effects.",
   width: 860,
   height: 600,
   draw(k) {

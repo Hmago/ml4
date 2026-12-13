@@ -1,4 +1,4 @@
-// Ch 18b §1.2 (Go deeper) — the dual-LLM pattern vs CaMeL, on the IT-help agent.
+// Ch 18b §7.1 — the dual-LLM pattern vs CaMeL, on the IT-help agent.
 // Row 1: untrusted ticket text → quarantined model (no tools) → only schema-checked values →
 // privileged model (holds the tools, never sees the raw text); the gap: a bad value can still
 // pass the schema. Row 2: CaMeL — the trusted request becomes a small program; an interpreter
@@ -8,7 +8,7 @@
 module.exports = {
   name: 'ag18b_s1_camel',
   title: 'From the dual-LLM pattern to CaMeL',
-  desc: 'Two rows showing how the IT-help agent can keep injected ticket text away from its tools. Row 1, the dual-LLM pattern (Simon Willison, 2023): untrusted text such as a ticket comment, web page or email goes only to a quarantined model, which reads it but has no tools. Only schema-checked values, for example {"ticket_id": "INC-48213"}, cross to the privileged model, which plans and holds the tools but never sees the raw text. The gap: a bad value can still pass the schema, such as an attacker\'s account name. Row 2, CaMeL (Google, Google DeepMind and ETH Zurich, 2025): the trusted user request, "reset my password", goes to the privileged model, which turns it into a small program. An interpreter, ordinary code, runs the program, calls the quarantined model only to parse data, and tags every value with its source. Before every tool call a policy in code is checked: the reset target must come from the login session, not from ticket text. Resetting the caller\'s own account, whose source is the login session, is allowed; resetting a.khan, a name that came from ticket text, is blocked. Footer: on the AgentDojo benchmark CaMeL solved 77% of tasks with provable security, against 84% for an undefended agent.',
+  desc: "Two rows. Dual-LLM pattern (Willison, 2023): only a quarantined model with no tools reads untrusted text, and only schema-checked values reach the privileged model with the tools; an attacker's account name can still pass. CaMeL (Google, Google DeepMind and ETH Zurich, 2025): the request becomes a small program, an interpreter tags each value with its source, and a policy before every tool call allows a reset of the caller's own account but blocks a.khan, a name from ticket text. AgentDojo: 77% of tasks with provable security, against 84% undefended.",
   width: 860,
   height: 640,
   draw(k) {
